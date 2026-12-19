@@ -1,0 +1,83 @@
+import bpy
+import numpy as np
+
+
+class TextureMaker:
+    def __init__(self):
+        self.size = 256
+        self.random = np.random.default_rng(11)
+
+    def noise(self, cells):
+        grid = self.random.random((cells, cells))
+        steps = np.arange(self.size) * cells / self.size
+        low = steps.astype(int)
+        share = steps - low
+        share = share * share * (3 - 2 * share)
+        high = (low + 1) % cells
+        top = grid[np.ix_(low, low)] * (1 - share) + grid[np.ix_(low, high)] * share
+        bottom = grid[np.ix_(high, low)] * (1 - share) + grid[np.ix_(high, high)] * share
+        return top * (1 - share[:, None]) + bottom * share[:, None]
+
+    def grain(self):
+        return 0.5 * self.noise(8) + 0.3 * self.noise(32) + 0.2 * self.noise(128)
+
+    def blocks(self, rows, columns, joint, shifted):
+        row_height, column_width = self.size / rows, self.size / columns
+        down, across = np.mgrid[0:self.size, 0:self.size]
+        row = (down // row_height).astype(int)
+        across = (across + shifted * (row % 2) * column_width / 2) % self.size
+        column = (across // column_width).astype(int)
+        shade = self.random.random((rows, columns))[row, column]
+        edge = np.minimum.reduce([down % row_height, row_height - down % row_height, across % column_width, column_width - across % column_width])
+        return 0.82 + 0.30 * shade, np.clip(edge / joint, 0, 1)
+
+    def paint(self, name, color, shade, edge):
+        brightness = shade * (0.80 + 0.40 * self.grain()) * (0.45 + 0.55 * edge)
+        pixels = np.ones((self.size, self.size, 4), np.float32)
+        pixels[..., :3] = np.clip(np.array(color) * brightness[..., None], 0, 1)
+        image = bpy.data.images.new(name, self.size, self.size)
+        image.pixels.foreach_set(pixels.ravel())
+        image.pack()
+        return image
+
+    def patterned(self, name, color, rows, columns, joint=3, shifted=True):
+        return self.paint(name, color, *self.blocks(rows, columns, joint, shifted))
+
+    def plain(self, name, color):
+        return self.paint(name, color, np.ones((self.size, self.size)), np.ones((self.size, self.size)))
+
+
+class DockMaterials:
+    def __init__(self):
+        maker = TextureMaker()
+        self.materials = {
+            "cobble": self.create("Cobble", maker.patterned("Cobble", (0.40, 0.40, 0.42), 8, 8, 4), 0.85),
+            "stone": self.create("Stone", maker.patterned("Stone", (0.46, 0.45, 0.43), 4, 3, 4), 0.90),
+            "brick": self.create("Brick", maker.patterned("Brick", (0.42, 0.27, 0.22), 12, 5, 3), 0.90),
+            "planks": self.create("Planks", maker.patterned("Planks", (0.42, 0.31, 0.21), 8, 1, 3), 0.80),
+            "crate": self.create("Crate", maker.patterned("Crate", (0.55, 0.42, 0.27), 6, 1, 4), 0.75),
+            "mercy": self.create("MercyCrate", maker.patterned("MercyCrate", (0.78, 0.74, 0.62), 6, 1, 4), 0.70),
+            "plaster": self.create("Plaster", maker.plain("Plaster", (0.56, 0.52, 0.45)), 0.95),
+            "roof": self.create("Roof", maker.patterned("Roof", (0.24, 0.22, 0.25), 10, 8, 4), 0.85),
+            "iron": self.create("Iron", maker.plain("Iron", (0.16, 0.16, 0.18)), 0.55),
+            "water": self.create("Water", maker.plain("Water", (0.05, 0.09, 0.11)), 0.25),
+            "flame": self.create("Flame", maker.plain("Flame", (1.0, 0.78, 0.42)), 0.60, glow=(1.0, 0.55, 0.20)),
+        }
+
+    def create(self, name, image, roughness, glow=None):
+        material = bpy.data.materials.new(name)
+        material.use_nodes = True
+        nodes, links = material.node_tree.nodes, material.node_tree.links
+        shader = next(node for node in nodes if node.type == "BSDF_PRINCIPLED")
+        texture = nodes.new("ShaderNodeTexImage")
+        texture.image = image
+        links.new(texture.outputs["Color"], shader.inputs["Base Color"])
+        shader.inputs["Roughness"].default_value = roughness
+        shader.inputs["Metallic"].default_value = 0.0
+        if glow:
+            shader.inputs["Emission Color"].default_value = (*glow, 1)
+            shader.inputs["Emission Strength"].default_value = 1.0
+        return material
+
+    def __getitem__(self, name):
+        return self.materials[name]
