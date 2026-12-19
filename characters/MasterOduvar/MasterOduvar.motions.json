@@ -1,0 +1,50 @@
+{
+  "idle": {
+    "frames": 120,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
+  "walk": {
+    "frames": 32,
+    "loops": true,
+    "speed": 0.8496,
+    "events": {}
+  },
+  "run": {
+    "frames": 22,
+    "loops": true,
+    "speed": 1.9091,
+    "events": {}
+  },
+  "inspect": {
+    "frames": 126,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "test_tools": {
+    "frames": 130,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "operate": {
+    "frames": 144,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "name_price": {
+    "frames": 82,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "laugh": {
+    "frames": 112,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  }
+}

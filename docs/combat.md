@@ -146,6 +146,8 @@ Gunnar has 0.45: he walks at 0.4 m/s and runs at 1.1 m/s. His slam lands after 1
 
 Ilsen has 0.7: he walks at 0.3 m/s and hurries at 0.8 m/s. He has no fight moves.
 
+Tessaly has 1.05: she walks at 1.1 m/s and runs at 3.1 m/s. Oduvar has 0.75: he walks at 0.6 m/s and hurries at 1.4 m/s. Neither has fight moves.
+
 A staggered enemy can be struck for double damage or subdued without killing.
 
 ## Weapons

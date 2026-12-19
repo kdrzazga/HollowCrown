@@ -94,11 +94,43 @@ Design draft. Details marked *(proposal)* are additions that are not in the scen
 
 - **Role:** forger and thief; source of passes, disguises and the Chancery job.
 - **Voice:** fast and transactional. She keeps exact count of favours in both directions.
+- **Look** *(proposal)*: 1.70 m, olive skin, freckles, amber eyes and a beauty mark. Dark auburn curls, loose on the right and tucked back on the left, where a quill sits behind her ear. Ink on her fingertips.
+- **Outfit:** charcoal doublet laced over a plum panel, short plum cape to the waist, linen collar and cuffs, fingerless gloves, soft boots. Twelve pouches: four on a bandolier, seven on the belt and one on the right thigh.
+- **Signature:** eight stolen seals on an iron ring at her left hip. The ring swings freely. Her left hand rests on it when she stands or walks, so it does not jingle.
+- **Pass** *(proposal)*: a forged pass with a red wax seal sticks out of her breast pocket.
+- **General speed** *(proposal)*: 1.05. Her size is 0.91 times Aldren's. She walks at 1.1 m/s and runs at 3.1 m/s.
+- **No combat** *(proposal)*: she has five gestures instead:
+
+| Gesture | Clip | Scene use *(proposal)* |
+|---|---|---|
+| Count favours | `count_favours` | Taps her palm three times, then points at Aldren: he owes her |
+| Show the pass | `show_pass` | Draws the pass, holds it out, pulls it back until she is paid |
+| Show the seals | `show_seals` | Unhooks the ring, shakes it and picks a seal |
+| Shrug | `shrug` | "Not my problem" |
+| Check the street | `check_street` | Looks over both shoulders, then beckons him closer |
+
+- **Model:** [`characters/TessalyRuhn`](../characters/TessalyRuhn)
 
 ## Master Oduvar
 
 - **Role:** illegal Graft-smith; the in-world place to swap graft choices, for a price.
 - **Voice:** cheerful about horrifying things.
+- **Look** *(proposal)*: 1.83 m to the top of the lens rig, broad, with a ruddy face, bulbous nose and laughter lines. Bald, with huge ginger mutton chops that join his moustache over a bare chin.
+- **Outfit:** wide ochre leather apron with soot, burns and old bloodstains, over a linen shirt with rolled sleeves. Tools in two pockets and on the bib.
+- **Lens rig:** a leather headband with a pair of lenses on a hinged arm, which he lowers over his right eye to work, and three more lenses on the left.
+- **Tool arm:** his left arm below the elbow, grafted by his own hand. Uneven rods, a copper coil, a mismatched rusty patch and stitched scars mark it as a black-market graft. A ley-iron core sits in the elbow. The hand is a three-claw clamp with a bone saw and a needle beside it, and a piston follows the elbow.
+- **General speed** *(proposal)*: 0.75. His size is 0.97 times Aldren's. He walks at 0.6 m/s and hurries at 1.4 m/s.
+- **No combat** *(proposal)*: he has five gestures instead:
+
+| Gesture | Clip | Scene use *(proposal)* |
+|---|---|---|
+| Inspect | `inspect` | Lowers the lenses and studies Aldren's graft |
+| Test the tools | `test_tools` | Snaps the clamp, pushes out the needle and spins the saw |
+| Operate | `operate` | Installs a graft, or pulls out a kill-rune |
+| Name the price | `name_price` | Holds out his hand and clicks the clamp |
+| Laugh | `laugh` | Belly laugh, then wipes a tear |
+
+- **Model:** [`characters/MasterOduvar`](../characters/MasterOduvar)
 
 ## The Fisherwoman
 
@@ -148,6 +180,6 @@ Design draft. Details marked *(proposal)* are additions that are not in the scen
 4. Caelan, reusing Aldren's head and rig (done: first version)
 5. Mara and Gunnar (done: first versions)
 6. Ilsen (done: first version)
-7. Tessaly and Oduvar
+7. Tessaly and Oduvar (done: first versions)
 
 Every humanoid should use the shared 27-bone `HumanoidSkeleton`, so that idle, walk, run, draw and sheathe work for all of them. Capes and sheaths add their own bones. Face bones are not in it yet. See [`characters/README.md`](../characters/README.md).

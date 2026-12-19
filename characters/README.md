@@ -13,6 +13,8 @@ CaelanVey
 MaraVenn
 GunnarHollis
 BrotherIlsen
+TessalyRuhn
+MasterOduvar
 ```
 
 ## Build-time classes
@@ -33,8 +35,10 @@ BrotherIlsen
 | `MaraVennBuilder` | Brass jaw and throat plates, mail, half-cape, longsword and crossbow |
 | `GunnarHollisBuilder` | Plate armour and the iron arm, which has its own file, `iron_arm.py` |
 | `BrotherIlsenBuilder` | Robe, map tubes, blindfold and a staff that is part of the model |
+| `TessalyRuhnBuilder` | Short cape, pouches, a ring of seals and a pass she can draw |
+| `MasterOduvarBuilder` | Apron, lens rig and the tool arm, which has its own file, `tool_arm.py` |
 | `HeadSculpt` → `AldrenHead` | Face, hair, eyes and ears |
-| `HeadSculpt` → `VariedHead` → `GuardHead`, `RebelHead`, `OldBerrinHead`, `MaraHead`, `GunnarHead`, `IlsenHead` | Heads with their own bone structure: skull size, jowls, eyes, nose, mouth, brow, beard, moustache |
+| `HeadSculpt` → `VariedHead` → `GuardHead`, `RebelHead`, `OldBerrinHead`, `MaraHead`, `GunnarHead`, `IlsenHead`, `TessalyHead`, `OduvarHead` | Heads with their own bone structure: skull size, jowls, eyes, nose, mouth, brow, beard, moustache |
 | `AldrenHead` + `VariedHead` → `CaelanHead` | Aldren's face with a beard, age lines and torn-out graft lines |
 | `AldrenOutfit` → `CaelanOutfit` | Same cut as Aldren's clothes, with one bare arm |
 | `Outfit` → `AldrenOutfit`, `GuardOutfit`, `RebelOutfit`, `FisherOutfit` | Shared hands, legs, boots, belts and sheath hangers |
@@ -57,6 +61,10 @@ BrotherIlsen
 | `HeavyStance`, `HeavyMove` → `Slam`, `Sweep`, `BreakThrough`, `IronBlock`, `Overload` | Iron arm moves, in `heavyplay.py` |
 | `Piston`, `VentHatch` | Followers: machine parts that are posed after the body in every clip |
 | `BlindAttitude`, `BlindWalk`, `ReadRunes`, `TouchGraft`, `Listen`, `OfferMap`, `Warn` | Staff gaits and gestures, in `blindplay.py` |
+| `TraderAttitude`, `QuickWalk`, `QuickRun`, `CountFavours`, `ShowPass`, `ShowSeals`, `Shrug`, `CheckStreet` | Tessaly's gaits and gestures, in `dealplay.py` |
+| `SealRing` | Follower: a ring that swings from the belt, or from the left hand while it is held |
+| `SmithAttitude`, `SmithWalk`, `Inspect`, `TestTools`, `Operate`, `NamePrice`, `Laugh` | Oduvar's gaits and gestures, in `graftplay.py` |
+| `ToolHead` | Follower: opens the clamp, spins the saw, slides the needle and lowers the lenses |
 | `SheathedWeapon` → `Longsword` → `ArmingSword`, `Dagger` | Weapon and sheath geometry |
 | `Club` | Club geometry, modelled in the right hand |
 | `Crossbow`, `Bolt` | Crossbow geometry, with separate parts for the drawn string, the loose string and the loaded bolt |
@@ -79,7 +87,7 @@ BrotherIlsen
 | `Swordsman` → `CrossbowHunter` | Changes between sword and crossbow on its own, and reloads before shooting if the crossbow is empty |
 | `ArmedFighter` + `StanceFighter` → `Clubman` | Always holds his club; holds it raised at his side, with or without the fighting stance |
 | `Wardrobe` | Shows the chosen face and headgear, and tints the livery |
-| `AldrenVey`, `DockGuard`, `UnboundRebel`, `Fisherwoman`, `CaelanVey`, `MaraVenn`, `BrotherIlsen` | Point to their files; the guard and the rebel also list their wardrobes |
+| `AldrenVey`, `DockGuard`, `UnboundRebel`, `Fisherwoman`, `CaelanVey`, `MaraVenn`, `BrotherIlsen`, `TessalyRuhn`, `MasterOduvar` | Point to their files; the guard and the rebel also list their wardrobes |
 | `StanceFighter` → `GunnarHollis` | Stays on one knee after an overload until he gets a new gait |
 | `CharacterViewer` → `FighterViewer` → `SwordsmanViewer`, `KnifeFighterViewer`, `ClubmanViewer`, `CrossbowHunterViewer`, `HeavyFighterViewer` | Test application for any character |
 | `CharacterViewer` → `VillagerViewer` | Test application for a character with gestures |
