@@ -59,7 +59,7 @@ Armour covers zones separately. A mailed guard without a helmet has an unarmoure
 
 ### Longsword moves
 
-Times come from the finished animations, at 30 frames per second.
+Times come from the finished animations, at 30 frames per second, for a character with `general_speed` 1.
 
 | Move | Action | Length | Active window | Use |
 |---|---|---|---|---|
@@ -71,6 +71,29 @@ Times come from the finished animations, at 30 frames per second.
 | Riposte | Parry | 0.97 s | Parries 0.07–0.27 s, hits 0.43–0.57 s | Turns the blade aside, then thrusts |
 | Dodge | Dodge | 0.63 s | Evades 0.10–0.40 s | 0.70 m left or right, 0.75 m back |
 
+### Club moves
+
+Used by the Unbound rebels, who have no training: no feint, no riposte and no lunge. Times are for `general_speed` 1.
+
+| Move | Action | Length | Active window | Use |
+|---|---|---|---|---|
+| Swing | Light attack | 1.33 s | Hits 0.43–0.57 s | Wide, nearly level blow from right to left; easy to see coming |
+| Smash | Heavy attack | 1.43 s | Hits 0.50–0.63 s | Overhead blow; leaves him bent over afterwards |
+| Jab | Light attack | 0.87 s | Hits 0.33–0.47 s | Quick poke with the end of the club |
+| Block | Block | 1.03 s | Blocks 0.20–0.63 s | Club held level in both hands |
+| Dodge | Dodge | 0.63 s | Evades 0.10–0.40 s | As with the longsword |
+
+### General speed
+
+Every character has a `general_speed`. It scales everything he does: walking, running, drawing, fighting and dodging. Divide a time in the table by it to get his own time. Active windows stretch too, so a slow enemy is easier to read and parry. Dodge distance does not change with it.
+
+| Character | `general_speed` | Walk | Run | Thrust lands after | Cut lands after |
+|---|---|---|---|---|---|
+| Ser Aldren Vey | 1.00 | 1.2 m/s | 3.2 m/s | 0.27 s | 0.33 s |
+| Dock guard | 0.65 | 0.7 m/s | 1.9 m/s | 0.41 s | 0.51 s |
+
+The Unbound rebel has 0.8: he walks at 0.9 m/s and runs at 2.5 m/s. His jab lands after 0.42 s, his swing after 0.54 s and his smash after 0.63 s.
+
 A staggered enemy can be struck for double damage or subdued without killing.
 
 ## Weapons
@@ -80,6 +103,7 @@ A staggered enemy can be struck for double damage or subdued without killing.
 | Longsword, light | 25 | Cut | 12 m | Reliable open combat |
 | Longsword, heavy | 45 | Cut | 14 m | Breaks blocks |
 | Longsword, pommel | 18 | Blunt | 8 m | Non-lethal; effective against plate |
+| Club (rebels) | 20 | Blunt | 10 m | Slow and easy to read; hurts through mail |
 | Dagger | 15 | Pierce | 3 m | Silent takedown from behind |
 | Throwing knife | 22 | Pierce | 4 m | Quick ranged hit; retrievable |
 | Crossbow | 55 | Pierce | 10 m | Slow reload (2.5 s) |

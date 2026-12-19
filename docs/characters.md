@@ -19,6 +19,8 @@ Design draft. Details marked *(proposal)* are additions that are not in the scen
 | Tessaly Ruhn | Compact, short cape, many pouches | Plum, charcoal | Ring of stolen seals |
 | Master Oduvar | Wide apron, lens rig on the head | Ochre, soot | Tool arm grafted by his own hand |
 | The Fisherwoman | Broad oilskin, net over the shoulder | Salt-faded teal | Gutting knife she never draws |
+| Dock guard | Short and fat, big belly, wide-brimmed kettle hat | Mustard, brown leather | Pale anchor badge, signal horn |
+| Unbound rebel | Thin, torn hems, club raised at his side | Dirty linen, rust neck rag | Broken shackle on his left wrist |
 
 ## Ser Aldren Vey (protagonist)
 
@@ -71,10 +73,31 @@ Design draft. Details marked *(proposal)* are additions that are not in the scen
 - **Role:** first moral choice. If spared, she saves Aldren in Act III.
 - **Name** *(proposal)*: Old Berrin. Aldren only learns it if he lets her go.
 
+## Saltgate dock guard
+
+- **Role:** ordinary enemy of the first level. 60 health, leather armour, calls for help.
+- **General speed:** 0.65, against Aldren's 1.
+- **Look:** short and fat, a head shorter than Aldren, with a big belly and a double chin. Quilted gambeson under a riveted leather jerkin, shoulder plates, strapped bracers, a steel kettle hat over a linen coif.
+- **Gear:** arming sword on his left hip, signal horn behind his right, belt pouch.
+- **Faces:** a bald, red-cheeked sergeant with a thick moustache, a hook-nosed veteran with a grey beard, and a round-faced young recruit. None may share Aldren's lean face.
+- **Variants:** three faces, three kinds of headgear and three livery colours give 27 looks.
+- **Model:** [`characters/DockGuard`](../characters/DockGuard)
+
+## Unbound rebel
+
+- **Role:** ordinary enemy of the first level. 45 health, no armour, flees below 30% health.
+- **General speed:** 0.8, between the dock guard and Aldren.
+- **Look:** thin and filthy. A torn, patched linen tunic held by a rope, ragged trousers, feet bound in rags. No armour at all.
+- **Signature** *(proposal)*: a broken shackle with a snapped chain, and a neck rag in Caelan's rust colour, which marks the Unbound.
+- **Weapon:** a nailed club. It cannot be sheathed, so he always carries it: raised at his right side, whether he is calm or ready to fight.
+- **Faces:** a starved man with a ragged beard, a freckled red-haired runaway and a scarred old hand with short grey hair.
+- **Variants:** three faces, bare head, hood or headscarf, and three colours of rags give 27 looks.
+- **Model:** [`characters/UnboundRebel`](../characters/UnboundRebel)
+
 ## Production order
 
 1. Aldren (done: first version)
-2. Dock guard and Unbound rebel, two body types with swappable parts
+2. Dock guard and Unbound rebel, two body types with swappable parts (done: first versions)
 3. The Fisherwoman
 4. Caelan, reusing Aldren's head and rig
 5. Mara and Gunnar

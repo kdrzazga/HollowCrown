@@ -66,8 +66,10 @@ class Skeleton:
 
 
 class HumanoidSkeleton(Skeleton):
-    def __init__(self, name):
+    def __init__(self, name, shoulder_shift=0.0):
         super().__init__(name)
+        self.shoulder_shift = shoulder_shift
+        self.forearm_twist = 0.0
         self.add_bone("hips", (0, 0, 0.98), (0, 0, 1.10))
         self.add_bone("spine", (0, 0, 1.10), (0, 0, 1.28), "hips")
         self.add_bone("chest", (0, 0, 1.28), (0, 0.01, 1.52), "spine")
@@ -78,14 +80,19 @@ class HumanoidSkeleton(Skeleton):
             self.add_leg(side, sign)
 
     def add_arm(self, side, sign):
-        self.add_bone(f"clavicle.{side}", (sign * 0.03, 0.01, 1.50), (sign * 0.19, 0.01, 1.485), "chest")
-        self.add_bone(f"upper_arm.{side}", (sign * 0.19, 0.01, 1.485), (sign * 0.272, 0.022, 1.215), f"clavicle.{side}")
-        self.add_bone(f"forearm.{side}", (sign * 0.272, 0.022, 1.215), (sign * 0.335, -0.030, 0.965), f"upper_arm.{side}")
-        self.add_bone(f"hand.{side}", (sign * 0.335, -0.030, 0.965), (sign * 0.345, -0.045, 0.872), f"forearm.{side}")
-        self.add_bone(f"fingers.{side}", (sign * 0.345, -0.045, 0.872), (sign * 0.342, -0.050, 0.828), f"hand.{side}")
-        self.add_bone(f"fingertips.{side}", (sign * 0.342, -0.050, 0.828), (sign * 0.326, -0.052, 0.788), f"fingers.{side}")
-        self.add_bone(f"thumb.{side}", (sign * 0.334, -0.062, 0.925), (sign * 0.319, -0.101, 0.855), f"hand.{side}")
-        self.add_bone(f"grip.{side}", (sign * 0.312, -0.115, 0.868), (sign * 0.312, -0.215, 0.868), f"hand.{side}", (0, 0, -1))
+        self.add_arm_bone(sign, f"clavicle.{side}", (sign * 0.03, 0.01, 1.50), (sign * 0.19, 0.01, 1.485), "chest")
+        self.add_arm_bone(sign, f"upper_arm.{side}", (sign * 0.19, 0.01, 1.485), (sign * 0.272, 0.022, 1.215), f"clavicle.{side}")
+        self.add_arm_bone(sign, f"forearm.{side}", (sign * 0.272, 0.022, 1.215), (sign * 0.335, -0.030, 0.965), f"upper_arm.{side}")
+        self.add_arm_bone(sign, f"hand.{side}", (sign * 0.335, -0.030, 0.965), (sign * 0.345, -0.045, 0.872), f"forearm.{side}")
+        self.add_arm_bone(sign, f"fingers.{side}", (sign * 0.345, -0.045, 0.872), (sign * 0.342, -0.050, 0.828), f"hand.{side}")
+        self.add_arm_bone(sign, f"fingertips.{side}", (sign * 0.342, -0.050, 0.828), (sign * 0.326, -0.052, 0.788), f"fingers.{side}")
+        self.add_arm_bone(sign, f"thumb.{side}", (sign * 0.334, -0.062, 0.925), (sign * 0.319, -0.101, 0.855), f"hand.{side}")
+        self.add_arm_bone(sign, f"grip.{side}", (sign * 0.312, -0.115, 0.868), (sign * 0.312, -0.215, 0.868), f"hand.{side}", (0, 0, -1))
+
+    def add_arm_bone(self, sign, name, head, tail, parent, roll_axis=None):
+        shift = np.array([sign * self.shoulder_shift, 0, 0])
+        start = np.array(head) if parent == "chest" else np.array(head) + shift
+        self.add_bone(name, start, np.array(tail) + shift, parent, roll_axis)
 
     def add_leg(self, side, sign):
         self.add_bone(f"thigh.{side}", (sign * 0.095, 0, 0.94), (sign * 0.115, -0.005, 0.52), "hips")
@@ -174,7 +181,20 @@ class Pose:
         wrist = hand @ self.heads[f"hand.{side}"]
         end = self.reach(f"upper_arm.{side}", f"forearm.{side}", f"hand.{side}", wrist, pole, (0, 1, 0))
         self.fixed[f"hand.{side}"] = Matrix.Translation(end - wrist) @ hand
+        if self.skeleton.forearm_twist:
+            self.share_twist(side)
         self.fixed[f"grip.{side}"] = Matrix.Translation(end - wrist) @ grip @ rest
+
+    def share_twist(self, side):
+        forearm, hand = self.fixed[f"forearm.{side}"], self.fixed[f"hand.{side}"]
+        elbow, wrist = self.heads[f"forearm.{side}"], self.heads[f"hand.{side}"]
+        axis = (wrist - elbow).normalized()
+        bend = forearm.to_quaternion().inverted() @ hand.to_quaternion()
+        if bend.w < 0:
+            bend.negate()
+        angle = 2 * np.arctan2(Vector((bend.x, bend.y, bend.z)).dot(axis), bend.w)
+        turn = Matrix.Rotation(angle * self.skeleton.forearm_twist, 4, axis)
+        self.fixed[f"forearm.{side}"] = forearm @ Matrix.Translation(elbow) @ turn @ Matrix.Translation(-elbow)
 
     def curl(self, side, fingers, tips, thumb):
         sign = 1 if side == "L" else -1

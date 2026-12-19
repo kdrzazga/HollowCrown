@@ -94,19 +94,20 @@ class SwordHold:
         self.blade = (0.10, -0.60, 0.79)
         self.knuckles = (0.0, -0.79, -0.60)
         self.pole = (-0.60, 0.25, -0.75)
+        self.slant = 0.0
 
     def apply(self, pose):
         pose.curl("R", 74, 88, 34)
-        pose.place_grip("R", pose.delta["chest"] @ grip_frame(self.position, self.blade, self.knuckles), self.pole)
+        pose.place_grip("R", pose.delta["chest"] @ grip_frame(self.position, self.blade, self.knuckles), self.pole, self.slant)
         pose.solve()
 
 
 class Armed(Motion):
-    def __init__(self, base):
-        super().__init__(f"{base.name}_armed", base.frames, base.loops)
+    def __init__(self, base, hold, name):
+        super().__init__(name, base.frames, base.loops)
         self.base = base
         self.speed = base.speed
-        self.hold = SwordHold()
+        self.hold = hold
 
     def apply(self, pose, frame):
         self.base.apply(pose, frame)
@@ -114,9 +115,9 @@ class Armed(Motion):
 
 
 class Guard(Motion):
-    def __init__(self):
+    def __init__(self, stance):
         super().__init__("idle_armed", 90, True)
-        self.stance = Stance()
+        self.stance = stance
 
     def apply(self, pose, frame):
         breath = math.sin(frame / self.frames * 2 * math.pi)
@@ -131,7 +132,7 @@ class Guard(Motion):
 
 class FightMove(Motion):
     def __init__(self, name, keys, windows, travel=(0.0, 0.0), travel_frames=(0, 1)):
-        self.guard = Stance()
+        self.guard = self.create_guard()
         self.travel = travel
         self.travel_frames = travel_frames
         last = keys[-1][0]
@@ -140,6 +141,9 @@ class FightMove(Motion):
         super().__init__(name, last, False)
         self.windows = windows
         self.step_height = 0.30
+
+    def create_guard(self):
+        return Stance()
 
     def describe(self):
         details = super().describe() | {"windows": self.windows}
@@ -203,7 +207,16 @@ class Thrust(FightMove):
         super().__init__("thrust", [(5, coil), (10, hit), (12, hit), (22, guard)], {"hit": [8, 12]})
 
 
-class Cut(FightMove):
+class ArcMove(FightMove):
+    def swing(self, stance, angle, **changes):
+        turn = math.radians(angle)
+        aside, up = math.sin(self.diagonal), math.cos(self.diagonal)
+        blade = (-aside * math.sin(turn), -math.cos(turn), up * math.sin(turn))
+        edge = (aside * math.cos(turn), -math.sin(turn), -up * math.cos(turn))
+        return stance.vary(blade=blade, edge=edge, **changes)
+
+
+class Cut(ArcMove):
     def __init__(self):
         self.diagonal = math.radians(45)
         guard = Stance()
@@ -213,13 +226,6 @@ class Cut(FightMove):
         end = self.swing(guard, -58, sword=(0.160, -0.570, 1.000), slant=30, elbow=(-0.65, 0.05, -0.75), hips=(0, -0.130, -0.110), hips_turn=(5, 0, 25), torso=(10, -1, 13), upper_torso=(9, -5, 22), shoulder=17, shoulder_lift=-5, right_foot=(-0.105, -0.400), left_arm=(30, 28, 45))
         rest = self.swing(end, -68, sword=(0.190, -0.500, 0.970), upper_torso=(10, -6, 26))
         super().__init__("cut", [(8, raised), (10, start), (12, middle), (14, end), (17, rest), (31, guard)], {"hit": [10, 14]})
-
-    def swing(self, stance, angle, **changes):
-        turn = math.radians(angle)
-        aside, up = math.sin(self.diagonal), math.cos(self.diagonal)
-        blade = (-aside * math.sin(turn), -math.cos(turn), up * math.sin(turn))
-        edge = (aside * math.cos(turn), -math.sin(turn), -up * math.cos(turn))
-        return stance.vary(blade=blade, edge=edge, **changes)
 
 
 class Lunge(FightMove):
@@ -260,22 +266,26 @@ class Riposte(FightMove):
 
 class Dodge(FightMove):
     def __init__(self, name, travel, leading_foot, lean):
-        guard = Stance()
+        guard = self.create_guard()
         arrived = guard.moved(travel)
         trailing_foot = "left_foot" if leading_foot == "right_foot" else "right_foot"
         crouch = guard.moved((travel[0] * 0.55, travel[1] * 0.60))
         x, y, _ = crouch["hips"]
-        hand_x, hand_y, _ = crouch["sword"]
-        middle = crouch.vary(hips=(x, y, -0.215), sword=(hand_x, hand_y + 0.05, 1.040), torso=(14, lean, 4), left_arm=(-6, 30, 60), **{leading_foot: arrived[leading_foot], trailing_foot: guard.moved((0, travel[1] * 0.22))[trailing_foot]})
+        hand_x, hand_y, hand_z = crouch["sword"]
+        middle = crouch.vary(hips=(x, y, -0.215), sword=(hand_x, hand_y + self.hand_pull(), hand_z - 0.120), torso=(14, lean, 4), left_arm=(-6, 30, 60), **{leading_foot: arrived[leading_foot], trailing_foot: guard.moved((0, travel[1] * 0.22))[trailing_foot]})
         x, y, _ = arrived["hips"]
         landed = arrived.vary(hips=(x, y, -0.110), torso=(8, -lean * 0.3, 6))
         super().__init__(name, [(7, middle), (13, landed), (19, arrived)], {"evade": [3, 12]}, travel, (1, 13))
 
+    def hand_pull(self):
+        return 0.05
+
 
 class DrawSword(Motion):
-    def __init__(self, blade_length):
+    def __init__(self, blade_length, girth):
         super().__init__("draw", 48, False)
         self.blade_length = blade_length
+        self.girth = girth
         self.grab = 13
         self.clear = 28
         self.events = {"sword_to_hand": self.grab}
@@ -291,7 +301,7 @@ class DrawSword(Motion):
         marks = self.marks
         self.idle.apply(pose, 0)
         stance = self.neutral.blend(self.guard, ease((frame - 30) / 16))
-        torso = (key(marks, [0, 5, -2, 0, 0], frame), key(marks, [0, 0, 9, 3, 0], frame), key(marks, [0, 16, -6, -4, 0], frame))
+        torso = (key(marks, [0, 5 + 60 * self.girth, -2, 0, 0], frame), key(marks, [0, 0, 9, 3, 0], frame), key(marks, [0, 16 + 140 * self.girth, -6, -4, 0], frame))
         gaze = (key(marks, [0, 10, 4, 0, 0], frame), key(marks, [0, 14, 6, 0, 0], frame))
         lifts = [0.05 * math.sin(math.pi * np.clip((frame - start) / 8, 0, 1)) for start in (38, 30)]
         stance = self.step_feet(stance, frame)
@@ -317,19 +327,22 @@ class DrawSword(Motion):
         slide = key(marks, [0, 0.0, 0.085, 0.02, 0], frame)
         pitch = 2.0 * ease((frame - 30) / 16)
         turn = Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Rotation(math.radians(pitch), 4, "X")
-        pose.set_local("sheath", turn, (turn.to_3x3() @ axis) * slide)
+        present = Vector((0.2, -1.0, 0.5)) * self.girth * key(marks, [0, 1, 0.6, 0, 0], frame)
+        pose.set_local("sheath", turn, (turn.to_3x3() @ axis) * slide + present)
         pose.rotate_about("scabbard", axis, key(marks, [0, 62, 62, 10, 0], frame))
 
     def move_right_hand(self, pose, frame, scabbard):
         blade = (scabbard.to_3x3() @ Vector((0, 1, 0))).normalized()
         reach_pole, pull_pole = Vector((-0.75, 0.10, -0.60)), Vector((-0.90, 0.15, -0.35))
+        reach_pole += Vector((0.0, -9.0, 5.0)) * self.girth
+        pull_pole += Vector((0.0, -5.0, 2.0)) * self.girth
         grasp = ease((frame - self.grab + 5) / 5)
         pose.curl("R", 10 + 64 * grasp, 14 + 74 * grasp, 4 + 30 * grasp)
         slant = 0.0
         if frame <= self.grab:
             amount = ease(frame / self.grab)
             target = blend_frames(pose.matrix("grip.R"), scabbard, amount)
-            target.translation += Vector((-0.02, -0.13, 0.02)) * math.sin(math.pi * amount)
+            target.translation += Vector((-0.02, -0.13 - 1.6 * self.girth, 0.02)) * math.sin(math.pi * amount)
             pole = self.elbow_direction(pose, "R").lerp(reach_pole, amount)
         elif frame <= self.clear:
             amount = ease((frame - self.grab) / (self.clear - self.grab))
@@ -383,8 +396,9 @@ class SheatheSword(Motion):
         self.draw.apply(pose, self.frames - frame)
 
 
+def dodges(kind):
+    return [kind("dodge_left", (0.70, 0.0), "left_foot", 9), kind("dodge_right", (-0.70, 0.0), "right_foot", -9), kind("dodge_back", (0.0, 0.75), "left_foot", 0)]
+
+
 def fight_moves():
-    return [
-        Thrust(), Cut(), Lunge(), Feint(), Block(), Riposte(),
-        Dodge("dodge_left", (0.70, 0.0), "left_foot", 9), Dodge("dodge_right", (-0.70, 0.0), "right_foot", -9), Dodge("dodge_back", (0.0, 0.75), "left_foot", 0),
-    ]
+    return [Thrust(), Cut(), Lunge(), Feint(), Block(), Riposte(), *dodges(Dodge)]

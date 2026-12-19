@@ -11,11 +11,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from common.modelling.cape import Cape
 from common.modelling.character import SwordsmanBuilder
-from common.modelling.sculpting import MaterialLibrary, bump, fractal_noise, monotone_curve, smoothstep, superellipse, value_noise
+from common.modelling.head import HeadSculpt
+from common.modelling.outfit import Outfit
+from common.modelling.sculpting import MaterialLibrary, bump, fractal_noise, monotone_curve, smoothstep, superellipse
 from common.modelling.weapons import Longsword
-
-CHIN_HEIGHT = 1.625
-EYE_X, EYE_Z, EYE_RADIUS = 0.0320, 0.1175, 0.0122
 
 
 class AldrenMaterials(MaterialLibrary):
@@ -30,221 +29,18 @@ class AldrenMaterials(MaterialLibrary):
         }
 
 
-class HeadSculpt:
+class AldrenHead(HeadSculpt):
     def __init__(self, builder):
-        self.builder = builder
-        self.columns = 180
-        raw = np.linspace(-1, 1, self.columns + 1)
-        self.theta = np.pi * (0.42 * raw + 0.58 * raw**3)
-        self.levels = self.make_levels()
-        self.skull_param = np.linspace(0, 1, 13)
-        self.skull_z = [0, 0.015, 0.030, 0.050, 0.080, 0.110, 0.140, 0.165, 0.190, 0.210, 0.2235, 0.2320, 0.235]
-        self.skull_width = [0.0510, 0.0575, 0.0625, 0.0665, 0.0700, 0.0725, 0.0755, 0.0755, 0.0690, 0.0560, 0.0405, 0.0210, 0]
-        self.skull_front = [0.083, 0.0895, 0.0865, 0.0875, 0.0880, 0.0860, 0.0915, 0.0910, 0.0800, 0.0630, 0.0440, 0.0220, 0]
-        self.skull_back = [0.060, 0.066, 0.072, 0.0800, 0.0920, 0.1000, 0.1030, 0.1000, 0.0890, 0.0700, 0.0500, 0.0260, 0]
-        self.eye_forward = None
+        super().__init__(builder)
+        self.eye_glow = 0.60
 
-    def make_levels(self):
-        bands = [(-0.105, -0.012, 12), (-0.012, 0.030, 24), (0.030, 0.064, 34), (0.064, 0.104, 30), (0.104, 0.132, 40), (0.132, 0.190, 24)]
-        lower = np.concatenate([np.linspace(a, b, n, endpoint=False) for a, b, n in bands])
-        arc = np.linspace(0, np.pi / 2, 22)
-        return np.r_[lower, 0.190 + 0.045 * np.sin(arc)]
-
-    def skull_outline(self, z):
-        clamped = np.clip(z, 0, 0.235)
-        low = np.clip(clamped, 0, 0.190)
-        width = monotone_curve(self.skull_z, self.skull_width, low)
-        front = monotone_curve(self.skull_z, self.skull_front, low)
-        back = monotone_curve(self.skull_z, self.skull_back, low)
-        dome = np.sqrt(np.clip(1 - (np.clip(z - 0.190, 0, 0.045) / 0.045) ** 2, 0, 1))
-        return width * dome, front * dome, back * dome
-
-    def surface(self, theta, z):
-        width, front, back = self.skull_outline(z)
-        x, forward = superellipse(theta, width, front, back, 2.25)
-        turn = np.abs(theta) / np.pi
-        neck_x, neck_forward = superellipse(theta, 0.0545 + 0.10 * np.clip(-z - 0.05, 0, 1) ** 1.2, 0.045, 0.072, 2.0)
-        neck_forward = neck_forward - 0.10 * np.clip(-z, 0, 1) + 0.004 * bump(x, z + 0.035, 0.009, 0.011) * (np.cos(theta) > 0)
-        jaw_line = 0.050 * smoothstep(0.12, 0.55, turn) + 0.012 * smoothstep(0.55, 1.0, turn)
-        blend = smoothstep(-0.013, 0.013, z - jaw_line)
-        x = neck_x + (x - neck_x) * blend
-        forward = neck_forward + (forward - neck_forward) * blend
-        facing = smoothstep(0.05, 0.45, np.cos(theta)) * blend
-        forward = forward + self.relief(x, z) * facing
-        return x, forward
-
-    def relief(self, x, z):
-        ax = np.abs(x)
-        nose_keys = [0.066, 0.0715, 0.0755, 0.082, 0.090, 0.104, 0.118, 0.130, 0.140]
-        nose_height = monotone_curve(nose_keys, [0, 0.006, 0.0195, 0.0245, 0.0215, 0.0150, 0.0085, 0.003, 0], z)
-        nose_height = np.where((z < 0.066) | (z > 0.140), 0, nose_height)
-        nose_width = monotone_curve(nose_keys, [0.009, 0.0090, 0.0088, 0.0084, 0.0072, 0.0068, 0.0064, 0.0085, 0.012], z)
-        out = nose_height * np.exp(-((ax / nose_width) ** 2.4) * 0.55)
-        out += 0.0095 * bump(ax - 0.0135, z - 0.0775, 0.0042, 0.0048)
-        out -= 0.0060 * bump(ax - 0.0068, z - 0.0712, 0.0030, 0.0020)
-        out -= 0.0120 * bump(ax - 0.0310, z - 0.1185, 0.0150, 0.0095)
-        out += 0.0055 * bump(ax - 0.0270, z - 0.1365, 0.0200, 0.0058) + 0.0015 * bump(ax, z - 0.138, 0.010, 0.006)
-        out += 0.0068 * bump(ax - 0.0500, z - 0.0970, 0.0130, 0.0090)
-        out -= 0.0070 * bump(ax - 0.0440, z - 0.0650, 0.0120, 0.0150)
-        lip_span = np.clip(1 - (ax / 0.0250) ** 2, 0, 1)
-        out += 0.0048 * lip_span * np.exp(-0.5 * ((z - 0.0530 + 0.0012 * np.exp(-((ax / 0.004) ** 2))) / 0.0032) ** 2)
-        out += 0.0062 * np.clip(1 - (ax / 0.0215) ** 2, 0, 1) * np.exp(-0.5 * ((z - 0.0420) / 0.0040) ** 2)
-        mouth_z = 0.0480 - 0.0012 * (ax / 0.026) ** 2
-        out -= 0.0050 * smoothstep(0.0270, 0.0215, ax) * np.exp(-0.5 * ((z - mouth_z) / 0.0011) ** 2)
-        out -= 0.0025 * bump(ax - 0.0265, z - 0.0465, 0.0040, 0.0045)
-        out -= 0.0014 * bump(ax, z - 0.0620, 0.0028, 0.0050)
-        out -= 0.0042 * bump(ax, z - 0.0310, 0.0150, 0.0042)
-        out += 0.0040 * bump(ax, z - 0.0150, 0.0150, 0.0090) - 0.0012 * bump(ax, z - 0.013, 0.0022, 0.007)
-        fold_x = 0.0175 + (0.078 - z) * 0.48
-        out -= 0.0020 * np.exp(-0.5 * ((ax - fold_x) / 0.0030) ** 2) * smoothstep(0.044, 0.054, z) * smoothstep(0.082, 0.074, z)
-        out -= 0.0008 * np.exp(-0.5 * ((ax - 0.005) / 0.0012) ** 2) * smoothstep(0.130, 0.135, z) * smoothstep(0.150, 0.144, z)
-        return out
-
-    def eyelid_edges(self, x):
-        along = (np.abs(x) - EYE_X) / 0.0150
-        arch = np.clip(1 - along**2, 0, 1)
-        tilt = 0.0012 * along
-        return tilt + 0.0041 * arch**0.75, tilt - 0.0040 * arch**0.85, np.abs(along) < 1
-
-    def add_eyelids(self, x, forward, z, theta):
-        dx, dz = np.abs(x) - EYE_X, z - EYE_Z
-        shell = (EYE_RADIUS + 0.0014) ** 2 - dx**2 - dz**2
-        in_front = np.cos(theta) > 0.3
-        lid = self.eye_forward + np.sqrt(np.clip(shell, 0, None))
-        sharp = 900.0
-        bulge = np.logaddexp(forward * sharp, lid * sharp) / sharp
-        forward = np.where(in_front & (shell > 0), bulge, forward)
-        upper, lower, inside = self.eyelid_edges(x)
-        depth = np.minimum(upper - dz, dz - lower)
-        opening = smoothstep(-0.0001, 0.0009, depth) * inside * in_front
-        crease = np.exp(-0.5 * ((dz - upper - 0.0036) / 0.0008) ** 2) * smoothstep(1.15, 0.8, np.abs(dx) / 0.015)
-        return forward - 0.0065 * opening - 0.0012 * crease * in_front
-
-    def locate_eye(self):
-        theta = np.linspace(0, 1.2, 400)
-        x, forward = self.surface(theta, np.full(400, EYE_Z))
-        self.eye_forward = float(np.interp(EYE_X, x, forward)) - EYE_RADIUS + 0.0035
-
-    def hairline(self, azimuth):
-        angles = [0, 7, 16, 28, 40, 51, 60, 69, 77, 86, 93, 99, 112, 125, 150, 180]
-        heights = [0.1760, 0.1790, 0.1860, 0.1900, 0.1830, 0.1640, 0.1430, 0.1180, 0.0960, 0.0930, 0.1080, 0.1230, 0.1130, 0.0780, 0.0420, 0.0360]
-        return monotone_curve(angles, heights, np.degrees(np.abs(azimuth)))
-
-    def to_world(self, x, forward, z):
-        return np.stack([x, -forward, np.broadcast_to(z, x.shape) + CHIN_HEIGHT], -1)
-
-    def build(self):
-        self.locate_eye()
-        theta, z = np.meshgrid(self.theta, self.levels)
-        x, forward = self.surface(theta, z)
-        skin_forward = self.add_eyelids(x, forward, z, theta)
-        rows, columns = theta.shape
-        uv = np.stack(np.meshgrid(np.linspace(0, 1, columns), np.linspace(0, 1, rows)), -1)
-        self.paint_skin(x, skin_forward, z)
-        self.builder.add_grid("Head", self.to_world(x, skin_forward, z), self.skin, self.skin_weights, uv)
-        self.build_hair(x, forward, z, uv)
-        self.build_eyes()
-        for side in (1, -1):
-            self.build_ear(side)
-
-    def skin_weights(self, points):
-        head = smoothstep(1.565, 1.635, points[:, 2] + 0.5 * np.clip(-points[:, 1] - 0.03, 0, 0.1))
-        return {"head": head, "neck": 1 - head}
-
-    def build_hair(self, x, forward, z, uv):
-        azimuth = np.arctan2(x, forward)
-        inside = z - self.hairline(azimuth)
-        top = smoothstep(0.13, 0.20, z)
-        sweep = np.arctan2(x, np.maximum(z - 0.10, 0.004))
-        strands = value_noise(sweep * 26, forward * 14, 3) + 0.6 * value_noise(sweep * 60, forward * 20, 9)
-        cover = smoothstep(-0.004, 0.013, inside)
-        thickness = 0.0035 + 0.0085 * top + 0.0012 * strands * (0.35 + top)
-        offset = -0.004 + (thickness + 0.004) * cover
-        radial = np.stack([x, forward, np.maximum(z - 0.11, 0) * 1.0], -1)
-        radial /= np.linalg.norm(radial, axis=-1, keepdims=True) + 1e-9
-        points = self.to_world(x + radial[..., 0] * offset, forward + radial[..., 1] * offset, z + radial[..., 2] * offset)
-        first = int(np.searchsorted(self.levels, 0.025))
-        size_x, size_y = 1024, 1024
-        sample = self.sampler(size_y, size_x, x.shape)
-        tx, tf, tz = sample(x), sample(forward), sample(np.broadcast_to(z, x.shape))
-        tone_sweep = np.arctan2(tx, np.maximum(tz - 0.10, 0.004))
-        tone = 0.5 + 0.35 * value_noise(tone_sweep * 130, tf * 22, 5) + 0.25 * value_noise(tone_sweep * 60, tf * 14, 2)
-        colour = np.array([0.050, 0.045, 0.048]) + tone[..., None] * np.array([0.070, 0.066, 0.072])
-        image = self.builder.materials.save_image("hair_colour", colour)
-        material = self.builder.materials.make("Hair", (0.02, 0.02, 0.02), 0.56, colour_map=image)
-        self.builder.add_grid("Hair", points[first:, ::2], material, ["head"], uv[first:, ::2])
-
-    def sampler(self, height, width, shape):
-        rows = np.linspace(0, shape[0] - 1, height)
-        columns = np.linspace(0, shape[1] - 1, width)
-        r0 = np.minimum(rows.astype(int), shape[0] - 2)
-        c0 = np.minimum(columns.astype(int), shape[1] - 2)
-        fr, fc = (rows - r0)[:, None], (columns - c0)[None, :]
-
-        def sample(field):
-            a, b = field[np.ix_(r0, c0)], field[np.ix_(r0, c0 + 1)]
-            c, d = field[np.ix_(r0 + 1, c0)], field[np.ix_(r0 + 1, c0 + 1)]
-            return (a * (1 - fc) + b * fc) * (1 - fr) + (c * (1 - fc) + d * fc) * fr
-
-        return sample
-
-    def paint_skin(self, vx, vf, vz):
-        size = 2048
-        sample = self.sampler(size, size, vx.shape)
-        x, forward, z = sample(vx), sample(vf), sample(np.broadcast_to(vz, vx.shape))
-        ax, front = np.abs(x), smoothstep(0.0, 0.03, forward)
-        azimuth = np.arctan2(x, forward)
-        rng = np.random.default_rng(3)
-        grain = rng.random((size, size)) - 0.5
-        colour = np.broadcast_to(np.array([0.735, 0.555, 0.455]), (size, size, 3)).copy()
-
-        def tint(mask, target):
-            colour[:] += (np.asarray(target) - colour) * np.clip(mask, 0, 1)[..., None]
-
-        colour *= (1 + 0.07 * fractal_noise(azimuth * 25, z * 320, 4, 1) + 0.035 * grain)[..., None]
-        tint(front * 0.32 * bump(ax - 0.044, z - 0.088, 0.016, 0.014), (0.70, 0.40, 0.33))
-        tint(front * 0.35 * bump(ax, z - 0.081, 0.014, 0.009), (0.70, 0.41, 0.34))
-        tint(front * 0.50 * bump(ax - 0.031, z - 0.1120, 0.015, 0.0060), (0.47, 0.31, 0.29))
-        tint(front * 0.35 * bump(ax - 0.030, z - 0.1250, 0.014, 0.0050), (0.48, 0.31, 0.27))
-        tint(front * 0.75 * bump(ax - 0.0068, z - 0.0712, 0.0032, 0.0018), (0.22, 0.11, 0.09))
-
-        beard = smoothstep(0.066, 0.050, z - 0.36 * np.clip(ax - 0.030, 0, 1)) * smoothstep(-0.032, -0.008, z)
-        moustache = bump(ax, z - 0.0620, 0.022, 0.0050)
-        beard = np.maximum(beard, moustache) * smoothstep(94, 80, np.degrees(np.abs(azimuth)))
-        follicles = smoothstep(0.10, 0.34, value_noise(azimuth * 250, z * 2600, 12))
-        tint(beard * (0.26 + 0.34 * follicles), (0.17, 0.14, 0.14))
-
-        lip_top = 0.0590 - 0.0070 * (ax / 0.0242) ** 1.6 - 0.0014 * np.exp(-((ax / 0.0035) ** 2))
-        lip_low = 0.0362 + 0.0100 * (ax / 0.0242) ** 2.2
-        lips = smoothstep(0, 0.0016, np.minimum(lip_top - z, z - lip_low)) * (ax < 0.0250) * front
-        tint(lips * 0.62, (0.560, 0.365, 0.325))
-        mouth_z = 0.0480 - 0.0012 * (ax / 0.026) ** 2
-        tint(front * 0.85 * smoothstep(0.0265, 0.0220, ax) * np.exp(-0.5 * ((z - mouth_z) / 0.0008) ** 2), (0.20, 0.09, 0.085))
-
-        dz = z - EYE_Z
-        upper, lower, inside = self.eyelid_edges(x)
-        edge = np.minimum(upper - dz, dz - lower)
-        tint(front * inside * smoothstep(-0.0003, 0.0006, edge), (0.16, 0.07, 0.06))
-        tint(front * inside * 0.85 * np.exp(-0.5 * ((dz - upper - 0.0002) / 0.0006) ** 2), (0.07, 0.05, 0.05))
-        tint(front * inside * 0.40 * np.exp(-0.5 * ((dz - lower) / 0.0007) ** 2), (0.25, 0.14, 0.13))
-
-        along = np.clip((ax - 0.0125) / 0.0410, 0, 1)
-        brow_z = 0.1295 + 0.0078 * np.sin(along * 2.0) + 0.0010 * along
-        brow_height = 0.0046 * (1 - 0.72 * along**1.6)
-        hairs = 0.72 + 0.55 * value_noise((ax * 1.0 + z * 1.4) * 1500, (z - ax * 0.5) * 260, 21)
-        brow = smoothstep(1.25, 0.55, np.abs(z - brow_z) / brow_height) * smoothstep(0.0105, 0.0150, ax) * smoothstep(0.0550, 0.0480, ax)
-        tint(front * brow * np.clip(hairs, 0.25, 1), (0.075, 0.060, 0.058))
-
-        scalp = smoothstep(-0.0050, 0.0060, z - self.hairline(azimuth) + 0.0022 * value_noise(azimuth * 160, z * 60, 33))
-        tint(scalp * 0.92, (0.095, 0.085, 0.085))
+    def paint_marks(self, tint, x, azimuth, z, front, scalp):
         scar = np.exp(-0.5 * ((x + 0.047 + (z - 0.085) * 0.45) / 0.0007) ** 2) * smoothstep(0.070, 0.076, z) * smoothstep(0.104, 0.097, z)
         tint(front * scar * 0.65, (0.84, 0.66, 0.60))
 
         lines = self.rune_lines(azimuth, z)
         tint(lines[0] * 0.85, (0.10, 0.22, 0.42))
-        glow = lines[1][..., None] * np.array([0.10, 0.48, 1.0]) * (1 - scalp)[..., None]
-        library = self.builder.materials
-        self.skin = library.make("Skin", (0.5, 0.3, 0.25), 0.52, colour_map=library.save_image("skin_colour", colour), emission_map=library.save_image("skin_glow", glow))
+        return lines[1][..., None] * np.array([0.10, 0.48, 1.0]) * (1 - scalp)[..., None]
 
     def rune_lines(self, azimuth, z):
         wide, core = np.zeros(z.shape), np.zeros(z.shape)
@@ -264,73 +60,17 @@ class HeadSculpt:
                 core = np.maximum(core, smoothstep(0.0009, 0.0003, distance))
         return wide, core
 
-    def build_eyes(self):
-        size = 512
-        ys, xs = np.mgrid[0:size, 0:size] / (size - 1) * 2 - 1
-        radius, angle = np.hypot(xs, ys), np.arctan2(ys, xs)
-        fibres = 0.5 + 0.5 * value_noise(angle * 22, radius * 8, 4)
-        white = np.array([0.74, 0.71, 0.68]) * (1 - 0.35 * smoothstep(0.55, 1.0, radius))[..., None]
-        iris = np.array([0.07, 0.20, 0.42]) * (0.45 + 0.9 * fibres)[..., None]
-        ring = smoothstep(0.470, 0.440, radius)[..., None]
-        colour = white * (1 - ring) + iris * ring
-        colour *= (1 - 0.75 * np.exp(-0.5 * ((radius - 0.450) / 0.028) ** 2))[..., None]
-        pupil = smoothstep(0.175, 0.150, radius)[..., None]
-        colour = colour * (1 - pupil) + 0.01 * pupil
-        glow_mask = smoothstep(0.150, 0.200, radius) * smoothstep(0.460, 0.330, radius) * (0.35 + 0.65 * fibres)
-        glow = glow_mask[..., None] * np.array([0.08, 0.36, 0.90]) * 0.60
-        library = self.builder.materials
-        material = library.make("Eyes", (1, 1, 1), 0.08, colour_map=library.save_image("eye_colour", colour), emission_map=library.save_image("eye_glow", glow))
-        polar = np.linspace(0.001, np.pi / 2, 20)
-        around = np.linspace(0, 2 * np.pi, 33)
-        p, a = np.meshgrid(polar, around, indexing="ij")
-        flat = p / (np.pi / 2)
-        uv = np.stack([0.5 + 0.5 * flat * np.cos(a), 0.5 + 0.5 * flat * np.sin(a)], -1)
-        for side, label in ((1, "L"), (-1, "R")):
-            x = side * EYE_X + EYE_RADIUS * np.sin(p) * np.cos(a)
-            z = EYE_Z + EYE_RADIUS * np.sin(p) * np.sin(a)
-            obj = self.builder.add_grid(f"Eye.{label}", self.to_world(x, self.eye_forward + EYE_RADIUS * np.cos(p), z), material, ["head"], uv)
-            self.orient(obj, (0, -1, 0))
 
-    def orient(self, obj, direction):
-        if sum((p.normal * p.area for p in obj.data.polygons), Vector()).dot(Vector(direction)) < 0:
-            obj.data.flip_normals()
-
-    def build_ear(self, side):
-        radial = np.linspace(0, 1, 18)
-        around = np.linspace(0, 2 * np.pi, 41)
-        r, a = np.meshgrid(radial, around, indexing="ij")
-        top_heavy = 1 + 0.20 * np.sin(a)
-        along = r * np.cos(a) * 0.0160 * top_heavy
-        up = r * np.sin(a) * 0.0295
-        rim = np.exp(-0.5 * ((r - 0.86) / 0.085) ** 2) * smoothstep(-0.95, -0.35, np.sin(a) + 0.35 * np.cos(a))
-        inner_fold = np.exp(-0.5 * ((r - 0.52) / 0.10) ** 2) * smoothstep(-0.3, 0.5, np.cos(a) + 0.3)
-        bowl = np.exp(-0.5 * (np.hypot(along + 0.003, up + 0.002) / 0.0070) ** 2)
-        lobe = bump(along, up + 0.026, 0.007, 0.006)
-        lift = 0.0060 + 0.0045 * rim + 0.0028 * inner_fold - 0.0030 * bowl + 0.002 * lobe
-        lift *= 1 - smoothstep(0.93, 1.0, r) * 1.3
-        flare = 0.20 * (along + 0.0175)
-        x = side * (0.0705 + lift + flare)
-        forward = -0.010 - along - 0.16 * up
-        z = 0.1060 + up
-        colour = np.broadcast_to(np.array([0.66, 0.44, 0.36]), (32, 32, 3))
-        if "EarSkin" not in bpy.data.materials:
-            library = self.builder.materials
-            library.make("EarSkin", (0.5, 0.3, 0.25), 0.55, colour_map=library.save_image("ear_colour", colour))
-        uv = np.stack([0.5 + 0.4 * r * np.cos(a), 0.5 + 0.4 * r * np.sin(a)], -1)
-        obj = self.builder.add_grid(f"Ear.{'L' if side > 0 else 'R'}", self.to_world(x, forward, z), bpy.data.materials["EarSkin"], ["head"], uv)
-        self.orient(obj, (side, 0, 0))
-
-
-class OutfitBuilder:
+class AldrenOutfit(Outfit):
     def __init__(self, builder, weapon):
-        self.builder = builder
-        self.weapon = weapon
+        super().__init__(builder, weapon)
         self.cape_bones = None
-        self.m = builder.materials
-        self.torso_bones = ["hips", "spine", "chest"]
         self.sheath_clearance = 0.034
         self.drape_width = 0.46
-        self.arm_sets = {s: [f"clavicle.{s}", f"upper_arm.{s}", f"forearm.{s}"] for s in "LR"}
+
+    def build_hand(self, side, label):
+        super().build_hand(side, label)
+        self.builder.add_stud(f"GraftNode.{label}", (side * 0.3590, -0.040, 0.912), (side, 0, 0.1), 0.0095, self.m["leyiron"], [f"hand.{label}"])
 
     def torso_shape(self, theta, z, inflate=0.0):
         keys = [0.90, 0.98, 1.06, 1.14, 1.22, 1.32, 1.40, 1.46, 1.505, 1.535, 1.560]
@@ -340,7 +80,7 @@ class OutfitBuilder:
         x, forward = superellipse(theta, width, front, back, 2.5)
         return x, forward
 
-    def cuirass_point(self, theta, z, lift=0.0):
+    def torso_point(self, theta, z, lift=0.0):
         x, forward = self.torso_shape(theta, z, 0.004 + lift)
         ax, facing = np.abs(x), smoothstep(0.1, 0.5, np.cos(theta))
         relief = 0.013 * bump(ax - 0.068, z - 1.385, 0.042, 0.036)
@@ -350,15 +90,6 @@ class OutfitBuilder:
             relief += 0.006 * bump(ax - 0.034, z - row, 0.020, 0.017)
         relief -= 0.004 * np.exp(-0.5 * ((ax - 0.072 - (z - 1.2) * 0.12) / 0.007) ** 2) * smoothstep(1.10, 1.15, z) * smoothstep(1.34, 1.30, z)
         return np.stack([x, -(forward + relief * facing), np.broadcast_to(z, x.shape)], -1)
-
-    def normal_at(self, function, theta, z):
-        step = 0.004
-        around = function(theta + step, z) - function(theta - step, z)
-        upward = function(theta, z + step) - function(theta, z - step)
-        normal = np.cross(around, upward)
-        normal /= np.linalg.norm(normal)
-        outward = np.array([math.sin(theta), -math.cos(theta), 0])
-        return normal if normal @ outward > 0 else -normal
 
     def build(self):
         self.build_torso()
@@ -374,7 +105,7 @@ class OutfitBuilder:
 
     def build_torso(self):
         theta, z = np.meshgrid(np.linspace(-np.pi, np.pi, 112, endpoint=False), np.linspace(0.985, 1.56, 80))
-        obj = self.builder.add_grid("Cuirass", self.cuirass_point(theta, z), self.m["cuirass"], self.torso_bones, wrap=True)
+        obj = self.builder.add_grid("Cuirass", self.torso_point(theta, z), self.m["cuirass"], self.torso_bones, wrap=True)
         self.builder.recalculate(obj)
         theta, rise = np.meshgrid(np.linspace(-np.pi, np.pi, 64, endpoint=False), np.linspace(0, 1, 26))
         fold = 0.0022 * np.sin(rise * np.pi * 7 + 0.7 * np.sin(theta * 2))
@@ -386,8 +117,8 @@ class OutfitBuilder:
             self.add_clasp(index, float(height))
 
     def add_clasp(self, index, height):
-        point = self.cuirass_point(np.array(0.0), np.array(height), 0.006)
-        normal = self.normal_at(self.cuirass_point, 0.0, height)
+        point = self.torso_point(np.array(0.0), np.array(height), 0.006)
+        normal = self.normal_at(self.torso_point, 0.0, height)
         outline = [(-0.019, -0.003), (-0.015, -0.006), (0.015, -0.006), (0.019, -0.003), (0.019, 0.003), (0.015, 0.006), (-0.015, 0.006), (-0.019, 0.003)]
         self.builder.add_plate(f"Clasp.{index}", outline, 0.006, point, normal, (0, 0, 1), self.m["steel"], self.torso_bones)
         for side in (-1, 1):
@@ -395,29 +126,13 @@ class OutfitBuilder:
 
     def build_belts(self):
         for index, (height, half, lift) in enumerate(((1.165, 0.019, 0.005), (1.095, 0.019, 0.005), (1.010, 0.025, 0.010))):
-            profile = [(-half, -0.010), (-half, 0.0), (-half + 0.003, 0.003), (half - 0.003, 0.003), (half, 0.0), (half, -0.010)]
-            theta = np.linspace(-np.pi, np.pi, 96, endpoint=False)
-            points = np.stack([self.cuirass_point(theta, np.full(96, height) + dz, lift + out) for dz, out in profile])
-            base = self.cuirass_point(theta, np.full(96, height), lift)
-            points[:, :, 1] += base[None, :, 1] - points[:, :, 1].mean(0)[None]
-            obj = self.builder.add_grid(f"Belt.{index}", points, self.m["strap"], self.torso_bones, wrap=True)
-            self.builder.recalculate(obj)
+            self.add_belt(f"Belt.{index}", height, half, lift)
             for offset in ((-0.034, 0.034) if index < 2 else (0.0,)):
                 self.add_buckle(f"{index}.{offset:+.3f}", offset, height, lift, 0.026 if index < 2 else 0.034)
             for offset in (-0.085, -0.072, 0.072, 0.085):
                 angle = offset / 0.115
-                point = self.cuirass_point(np.array(angle), np.array(height), lift + 0.003)
-                self.builder.add_stud(f"BeltStud.{index}.{offset}", point, self.normal_at(self.cuirass_point, angle, height), 0.004, self.m["steel"], self.torso_bones)
-
-    def add_buckle(self, label, offset, height, lift, size):
-        angle = offset / 0.115
-        point = self.cuirass_point(np.array(angle), np.array(height), lift + 0.007)
-        normal = self.normal_at(self.cuirass_point, angle, height)
-        corners = np.radians(np.arange(8) * 45 + 22.5)
-        octagon = np.stack([np.cos(corners), np.sin(corners)], 1)
-        self.builder.add_plate(f"Buckle.{label}", octagon * size, 0.007, point, normal, (0, 0, 1), self.m["steel"], self.torso_bones, hole=octagon * size * 0.58)
-        bar = [(-size * 0.9, -0.003), (size * 0.9, -0.003), (size * 0.9, 0.003), (-size * 0.9, 0.003)]
-        self.builder.add_plate(f"BuckleBar.{label}", bar, 0.006, point + normal * 0.002, normal, (0, 0, 1), self.m["steel"], self.torso_bones, bevel=0.001)
+                point = self.torso_point(np.array(angle), np.array(height), lift + 0.003)
+                self.builder.add_stud(f"BeltStud.{index}.{offset}", point, self.normal_at(self.torso_point, angle, height), 0.004, self.m["steel"], self.torso_bones)
 
     def cape_point(self, along, around):
         heights = [1.545, 1.532, 1.508, 1.478, 1.430, 1.370, 1.250, 1.100, 0.900, 0.600, 0.240]
@@ -474,7 +189,7 @@ class OutfitBuilder:
         angles = np.linspace(-0.62, 0.62, 13)
         for strand, (drop, sag) in enumerate(((1.496, 0.020), (1.484, 0.036))):
             heights = drop - sag * (1 - (angles / 0.62) ** 2)
-            path = np.array([self.cuirass_point(np.array(a), np.array(h), 0.010) for a, h in zip(angles, heights)])
+            path = np.array([self.torso_point(np.array(a), np.array(h), 0.010) for a, h in zip(angles, heights)])
 
             def links(t, angle):
                 return 0.0011 * np.sin(t * 2 * np.pi * 26 + 2 * angle)
@@ -484,8 +199,8 @@ class OutfitBuilder:
         octagon = np.stack([np.cos(corners), np.sin(corners)], 1) * 0.021
         for sign in (1, -1):
             angle = sign * 0.64
-            point = self.cuirass_point(np.array(angle), np.array(1.490), 0.016)
-            normal = self.normal_at(self.cuirass_point, angle, 1.470)
+            point = self.torso_point(np.array(angle), np.array(1.490), 0.016)
+            normal = self.normal_at(self.torso_point, angle, 1.470)
             self.builder.add_plate(f"CapeBrooch.{sign}", octagon, 0.008, point, normal, (0, 0, 1), self.m["steel"], ["chest"], bevel=0.003)
             self.builder.add_stud(f"CapeBroochGem.{sign}", point + normal * 0.003, normal, 0.0095, self.m["leyiron"], ["chest"])
 
@@ -503,14 +218,6 @@ class OutfitBuilder:
         self.builder.apply_modifier(obj, "SOLIDIFY", thickness=0.005, offset=-1)
         hem = np.concatenate([points[-1, ::2], points[-1, :1]])
         self.builder.add_tube("SkirtHem", hem, [0.0042] * len(hem), self.m["strap"], bones, segments=8, rows=190, reference=(0, 0, 1))
-
-    def face_outward(self, obj):
-        score = 0.0
-        for polygon in obj.data.polygons:
-            outward = Vector((polygon.center.x, polygon.center.y, max(polygon.center.z - 1.48, 0) * 4))
-            score += polygon.normal.dot(outward) * polygon.area
-        if score < 0:
-            obj.data.flip_normals()
 
     def build_collar(self):
         rise, around = np.meshgrid(np.linspace(0, 1, 22), np.linspace(-1, 1, 91), indexing="ij")
@@ -531,9 +238,6 @@ class OutfitBuilder:
             for index, level in enumerate((4, 11, 18)):
                 point = points[level, 86 if side > 0 else 4]
                 self.builder.add_stud(f"CollarStud.{side}.{index}", point, (point[0], point[1], 0), 0.0055, self.m["steel"], ["chest"])
-
-    def arm_path(self, side):
-        return np.array([(side * 0.165, 0.008, 1.478), (side * 0.205, 0.012, 1.440), (side * 0.243, 0.020, 1.330), (side * 0.274, 0.024, 1.215), (side * 0.306, 0.000, 1.090), (side * 0.330, -0.024, 0.985)])
 
     def build_arm(self, side, label):
         bones = self.arm_sets[label]
@@ -604,82 +308,6 @@ class OutfitBuilder:
         if sum((p.normal * p.area for p in obj.data.polygons), Vector()).x < 0:
             obj.data.flip_normals()
 
-    def fuse(self, name, objects, material, bones, voxel, smooth_steps):
-        bpy.ops.object.select_all(action="DESELECT")
-        for obj in objects:
-            obj.select_set(True)
-        merged = objects[0]
-        bpy.context.view_layer.objects.active = merged
-        self.builder.parts = [part for part in self.builder.parts if part[0] not in objects]
-        bpy.ops.object.join()
-        self.builder.apply_modifier(merged, "REMESH", mode="VOXEL", voxel_size=voxel)
-        self.builder.apply_modifier(merged, "SMOOTH", factor=0.5, iterations=smooth_steps)
-        self.builder.apply_modifier(merged, "DECIMATE", ratio=0.22)
-        vertices = [tuple(v.co) for v in merged.data.vertices]
-        faces = [tuple(p.vertices) for p in merged.data.polygons]
-        bpy.data.objects.remove(merged)
-        return self.builder.add_mesh(name, vertices, faces, material, bones)
-
-    def build_hand(self, side, label):
-        def place(points):
-            return [(side * x, y, z) for x, y, z in points]
-
-        bones = [f"hand.{label}", f"fingers.{label}", f"fingertips.{label}", f"thumb.{label}"]
-        pieces = [
-            self.builder.add_tube("palm", place([(0.326, -0.020, 1.010), (0.334, -0.030, 0.965), (0.340, -0.038, 0.925), (0.344, -0.043, 0.880), (0.345, -0.045, 0.862)]), [(0.029, 0.034), (0.024, 0.031), (0.019, 0.042), (0.017, 0.044), (0.012, 0.038)], self.m["strap"], bones, 24)
-        ]
-        fingers = [(-0.078, 0.0100, 0.076), (-0.055, 0.0105, 0.084), (-0.032, 0.0100, 0.078), (-0.011, 0.0088, 0.062)]
-        for y, radius, length in fingers:
-            path = [(0.344, y, 0.885), (0.346, y - 0.002, 0.865), (0.345, y - 0.005, 0.865 - length * 0.45), (0.336, y - 0.007, 0.865 - length * 0.80), (0.326, y - 0.008, 0.865 - length)]
-            pieces.append(self.builder.add_tube("finger", place(path), [radius, radius * 1.06, radius * 0.96, radius * 0.88, radius * 0.60], self.m["strap"], bones, 14))
-        thumb = [(0.336, -0.050, 0.935), (0.330, -0.078, 0.912), (0.324, -0.095, 0.882), (0.319, -0.101, 0.855)]
-        pieces.append(self.builder.add_tube("thumb", place(thumb), [0.0150, 0.0135, 0.0115, 0.0070], self.m["strap"], bones, 14))
-        self.fuse(f"Glove.{label}", pieces, self.m["strap"], bones, 0.0028, 4)
-        for index, (y, *_rest) in enumerate(fingers):
-            self.builder.add_stud(f"Knuckle.{label}.{index}", (side * 0.3555, y, 0.876), (side, 0, 0.2), 0.0065, self.m["steel"], bones[:1])
-        self.builder.add_stud(f"GraftNode.{label}", (side * 0.3590, -0.040, 0.912), (side, 0, 0.1), 0.0095, self.m["leyiron"], bones[:1])
-
-    def build_leg(self, side, label):
-        bones = ["hips", f"thigh.{label}", f"shin.{label}"]
-
-        def wrinkles(t, angle):
-            knee = np.exp(-0.5 * ((t - 0.80) / 0.10) ** 2)
-            return np.sin(t * 48 + 2.4 * np.sin(angle)) * 0.0024 * knee + 0.009 * fractal_noise(np.cos(angle) * 2 + 3, t * 10 + np.sin(angle) * 2, 3, 30 + side)
-
-        thigh = [(side * 0.078, 0.004, 0.965), (side * 0.092, 0.000, 0.880), (side * 0.103, -0.004, 0.720), (side * 0.115, -0.006, 0.530), (side * 0.120, 0.006, 0.420)]
-        self.builder.add_tube(f"Trousers.{label}", thigh, [(0.088, 0.104), (0.092, 0.104), (0.079, 0.087), (0.060, 0.064), (0.056, 0.062)], self.m["trousers"], bones, 36, wrinkles, rows=70)
-        shin = self.builder.add_tube("shaft", [(side * 0.116, -0.004, 0.500), (side * 0.120, 0.008, 0.400), (side * 0.125, 0.018, 0.260), (side * 0.130, 0.024, 0.130), (side * 0.131, 0.020, 0.050)], [(0.069, 0.074), (0.067, 0.073), (0.057, 0.061), (0.047, 0.053), (0.044, 0.058)], self.m["boots"], bones, 36)
-        foot = self.builder.add_tube("foot", [(side * 0.129, 0.078, 0.046), (side * 0.130, 0.060, 0.048), (side * 0.131, 0.010, 0.056), (side * 0.136, -0.060, 0.050), (side * 0.143, -0.125, 0.040), (side * 0.148, -0.175, 0.032), (side * 0.150, -0.198, 0.026)], [(0.020, 0.030), (0.036, 0.044), (0.042, 0.052), (0.046, 0.044), (0.051, 0.034), (0.042, 0.026), (0.018, 0.014)], self.m["boots"], bones, 28, reference=(0, 0, 1))
-        boot_bones = [f"shin.{label}", f"foot.{label}"]
-        self.fuse(f"Boot.{label}", [shin, foot], self.m["boots"], boot_bones, 0.006, 5)
-        angle = np.linspace(0, 2 * np.pi, 36, endpoint=False)
-        contour = [(0.129, 0.085, 0.040), (0.130, 0.020, 0.046), (0.136, -0.060, 0.050), (0.143, -0.130, 0.053), (0.150, -0.205, 0.022)]
-        ys = [p[1] for p in contour][::-1]
-        wave = -0.060 + 0.148 * np.cos(angle)
-        mid = np.interp(wave, ys, [p[0] for p in contour][::-1])
-        half = 0.053 * np.abs(np.sin(angle)) ** 0.75 * np.where(wave > 0.0, 0.84, 1.0)
-        outline = np.stack([side * mid + np.sign(np.sin(angle)) * half, wave], -1)
-        sole = np.stack([np.concatenate([outline, np.full((36, 1), height)], 1) for height in (0.0, 0.016, 0.020)])
-        obj = self.builder.add_grid(f"Sole.{label}", sole, self.m["strap"], boot_bones, wrap=True, cap_start=True, cap_end=True)
-        self.builder.recalculate(obj)
-        for index, (height, wide, deep, y) in enumerate(((0.455, 0.0715, 0.0775, 0.002), (0.300, 0.0635, 0.0690, 0.015), (0.150, 0.0520, 0.0580, 0.023))):
-            x = side * float(np.interp(height, [0.13, 0.26, 0.40, 0.50], [0.130, 0.125, 0.120, 0.116]))
-            self.builder.add_tube(f"BootStrap.{label}.{index}", [(x, y, height - 0.013), (x, y, height + 0.013)], [(wide, deep)] * 2, self.m["strap"], boot_bones, 36, rows=4)
-            self.builder.add_plate(f"BootBuckle.{label}.{index}", [(-0.014, -0.016), (0.014, -0.016), (0.014, 0.016), (-0.014, 0.016)], 0.006, (x, y - deep - 0.002, height), (0, -1, 0), (0, 0, 1), self.m["steel"], boot_bones, hole=[(-0.008, -0.010), (0.008, -0.010), (0.008, 0.010), (-0.008, 0.010)])
-
-    def build_hangers(self):
-        for index, reach in enumerate(self.weapon.band_positions()):
-            self.build_hanger(index, self.weapon.mouth + self.weapon.axis * reach, self.weapon.flat)
-
-    def hanger_weights(self, points):
-        share = smoothstep(0.188, 0.222, points[:, 0])
-        return {"hips": 1 - share, "sheath": share}
-
-    def skirt_weights(self, points):
-        legs = 0.97 * smoothstep(1.0, 0.90, points[:, 2])
-        left = smoothstep(-0.07, 0.07, points[:, 0])
-        return {"hips": 1 - legs, "thigh.L": legs * left, "thigh.R": legs * (1 - left)}
-
     def sheath_contact(self, points):
         x, y, z = points[..., 0], points[..., 1], points[..., 2]
         mouth, tip = self.weapon.mouth, self.weapon.tip
@@ -687,16 +315,6 @@ class OutfitBuilder:
         bearing = np.arctan2(mouth[1] + t * (tip[1] - mouth[1]), mouth[0] + t * (tip[0] - mouth[0]))
         near = np.exp(-np.abs((np.arctan2(y, x) - bearing) / 0.30) ** 2.6)
         return near * smoothstep(0.90, 0.76, z)
-
-    def build_hanger(self, index, band, outward):
-        angle = (1.25, 1.95)[index]
-        belt = self.cuirass_point(np.array(angle), np.array(1.010), 0.014)
-        normal = self.normal_at(self.cuirass_point, angle, 1.010)
-        anchor = band - outward * 0.014
-        middle = (belt + anchor) / 2 + normal * 0.012 - np.array([0, 0, 0.008])
-        path = [belt + np.array([0, 0, 0.020]), belt + normal * 0.004, middle, anchor]
-        self.builder.add_tube(f"Hanger.{index}", path, [(0.0110, 0.0030)] * 4, self.m["strap"], self.hanger_weights, 12, rows=24, reference=tuple(normal))
-        self.builder.add_stud(f"HangerStud.{index}", belt + normal * 0.006, normal, 0.0065, self.m["steel"], ["hips"])
 
 
 class AldrenVeyBuilder(SwordsmanBuilder):
@@ -710,8 +328,8 @@ class AldrenVeyBuilder(SwordsmanBuilder):
         return Longsword(mouth=(0.228, -0.100, 1.050), direction=(0.080, 0.600, -0.796), flat_hint=(1, 0, 0))
 
     def sculpt(self):
-        HeadSculpt(self.mesh).build()
-        outfit = OutfitBuilder(self.mesh, self.weapon)
+        AldrenHead(self.mesh).build()
+        outfit = AldrenOutfit(self.mesh, self.weapon)
         self.cape = Cape(outfit.cape_point, self.skeleton, outfit.sheath_contact)
         outfit.cape_bones = self.cape.weights
         outfit.build()

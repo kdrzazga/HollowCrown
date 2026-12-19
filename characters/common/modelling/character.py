@@ -5,10 +5,12 @@ import bmesh
 import bpy
 import numpy as np
 
+from common.modelling.clubplay import ClubInFist, ClubRaised, club_guard, club_moves
 from common.modelling.motions import Idle, Run, Walk
 from common.modelling.sculpting import MaterialLibrary, MeshBuilder
 from common.modelling.skeleton import HumanoidSkeleton
-from common.modelling.swordplay import Armed, DrawSword, Guard, SheatheSword, fight_moves
+from common.modelling.swordplay import Armed, DrawSword, Guard, SheatheSword, Stance, SwordHold, fight_moves
+from common.modelling.weapons import Club
 
 
 class OcclusionBaker:
@@ -16,7 +18,7 @@ class OcclusionBaker:
         self.samples = 48
         self.distance = 0.12
         self.default_floor = 0.22
-        self.floors = {"Skin": 0.55, "Eyes": 1.0, "Emblem": 1.0}
+        self.floors = {"Skin": 0.55, "Head": 0.55, "Eyes": 1.0, "Emblem": 1.0}
 
     def bake(self, meshes, hidden=()):
         scene = bpy.context.scene
@@ -59,7 +61,7 @@ class HumanoidBuilder:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         self.materials = self.create_materials()
         self.mesh = MeshBuilder(self.materials)
-        self.skeleton = HumanoidSkeleton(name)
+        self.skeleton = self.create_skeleton()
         self.cape = None
         self.separate_groups = ()
         self.meshes = []
@@ -67,6 +69,30 @@ class HumanoidBuilder:
 
     def create_materials(self):
         return MaterialLibrary(self.output_dir / "textures")
+
+    def create_skeleton(self):
+        return HumanoidSkeleton(self.name)
+
+    def bake_passes(self):
+        return [(self.meshes, ())]
+
+    def part(self, name):
+        return next(mesh for mesh in self.meshes if mesh.name == f"{self.name}_{name}")
+
+    def swappable_passes(self, faces, headgear):
+        heads = {face: [self.part(f"Head.{face}"), self.part(f"Hair.{face}")] for face in faces}
+        headgear = [self.part(name) for name in headgear]
+        swappable = [*headgear, *(mesh for pair in heads.values() for mesh in pair)]
+        body = [mesh for mesh in self.meshes if mesh not in swappable]
+        first, *others = heads.values()
+        spare = [mesh for pair in others for mesh in pair]
+        passes = [(body, [*headgear, *spare]), (headgear, [first[1], *spare])]
+        for face, hair in heads.values():
+            passes += [([face], [mesh for mesh in swappable if mesh is not face]), ([hair], [mesh for mesh in swappable if mesh not in (face, hair)])]
+        return passes
+
+    def weather(self):
+        return
 
     def sculpt(self):
         raise NotImplementedError
@@ -78,7 +104,9 @@ class HumanoidBuilder:
         self.sculpt()
         self.skeleton.create()
         self.meshes = self.assemble(self.mesh.parts, self.name)
-        OcclusionBaker().bake(self.meshes)
+        for meshes, hidden in self.bake_passes():
+            OcclusionBaker().bake(meshes, hidden)
+        self.weather()
         self.motions = self.create_motions()
         for motion in self.motions:
             self.record(motion)
@@ -163,26 +191,18 @@ class HumanoidBuilder:
         )
 
 
-class SwordsmanBuilder(HumanoidBuilder):
+class FighterBuilder(HumanoidBuilder):
     def __init__(self, name, output_dir):
         super().__init__(name, output_dir)
         self.weapon_mesh = MeshBuilder(self.materials)
         self.weapon = self.create_weapon()
-        self.weapon.add_bones(self.skeleton)
-        self.separate_groups = ("Scabbard",)
         self.weapon_object = None
 
     def create_weapon(self):
         raise NotImplementedError
 
-    def create_motions(self):
-        draw = DrawSword(self.weapon.blade_length)
-        armed = [Guard(), Armed(Walk()), Armed(Run())]
-        return [*super().create_motions(), *armed, draw, SheatheSword(draw), *fight_moves()]
-
     def build(self):
         self.weapon.build_weapon(self.weapon_mesh)
-        self.weapon.build_sheath(self.mesh)
         super().build()
 
     def save(self):
@@ -190,3 +210,29 @@ class SwordsmanBuilder(HumanoidBuilder):
         OcclusionBaker().bake([self.weapon_object], hidden=self.meshes)
         super().save()
         self.export_glb(self.weapon.name, [self.weapon_object], animated=False)
+
+
+class SwordsmanBuilder(FighterBuilder):
+    def __init__(self, name, output_dir):
+        super().__init__(name, output_dir)
+        self.weapon.add_bones(self.skeleton)
+        self.separate_groups = ("Scabbard",)
+        self.girth = 0.0
+
+    def create_motions(self):
+        draw = DrawSword(self.weapon.blade_length, self.girth)
+        armed = [Guard(Stance()), Armed(Walk(), SwordHold(), "walk_armed"), Armed(Run(), SwordHold(), "run_armed")]
+        return [*super().create_motions(), *armed, draw, SheatheSword(draw), *fight_moves()]
+
+    def build(self):
+        self.weapon.build_sheath(self.mesh)
+        super().build()
+
+
+class ClubmanBuilder(FighterBuilder):
+    def create_weapon(self):
+        return Club(*self.skeleton.bones["grip.R"][:2])
+
+    def create_motions(self):
+        calm = [Armed(Idle(), ClubRaised(), "idle"), Armed(Walk(), ClubRaised(), "walk"), Armed(Run(), ClubInFist(), "run")]
+        return [*calm, Guard(club_guard()), *club_moves()]

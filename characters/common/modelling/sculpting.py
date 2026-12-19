@@ -160,6 +160,7 @@ class MeshBuilder:
     def __init__(self, materials):
         self.materials = materials
         self.parts = []
+        self.detail = 1.0
 
     def add_mesh(self, name, vertices, faces, material, bones, uvs=None, smooth=True):
         mesh = bpy.data.meshes.new(name)
@@ -216,6 +217,25 @@ class MeshBuilder:
         bpy.context.view_layer.objects.active = obj
         bpy.ops.object.modifier_apply(modifier=modifier.name)
 
+    def simplify(self, obj, triangles):
+        present = sum(len(polygon.vertices) - 2 for polygon in obj.data.polygons)
+        if present > triangles:
+            self.apply_modifier(obj, "DECIMATE", ratio=triangles / present)
+
+    def weld(self, obj):
+        edit = bmesh.new()
+        edit.from_mesh(obj.data)
+        bmesh.ops.remove_doubles(edit, verts=edit.verts, dist=0.00005)
+        edit.to_mesh(obj.data)
+        edit.free()
+
+    def keep_vertices(self, obj, keep):
+        edit = bmesh.new()
+        edit.from_mesh(obj.data)
+        bmesh.ops.delete(edit, geom=[vertex for vertex, kept in zip(list(edit.verts), keep) if not kept], context="VERTS")
+        edit.to_mesh(obj.data)
+        edit.free()
+
     def tube_points(self, path, radii, segments, displace=None, rows=None, reference=(0, 1, 0)):
         path, radii = np.asarray(path, float), np.asarray(radii, float)
         if radii.ndim == 1:
@@ -237,6 +257,8 @@ class MeshBuilder:
         return centre[:, None] + side[:, None] * (np.cos(angle) * wide)[..., None] + front[:, None] * (np.sin(angle) * deep)[..., None]
 
     def add_tube(self, name, path, radii, material, bones, segments=24, displace=None, rows=None, caps=True, reference=(0, 1, 0)):
+        segments = max(6, round(segments * self.detail))
+        rows = max(2, round((rows or len(path) * 6) * self.detail))
         points = self.tube_points(path, radii, segments, displace, rows, reference)
         obj = self.add_grid(name, points, material, bones, wrap=True, cap_start=caps, cap_end=caps)
         self.recalculate(obj)

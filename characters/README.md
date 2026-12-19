@@ -6,6 +6,8 @@ Characters are built by Python scripts in Blender and shown by Panda3D. The two 
 common/modelling   runs inside Blender
 common/runtime     runs in the game (Panda3D)
 AldrenVey          one folder per character
+DockGuard
+UnboundRebel
 ```
 
 ## Build-time classes
@@ -13,8 +15,15 @@ AldrenVey          one folder per character
 | Class | Purpose |
 |---|---|
 | `HumanoidBuilder` | Template: sculpt, rig, record motions, save, export |
-| `SwordsmanBuilder` | Adds a weapon, its sheath, and the armed, draw and sheathe motions |
+| `FighterBuilder` | Adds a weapon and exports it as its own model |
+| `SwordsmanBuilder` | A fighter with a sheath, and the armed, draw and sheathe motions |
+| `ClubmanBuilder` | A fighter whose club never leaves his hand: carrying, guard and club moves |
 | `AldrenVeyBuilder` | Aldren's head, outfit, cape and longsword |
+| `DockGuardBuilder` | Three heads, two kinds of headgear, the guard's outfit and an arming sword |
+| `UnboundRebelBuilder` | Three heads, hood and headscarf, torn clothes, painted grime |
+| `HeadSculpt` → `AldrenHead` | Face, hair, eyes and ears |
+| `HeadSculpt` → `VariedHead` → `GuardHead`, `RebelHead` | Heads with their own bone structure: skull size, jowls, eyes, nose, mouth, brow, beard, moustache |
+| `Outfit` → `AldrenOutfit`, `GuardOutfit`, `RebelOutfit` | Shared hands, legs, boots, belts and sheath hangers |
 | `Skeleton` → `HumanoidSkeleton` | 27 shared bones, including fingers and hand grips |
 | `Pose` | Forward kinematics plus arm and leg reaching |
 | `Motion` → `Idle`, `Gait`, `DrawSword`, `SheatheSword` | One movement each |
@@ -23,7 +32,10 @@ AldrenVey          one folder per character
 | `Stance` | One full fighting pose: sword, blade angle, hips, feet, left arm |
 | `Guard` | The fighting stance used as the armed idle |
 | `FightMove` → `Thrust`, `Cut`, `Lunge`, `Feint`, `Block`, `Riposte`, `Dodge` | A list of stances on a timeline, starting and ending in guard |
-| `SheathedWeapon` → `Longsword` | Weapon and sheath geometry |
+| `ArcMove` → `Cut`, `Swing`, `Smash` | Moves whose weapon travels along a tilted arc |
+| `ClubMove` → `Jab`, `ClubBlock`; `ClubDodge` | Moves that start and end in the club guard, in `clubplay.py` |
+| `SheathedWeapon` → `Longsword` → `ArmingSword` | Weapon and sheath geometry |
+| `Club` | Club geometry, modelled in the right hand |
 | `Cape` | Cape bones and cloth simulation |
 | `MaterialLibrary`, `MeshBuilder` | Shared materials and mesh tools |
 
@@ -33,9 +45,13 @@ AldrenVey          one folder per character
 |---|---|
 | `Character` | Loads the model, blends clips, exposes joints |
 | `Humanoid` | Idle, walk and run |
-| `Swordsman` | Draws, sheathes and fights; moves the weapon between sockets |
-| `AldrenVey` | Points to his files |
-| `CharacterViewer` → `SwordsmanViewer` | Test application for any character |
+| `Fighter` | Holds a weapon, performs fight moves, reports open hit windows |
+| `Fighter` → `Swordsman` | Draws and sheathes; moves the sword between sockets |
+| `Fighter` → `Clubman` | Always holds his club; holds it raised at his side, with or without the fighting stance |
+| `Wardrobe` | Shows the chosen face and headgear, and tints the livery |
+| `AldrenVey`, `DockGuard`, `UnboundRebel` | Point to their files; the guard and the rebel also list their wardrobes |
+| `CharacterViewer` → `FighterViewer` → `SwordsmanViewer`, `ClubmanViewer` | Test application for any character |
+| `WardrobeControls` | Adds the keys that change a look to either viewer |
 
 ## How motions are shared
 
@@ -49,11 +65,21 @@ The cape is simulated once per clip during the build, against the legs, arms and
 
 Each move lists its windows in `.motions.json`, as frames at 30 per second. `swordsman.open_windows` returns the ones open now, so combat rules can ask whether a move is hitting, blocking, parrying or evading. Dodges also carry a travel distance: `swordsman.step` is the movement for the current frame, in the character's own space.
 
-To add a move, subclass `FightMove` with a list of `(frame, stance)` pairs and add it to `fight_moves()`.
+To add a move, subclass `FightMove` with a list of `(frame, stance)` pairs and add it to `fight_moves()`, or to `club_moves()` for a club.
+
+## Looks
+
+One model holds every swappable part as a separate mesh, such as `DockGuard_Head.2`. `guard.wardrobe.wear(face="2", headgear="coif", livery="moss")` shows the right ones and hides the rest. `wear_random(random)` picks a look for a crowd.
+
+A club is round, so its grip can be turned freely in the hand. When adding a club move, choose `edge`, `elbow` and `slant` so the wrist stays within about 40° of bend. Setting `forearm_twist` on the skeleton, as the rebel does with 0.5, lets the forearm take that share of the twist, like a real arm.
+
+Lighter characters set `self.mesh.detail` below 1 and call `simplify` on sculpted parts. Broader ones pass a `shoulder_shift` to `HumanoidSkeleton`, and fat ones set `self.girth` so the sword arm goes around the belly. `set_stature(0.90)` on the runtime class makes a character shorter and scales his walking speed to match.
+
+`set_general_speed(0.65)` on the runtime class sets how fast a character does everything: gaits, drawing, fight moves and dodges. Aldren is 1. Hit windows follow on their own, because they are tied to animation frames.
 
 ## Adding a character
 
-1. Make a folder with a build script containing a subclass of `HumanoidBuilder` or `SwordsmanBuilder`, and implement `sculpt`.
+1. Make a folder with a build script containing a subclass of `HumanoidBuilder`, `SwordsmanBuilder` or `ClubmanBuilder`, and implement `sculpt`.
 2. Run it in Blender:
 
    ```text

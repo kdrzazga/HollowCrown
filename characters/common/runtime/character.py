@@ -8,9 +8,12 @@ from panda3d.core import Filename, LMatrix4, Vec3
 class Character:
     def __init__(self, loader, parent, folder, name):
         self.loader = loader
+        self.name = name
         self.folder = Path(folder)
         self.part = "modelRoot"
         self.fade_time = 0.22
+        self.stature = 1.0
+        self.general_speed = 1.0
         self.clips = json.loads((self.folder / f"{name}.motions.json").read_text(encoding="utf-8"))
         self.actor = self.load_actor(name)
         self.actor.reparentTo(parent)
@@ -36,6 +39,23 @@ class Character:
         actor.loadAnims({clip: bundles[clip] for clip in self.clips})
         return actor
 
+    def mesh(self, name):
+        found = self.actor.find(f"**/{self.name}_{name}")
+        if found.isEmpty():
+            raise ValueError(f"{self.name} has no part named {name!r}")
+        return found
+
+    def set_stature(self, stature):
+        self.stature = stature
+        self.actor.setScale(stature)
+
+    def set_general_speed(self, general_speed):
+        if general_speed <= 0:
+            raise ValueError(f"general_speed must be above 0, got {general_speed}")
+        self.general_speed = general_speed
+        for clip in self.clips:
+            self.control(clip).setPlayRate(general_speed)
+
     def control(self, clip):
         return self.actor.getAnimControl(clip)
 
@@ -57,7 +77,7 @@ class Character:
         self.current_clip = clip
 
     def blend_clips(self, dt):
-        step = dt / self.fade_time
+        step = dt * self.general_speed / self.fade_time
         for clip, weight in self.weights.items():
             goal = 1.0 if clip == self.current_clip else 0.0
             self.weights[clip] = min(goal, weight + step) if weight < goal else max(goal, weight - step)
@@ -75,7 +95,7 @@ class Character:
     @property
     def ground_speed(self):
         total = sum(self.weights.values()) or 1.0
-        return sum(weight * self.clips[clip]["speed"] for clip, weight in self.weights.items()) / total
+        return self.stature * self.general_speed * sum(weight * self.clips[clip]["speed"] for clip, weight in self.weights.items()) / total
 
     def joint_rest_matrix(self, joint_name):
         matrix = LMatrix4()
@@ -116,12 +136,11 @@ class Weapon:
         self.model.setMat(self.offset)
 
 
-class Swordsman(Humanoid):
-    def __init__(self, loader, parent, folder, name, weapon_name="Sword"):
+class Fighter(Humanoid):
+    def __init__(self, loader, parent, folder, name, weapon_name, weapon_joint):
         super().__init__(loader, parent, folder, name)
-        self.weapon = Weapon(self.load_model(weapon_name), self.joint_rest_matrix("scabbard"))
-        self.sockets = {"sword_to_hand": self.socket("grip.R"), "sword_to_sheath": self.socket("scabbard")}
-        self.weapon.attach(self.sockets["sword_to_sheath"])
+        self.weapon = Weapon(self.load_model(weapon_name), self.joint_rest_matrix(weapon_joint))
+        self.sockets = {}
         self.fight_moves = [clip for clip, details in self.clips.items() if "windows" in details]
         self.gait_fade, self.fight_fade = self.fade_time, 0.12
         self.armed = False
@@ -131,24 +150,19 @@ class Swordsman(Humanoid):
         self.travelled = 0.0
 
     def gait_clip(self):
-        return f"{self.gait}_armed" if self.armed else self.gait
+        armed_gait = f"{self.gait}_armed"
+        return armed_gait if self.armed and armed_gait in self.clips else self.gait
 
-    def toggle_sword(self):
-        if not self.action:
-            self.start_action("sheathe" if self.armed else "draw")
-
-    def perform(self, move):
+    def check_move(self, move):
         if move not in self.fight_moves:
             raise ValueError(f"Unknown fight move {move!r}; expected one of {self.fight_moves}")
-        if self.action == "sheathe":
-            return
+
+    def perform(self, move):
+        self.check_move(move)
         if self.action:
             self.queued_move = move
-        elif self.armed:
-            self.start_action(move)
         else:
-            self.queued_move = move
-            self.start_action("draw")
+            self.start_action(move)
 
     def start_action(self, action):
         self.action = action
@@ -172,7 +186,7 @@ class Swordsman(Humanoid):
         progress = 1.0 if finished else (self.control(self.action).getFullFframe() - first) / (last - first)
         progress = min(1.0, max(0.0, progress))
         travelled = progress * progress * (3 - 2 * progress)
-        step = Vec3(*details["travel"], 0) * (travelled - self.travelled)
+        step = Vec3(*details["travel"], 0) * self.stature * (travelled - self.travelled)
         self.travelled = travelled
         return step
 
@@ -192,9 +206,46 @@ class Swordsman(Humanoid):
             self.finish_action()
 
     def finish_action(self):
-        if self.action in ("draw", "sheathe"):
-            self.armed = self.action == "draw"
         self.action = None
         if self.queued_move:
             move, self.queued_move = self.queued_move, None
             self.start_action(move)
+
+
+class Swordsman(Fighter):
+    def __init__(self, loader, parent, folder, name):
+        super().__init__(loader, parent, folder, name, "Sword", "scabbard")
+        self.sockets = {"sword_to_hand": self.socket("grip.R"), "sword_to_sheath": self.socket("scabbard")}
+        self.weapon.attach(self.sockets["sword_to_sheath"])
+
+    def toggle_sword(self):
+        if not self.action:
+            self.start_action("sheathe" if self.armed else "draw")
+
+    def perform(self, move):
+        self.check_move(move)
+        if self.action == "sheathe":
+            return
+        if self.armed or self.action:
+            super().perform(move)
+        else:
+            self.queued_move = move
+            self.start_action("draw")
+
+    def finish_action(self):
+        if self.action in ("draw", "sheathe"):
+            self.armed = self.action == "draw"
+        super().finish_action()
+
+
+class Clubman(Fighter):
+    def __init__(self, loader, parent, folder, name):
+        super().__init__(loader, parent, folder, name, "Club", "grip.R")
+        self.weapon.attach(self.socket("grip.R"))
+
+    def toggle_stance(self):
+        self.armed = not self.armed
+
+    def perform(self, move):
+        super().perform(move)
+        self.armed = True

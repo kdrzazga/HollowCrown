@@ -1,3 +1,4 @@
+import random
 import sys
 
 import simplepbr
@@ -50,7 +51,7 @@ class CharacterViewer(ShowBase):
         self.ground = self.build_ground()
         self.build_lights()
         self.help_text = self.build_text(self.a2dTopLeft, -0.08, self.help_lines())
-        self.status_text = self.build_text(self.a2dBottomLeft, 0.08, "")
+        self.status_text = self.build_text(self.a2dBottomLeft, 0.13, "")
         self.bind_controls()
         self.taskMgr.add(self.update_scene, "update-scene")
 
@@ -158,7 +159,7 @@ class CharacterViewer(ShowBase):
             self.focus_height = min(1.9, max(0.0, self.focus_height - delta_y * self.distance * 0.35))
 
     def status_line(self):
-        return f"{self.character.current_clip}     {self.character.ground_speed:.1f} m/s"
+        return f"{self.character.current_clip}     {self.character.ground_speed:.1f} m/s     general speed {self.character.general_speed:.2f}"
 
     def move_ground(self):
         pattern = self.tile_size * 2
@@ -186,24 +187,69 @@ class CharacterViewer(ShowBase):
         return task.cont
 
 
-class SwordsmanViewer(CharacterViewer):
-    def __init__(self, character_class):
-        self.move_keys = {
-            "t": "thrust", "c": "cut", "l": "lunge", "f": "feint", "b": "block", "p": "riposte",
-            "arrow_left": "dodge_left", "arrow_right": "dodge_right", "arrow_down": "dodge_back",
-        }
+class FighterViewer(CharacterViewer):
+    def __init__(self, character_class, move_keys, weapon_help, fight_help):
+        self.move_keys = move_keys | {"arrow_left": "dodge_left", "arrow_right": "dodge_right", "arrow_down": "dodge_back"}
+        self.weapon_help = weapon_help
+        self.fight_help = f"{fight_help}\nLeft / right / down arrow  dodge (his left, his right, back)"
         super().__init__(character_class)
 
+    def toggle_weapon(self):
+        raise NotImplementedError
+
     def help_lines(self):
-        fight = "T thrust   C cut   L lunge   F feint   B block   P parry and riposte\nLeft / right / down arrow  dodge (his left, his right, back)"
-        return super().help_lines().replace("R run", f"R run     D draw / sheathe sword\n{fight}")
+        return super().help_lines().replace("R run", f"R run     {self.weapon_help}\n{self.fight_help}")
 
     def bind_controls(self):
         super().bind_controls()
-        self.accept("d", self.character.toggle_sword)
+        self.accept("d", self.toggle_weapon)
         for key, move in self.move_keys.items():
             self.accept(key, self.character.perform, [move])
 
     def status_line(self):
         windows = " + ".join(self.character.open_windows).upper()
         return f"{super().status_line()}     {windows}"
+
+
+class SwordsmanViewer(FighterViewer):
+    def __init__(self, character_class):
+        moves = {"t": "thrust", "c": "cut", "l": "lunge", "f": "feint", "b": "block", "p": "riposte"}
+        super().__init__(character_class, moves, "D draw / sheathe sword", "T thrust   C cut   L lunge   F feint   B block   P parry and riposte")
+
+    def toggle_weapon(self):
+        self.character.toggle_sword()
+
+
+class ClubmanViewer(FighterViewer):
+    def __init__(self, character_class):
+        moves = {"c": "swing", "s": "smash", "j": "jab", "b": "block"}
+        super().__init__(character_class, moves, "D fighting stance on / off", "C swing   S smash   J jab   B block")
+
+    def toggle_weapon(self):
+        self.character.toggle_stance()
+
+
+class WardrobeControls:
+    def wardrobe_keys(self):
+        return dict(zip("vhn", self.character.wardrobe.worn))
+
+    def help_lines(self):
+        looks = "     ".join(f"{key.upper()} next {kind}" for key, kind in self.wardrobe_keys().items())
+        return f"{super().help_lines()}\n{looks}     X random look"
+
+    def bind_controls(self):
+        super().bind_controls()
+        for key, kind in self.wardrobe_keys().items():
+            self.accept(key, self.character.wardrobe.wear_next, [kind])
+        self.accept("x", self.character.wardrobe.wear_random, [random])
+
+    def status_line(self):
+        return f"{self.character.wardrobe.describe()}\n{super().status_line()}"
+
+
+class WardrobeSwordsmanViewer(WardrobeControls, SwordsmanViewer):
+    pass
+
+
+class WardrobeClubmanViewer(WardrobeControls, ClubmanViewer):
+    pass
