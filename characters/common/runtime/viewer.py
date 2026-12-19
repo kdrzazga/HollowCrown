@@ -22,7 +22,7 @@ class CharacterViewer(ShowBase):
         loadPrcFileData("", "win-size 1280 900")
         loadPrcFileData("", "sync-video true")
         super().__init__()
-        simplepbr.init(msaa_samples=4, max_lights=6, use_normal_maps=True, use_emission_maps=True, exposure=0.0)
+        self.start_renderer()
 
         self.heading = 25.0
         self.pitch = 4.0
@@ -54,6 +54,9 @@ class CharacterViewer(ShowBase):
         self.status_text = self.build_text(self.a2dBottomLeft, 0.13, "")
         self.bind_controls()
         self.taskMgr.add(self.update_scene, "update-scene")
+
+    def start_renderer(self):
+        simplepbr.init(msaa_samples=4, max_lights=6, use_normal_maps=True, use_emission_maps=True, exposure=0.0)
 
     def help_lines(self):
         return (

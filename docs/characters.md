@@ -18,6 +18,7 @@ Design draft. Details marked *(proposal)* are additions that are not in the scen
 | Brother Ilsen | Small, stooped, covered in map tubes | Brown, parchment | Linen blindfold, ink-stained fingers |
 | Tessaly Ruhn | Compact, short cape, many pouches | Plum, charcoal | Ring of stolen seals |
 | Master Oduvar | Wide apron, lens rig on the head | Ochre, soot | Tool arm grafted by his own hand |
+| Duke of Corvain | Wide ruff, ermine mantle, cape to the ankles | Ivory, gold, crimson | Gilded half-mask |
 | The Fisherwoman | Broad oilskin cape and coat, net over the left shoulder, stoop | Salt-faded teal, rust kerchief | Gutting knife she never draws, tied into its sheath |
 | Dock guard | Short and fat, big belly, wide-brimmed kettle hat | Mustard, brown leather | Pale anchor badge, signal horn |
 | Unbound rebel | Thin, torn hems, club raised at his side | Dirty linen, rust neck rag | Broken shackle on his left wrist |
@@ -132,6 +133,17 @@ Design draft. Details marked *(proposal)* are additions that are not in the scen
 
 - **Model:** [`characters/MasterOduvar`](../characters/MasterOduvar)
 
+## The Duke of Corvain
+
+- **Role:** host of the Night of Masks in Act II. Aldren steals the Synod roster from his palace. The scenario only names him, so everything below is a *(proposal)*.
+- **Look:** about sixty, tall and lean with a small belly. Silver hair swept back, hooked nose, lined forehead, curled moustache and a pointed goatee.
+- **Outfit:** ivory doublet with a gold brocade pattern and puffed sleeves, crimson hose and tall court boots. A pleated ruff, an ermine mantle and a crimson cape with a gold lining. He wears a garnet chain of office and two signet rings.
+- **Signature:** a gilded half-mask. It hangs at his belt, and he wears it at the ball.
+- **Weapon:** a rapier with a gold cup hilt on his left hip.
+- **Combat:** he has every longsword move with a little more reach, and a `salute` before the duel. See [`combat.md`](combat.md).
+- **General speed:** 0.9. His size is 1.02 times Aldren's.
+- **Model:** [`characters/DukeOfCorvain`](../characters/DukeOfCorvain)
+
 ## The Fisherwoman
 
 - **Role:** first moral choice. If spared, she saves Aldren in Act III.
@@ -181,5 +193,6 @@ Design draft. Details marked *(proposal)* are additions that are not in the scen
 5. Mara and Gunnar (done: first versions)
 6. Ilsen (done: first version)
 7. Tessaly and Oduvar (done: first versions)
+8. Duke of Corvain (done: first version)
 
 Every humanoid should use the shared 27-bone `HumanoidSkeleton`, so that idle, walk, run, draw and sheathe work for all of them. Capes and sheaths add their own bones. Face bones are not in it yet. See [`characters/README.md`](../characters/README.md).

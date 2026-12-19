@@ -71,3 +71,52 @@ jobs:
 
           echo "${#viewers[@]} run, ${#failed[@]} failed"
           [ "${#failed[@]}" -eq 0 ]
+
+      - name: Run the line battle demo
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          LOADING_SECONDS: 240
+          DEMO: demos/line_battle/line_battle.py
+        run: |
+          set +e -uo pipefail
+          log="$(mktemp)"
+          timeout --kill-after=10 "$((LOADING_SECONDS + RUN_SECONDS + 30))" \
+            xvfb-run -a -s "-screen 0 1920x1080x24 +extension GLX" python "$DEMO" > "$log" 2>&1 &
+          demo=$!
+
+          started=""
+          for ((second = 0; second < LOADING_SECONDS; second++)); do
+            if grep -q "Battle ready" "$log"; then
+              started="yes"
+              break
+            fi
+            kill -0 "$demo" 2>/dev/null || break
+            sleep 1
+          done
+
+          running=""
+          if [ -n "$started" ]; then
+            echo "Loaded after $second s, running for $RUN_SECONDS s"
+            for ((second = 0; second < RUN_SECONDS; second++)); do
+              kill -0 "$demo" 2>/dev/null || break
+              sleep 1
+            done
+            kill -0 "$demo" 2>/dev/null && running="yes"
+          fi
+
+          pkill -TERM -f "python $DEMO"
+          wait "$demo" 2>/dev/null
+          cat "$log"
+
+          if grep -q "Traceback (most recent call last)" "$log"; then
+            echo "::error file=$DEMO::$DEMO raised an exception"
+            exit 1
+          elif [ -z "$started" ]; then
+            echo "::error file=$DEMO::$DEMO did not finish loading"
+            exit 1
+          elif [ -z "$running" ]; then
+            echo "::error file=$DEMO::$DEMO stopped before $RUN_SECONDS s"
+            exit 1
+          fi
+          echo "PASS $DEMO: still running after $RUN_SECONDS s, terminated"

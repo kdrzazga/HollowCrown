@@ -15,6 +15,7 @@ GunnarHollis
 BrotherIlsen
 TessalyRuhn
 MasterOduvar
+DukeOfCorvain
 ```
 
 ## Build-time classes
@@ -38,7 +39,7 @@ MasterOduvar
 | `TessalyRuhnBuilder` | Short cape, pouches, a ring of seals and a pass she can draw |
 | `MasterOduvarBuilder` | Apron, lens rig and the tool arm, which has its own file, `tool_arm.py` |
 | `HeadSculpt` → `AldrenHead` | Face, hair, eyes and ears |
-| `HeadSculpt` → `VariedHead` → `GuardHead`, `RebelHead`, `OldBerrinHead`, `MaraHead`, `GunnarHead`, `IlsenHead`, `TessalyHead`, `OduvarHead` | Heads with their own bone structure: skull size, jowls, eyes, nose, mouth, brow, beard, moustache |
+| `HeadSculpt` → `VariedHead` → `GuardHead`, `RebelHead`, `OldBerrinHead`, `MaraHead`, `GunnarHead`, `IlsenHead`, `TessalyHead`, `OduvarHead`, `DukeHead` | Heads with their own bone structure: skull size, jowls, eyes, nose, mouth, brow, beard, moustache |
 | `AldrenHead` + `VariedHead` → `CaelanHead` | Aldren's face with a beard, age lines and torn-out graft lines |
 | `AldrenOutfit` → `CaelanOutfit` | Same cut as Aldren's clothes, with one bare arm |
 | `Outfit` → `AldrenOutfit`, `GuardOutfit`, `RebelOutfit`, `FisherOutfit` | Shared hands, legs, boots, belts and sheath hangers |
@@ -65,6 +66,7 @@ MasterOduvar
 | `SealRing` | Follower: a ring that swings from the belt, or from the left hand while it is held |
 | `SmithAttitude`, `SmithWalk`, `Inspect`, `TestTools`, `Operate`, `NamePrice`, `Laugh` | Oduvar's gaits and gestures, in `graftplay.py` |
 | `ToolHead` | Follower: opens the clamp, spins the saw, slides the needle and lowers the lenses |
+| `Salute` | The Duke's salute, in `courtplay.py` |
 | `SheathedWeapon` → `Longsword` → `ArmingSword`, `Dagger` | Weapon and sheath geometry |
 | `Club` | Club geometry, modelled in the right hand |
 | `Crossbow`, `Bolt` | Crossbow geometry, with separate parts for the drawn string, the loose string and the loaded bolt |
@@ -129,3 +131,11 @@ Lighter characters set `self.mesh.detail` below 1 and call `simplify` on sculpte
 3. Add a small runtime class and a viewer script, as in `AldrenVey/aldren.py` and `AldrenVey/viewer.py`.
 
 Building overwrites that character's `.blend`, `.glb` and `.motions.json` files.
+
+## Light models for crowds
+
+`<Name>.low.glb` is a copy of the character with about 30,000 triangles and 512-pixel textures. The line battle demo uses these; the viewers use the full models. After rebuilding a character, make its light model again:
+
+```text
+blender -b --factory-startup -P characters/common/modelling/build_low_detail.py -- characters/AldrenVey/AldrenVey.blend
+```
