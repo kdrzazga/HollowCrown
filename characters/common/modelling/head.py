@@ -21,6 +21,7 @@ class HeadSculpt:
         self.beard_edge = (92, 82)
         self.stubble = (0.26, 0.34)
         self.hair_volume, self.hair_shag, self.hair_floor = 1.0, 0.0, 0.025
+        self.bald = False
         self.iris_tone = np.array([0.07, 0.20, 0.42])
         self.eye_glow = 0.0
         self.neck_size = (0.0545, 0.045, 0.072)
@@ -174,6 +175,8 @@ class HeadSculpt:
         colour = self.hair_dark + tone[..., None] * self.hair_range
         image = self.builder.materials.save_image(f"hair_colour{self.variant}", colour)
         self.hair = self.builder.materials.make(f"Hair{self.variant}", (0.02, 0.02, 0.02), 0.56, colour_map=image)
+        if self.bald:
+            return
         obj = self.builder.add_grid(self.part_name("Hair"), points[first:, ::2], self.hair, ["head"], uv[first:, ::2])
         if self.hair_shag:
             self.builder.keep_vertices(obj, (inside > -0.012)[first:, ::2].ravel())

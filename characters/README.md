@@ -10,6 +10,9 @@ DockGuard
 UnboundRebel
 Fisherwoman
 CaelanVey
+MaraVenn
+GunnarHollis
+BrotherIlsen
 ```
 
 ## Build-time classes
@@ -21,13 +24,17 @@ CaelanVey
 | `SwordsmanBuilder` | A fighter with a sheath, and the armed, draw and sheathe motions |
 | `ClubmanBuilder` | A fighter whose club never leaves his hand: carrying, guard and club moves |
 | `KnifeFighterBuilder` | A swordsman with a dagger, knife moves and a separate throwing knife model |
+| `CrossbowHunterBuilder` | A swordsman who also carries a crossbow on the back; exports the crossbow and a bolt |
 | `AldrenVeyBuilder` | Aldren's head, outfit, cape and longsword |
 | `DockGuardBuilder` | Three heads, two kinds of headgear, the guard's outfit and an arming sword |
 | `UnboundRebelBuilder` | Three heads, hood and headscarf, torn clothes, painted grime |
 | `FisherwomanBuilder` | Extends `HumanoidBuilder` directly: no weapon, stooped gaits and gestures |
 | `CaelanVeyBuilder` | Aldren's head and outfit classes, aged, stripped and scarred |
+| `MaraVennBuilder` | Brass jaw and throat plates, mail, half-cape, longsword and crossbow |
+| `GunnarHollisBuilder` | Plate armour and the iron arm, which has its own file, `iron_arm.py` |
+| `BrotherIlsenBuilder` | Robe, map tubes, blindfold and a staff that is part of the model |
 | `HeadSculpt` → `AldrenHead` | Face, hair, eyes and ears |
-| `HeadSculpt` → `VariedHead` → `GuardHead`, `RebelHead`, `OldBerrinHead` | Heads with their own bone structure: skull size, jowls, eyes, nose, mouth, brow, beard, moustache |
+| `HeadSculpt` → `VariedHead` → `GuardHead`, `RebelHead`, `OldBerrinHead`, `MaraHead`, `GunnarHead`, `IlsenHead` | Heads with their own bone structure: skull size, jowls, eyes, nose, mouth, brow, beard, moustache |
 | `AldrenHead` + `VariedHead` → `CaelanHead` | Aldren's face with a beard, age lines and torn-out graft lines |
 | `AldrenOutfit` → `CaelanOutfit` | Same cut as Aldren's clothes, with one bare arm |
 | `Outfit` → `AldrenOutfit`, `GuardOutfit`, `RebelOutfit`, `FisherOutfit` | Shared hands, legs, boots, belts and sheath hangers |
@@ -46,8 +53,13 @@ CaelanVey
 | `Gesture` → `AskQuestion`, `LeaveKnife`, `OfferWrists`, `GiveThanks` | A list of attitudes on a timeline, starting and ending calm |
 | `WardenStance`, `WardenMove`, `WardenDraw` | Aldren's own grips for the sword moves, in `wardenplay.py`, with natural wrists in both hands |
 | `KnifeMove` → `Slash`, `Stab`, `Flurry`; `LeftHandMove` → `ThrowKnife`, `Disarm`, `Refuse` | Dagger moves, in `knifeplay.py`; the second group also places the left hand |
+| `CrossbowStance` → `Shoot`, `Reload`, `TakeCrossbow`, `StowCrossbow` | Crossbow poses and moves, in `crossbowplay.py` |
+| `HeavyStance`, `HeavyMove` → `Slam`, `Sweep`, `BreakThrough`, `IronBlock`, `Overload` | Iron arm moves, in `heavyplay.py` |
+| `Piston`, `VentHatch` | Followers: machine parts that are posed after the body in every clip |
+| `BlindAttitude`, `BlindWalk`, `ReadRunes`, `TouchGraft`, `Listen`, `OfferMap`, `Warn` | Staff gaits and gestures, in `blindplay.py` |
 | `SheathedWeapon` → `Longsword` → `ArmingSword`, `Dagger` | Weapon and sheath geometry |
 | `Club` | Club geometry, modelled in the right hand |
+| `Crossbow`, `Bolt` | Crossbow geometry, with separate parts for the drawn string, the loose string and the loaded bolt |
 | `Cape` | Cape bones and cloth simulation |
 | `MaterialLibrary`, `MeshBuilder` | Shared materials and mesh tools |
 
@@ -58,13 +70,18 @@ CaelanVey
 | `Character` | Loads the model, blends clips, exposes joints |
 | `Humanoid` | Idle, walk and run |
 | `Humanoid` → `Villager` | Does not fight; `perform("ask")` plays a gesture, then returns to idle |
-| `Fighter` | Holds a weapon, performs fight moves, reports open hit windows |
-| `Fighter` → `BladeFighter` → `Swordsman` | Draws and sheathes; moves the blade between sockets |
+| `Fighter` | Performs fight moves, reports open hit windows; needs no weapon |
+| `Fighter` → `ArmedFighter` | Holds a weapon and moves it between sockets |
+| `Fighter` → `StanceFighter` | Switches a fighting stance on and off |
+| `Projectile` | Something thrown or shot: held in a hand, released, flies, disappears |
+| `ArmedFighter` → `BladeFighter` → `Swordsman` | Draws and sheathes; moves the blade between sockets |
 | `BladeFighter` → `KnifeFighter` | Uses a dagger; takes a throwing knife in the left hand and lets it fly |
-| `Fighter` → `Clubman` | Always holds his club; holds it raised at his side, with or without the fighting stance |
+| `Swordsman` → `CrossbowHunter` | Changes between sword and crossbow on its own, and reloads before shooting if the crossbow is empty |
+| `ArmedFighter` + `StanceFighter` → `Clubman` | Always holds his club; holds it raised at his side, with or without the fighting stance |
 | `Wardrobe` | Shows the chosen face and headgear, and tints the livery |
-| `AldrenVey`, `DockGuard`, `UnboundRebel`, `Fisherwoman`, `CaelanVey` | Point to their files; the guard and the rebel also list their wardrobes |
-| `CharacterViewer` → `FighterViewer` → `SwordsmanViewer`, `KnifeFighterViewer`, `ClubmanViewer` | Test application for any character |
+| `AldrenVey`, `DockGuard`, `UnboundRebel`, `Fisherwoman`, `CaelanVey`, `MaraVenn`, `BrotherIlsen` | Point to their files; the guard and the rebel also list their wardrobes |
+| `StanceFighter` → `GunnarHollis` | Stays on one knee after an overload until he gets a new gait |
+| `CharacterViewer` → `FighterViewer` → `SwordsmanViewer`, `KnifeFighterViewer`, `ClubmanViewer`, `CrossbowHunterViewer`, `HeavyFighterViewer` | Test application for any character |
 | `CharacterViewer` → `VillagerViewer` | Test application for a character with gestures |
 | `WardrobeControls` | Adds the keys that change a look to either viewer |
 

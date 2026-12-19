@@ -48,13 +48,25 @@ Design draft. Details marked *(proposal)* are additions that are not in the scen
 ## Ser Gunnar Hollis
 
 - **Role:** Act II hunter who enjoys the work.
-- **Combat:** heavy armour, breaks cover and doors. Slow turn rate, and his arm vents heat after each slam, which opens a weak point.
-- **Other solutions:** avoid him through the tunnels, trap him with a rope bolt, or overload the arm for a non-lethal defeat.
+- **Look** *(proposal)*: huge, with a hunched back and no visible neck. Shaved head, chin-curtain beard, broken nose, a scar across the left cheek, burned skin on his neck. An iron plate is bolted over the right side of his skull.
+- **Graft:** the whole right arm is old-generation iron: riveted plates, two pistons that move with the elbow, a ley-iron core in the elbow joint and a fist the size of a head. Four shutters on the forearm cover glowing coils.
+- **Outfit:** hammered black plate over an oxblood gambeson and skirt, gorget, tassets, greaves.
+- **Weapon:** none. The arm is the weapon.
+- **Combat:** heavy armour, breaks cover and doors. Slow turn rate, 70° per second *(proposal)*. The shutters on his arm open after each slam: that is the weak point. See the iron arm moves in [`combat.md`](combat.md).
+- **General speed** *(proposal)*: 0.65, the slowest fighter. His size is 1.15 times Aldren's.
+- **Other solutions:** avoid him through the tunnels, trap him with a rope bolt, or overload the arm for a non-lethal defeat. When it is overloaded he ends on one knee with the arm dead on the ground.
+- **Model:** [`characters/GunnarHollis`](../characters/GunnarHollis)
 
 ## Ser Mara Venn
 
 - **Role:** Act II hunter with doubts; possible Ninth Bell.
-- **Combat:** disciplined longsword and crossbow. She parries predictable attacks and calls out positions to allies.
+- **Look** *(proposal)*: tall and narrow, with a long face and her hair in a tight bun.
+- **Graft:** old-generation brass plates bolted along her jaw and down her throat, with one ley-iron node at the throat.
+- **Outfit:** mail under a grey-green tabard and cuirass, one shoulder plate on the right, half-cape on the left.
+- **Weapons:** longsword on her left hip, crossbow on her back, bolt case on her right hip.
+- **Combat:** disciplined longsword and crossbow. She parries predictable attacks and calls out positions to allies. See the crossbow moves in [`combat.md`](combat.md).
+- **General speed** *(proposal)*: 0.95, just behind Aldren. Her size is 1.04 times his.
+- **Model:** [`characters/MaraVenn`](../characters/MaraVenn)
 - **Other solutions:** persuade her with the Tollhouse ledger and Caelan's fate as evidence.
 
 ## Brother Ilsen
@@ -62,6 +74,21 @@ Design draft. Details marked *(proposal)* are additions that are not in the scen
 - **Role:** guide to the tunnels; fallback Ninth Bell.
 - **Needed backstory** *(proposal)*: he was the Order's chief rune-engraver. He carved Aldren's graft by touch after the Synod blinded him to protect its designs. This explains how a monk in the slums could be a traitor inside the Order.
 - **Rule:** he cannot die before the Night of Masks, so that the Ninth Bell always exists.
+- **Look** *(proposal)*: small, thin and stooped, about seventy. Tonsure, long white beard, deep lines on the forehead. A linen blindfold hides his eyes; burned skin shows at its edges.
+- **Outfit:** brown wool robe over a paler one, cowl, knotted cord belt with an inkwell. A bundle of map tubes and loose rolls is tied on his back, with more on his straps and belt. His fingertips are stained with ink.
+- **Staff** *(proposal)*: always in his right hand. Standing, he leans on it. Walking, he sweeps it from side to side ahead of his feet.
+- **General speed** *(proposal)*: 0.7. His size is 0.92 times Aldren's. His "run" is only a hurry.
+- **No combat:** he has five gestures instead, all with the left hand:
+
+| Gesture | Clip | Scene use *(proposal)* |
+|---|---|---|
+| Read runes | `read_runes` | Reads carved runes on a tunnel wall by touch |
+| Touch the graft | `touch_graft` | Recognises his own work on Aldren |
+| Listen | `listen` | Hears a patrol before Aldren does |
+| Offer map | `offer_map` | Draws a rolled map from his belt tube and holds it out |
+| Warn | `warn` | Strikes the floor twice with the staff and shakes his head |
+
+- **Model:** [`characters/BrotherIlsen`](../characters/BrotherIlsen)
 
 ## Tessaly Ruhn
 
@@ -119,7 +146,8 @@ Design draft. Details marked *(proposal)* are additions that are not in the scen
 2. Dock guard and Unbound rebel, two body types with swappable parts (done: first versions)
 3. The Fisherwoman (done: first version)
 4. Caelan, reusing Aldren's head and rig (done: first version)
-5. Mara and Gunnar
-6. Ilsen, Tessaly and Oduvar
+5. Mara and Gunnar (done: first versions)
+6. Ilsen (done: first version)
+7. Tessaly and Oduvar
 
 Every humanoid should use the shared 27-bone `HumanoidSkeleton`, so that idle, walk, run, draw and sheathe work for all of them. Capes and sheaths add their own bones. Face bones are not in it yet. See [`characters/README.md`](../characters/README.md).

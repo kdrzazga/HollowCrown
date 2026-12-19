@@ -162,11 +162,54 @@ class Weapon:
         self.model.setMat(self.offset)
 
 
+class Projectile:
+    def __init__(self, thrower, parent, model_name, joint_name):
+        self.thrower = thrower
+        self.weapon = Weapon(thrower.load_model(model_name), thrower.joint_rest_matrix(joint_name))
+        self.hand = thrower.socket(joint_name)
+        self.flight = parent.attachNewNode(f"{model_name}-flight")
+        self.speed = 13.0
+        self.reach = 7.0
+        self.spin = 0.0
+        self.tilt = 0.0
+        self.heading = Vec3(0)
+        self.flown = None
+        self.put_away()
+
+    def put_away(self):
+        self.flown = None
+        self.weapon.attach(self.hand)
+        self.weapon.model.hide()
+
+    def hold(self):
+        self.put_away()
+        self.weapon.model.show()
+
+    def release(self, start=None):
+        actor, parent = self.thrower.actor, self.flight.getParent()
+        actor.update()
+        self.flight.setPosHpr(start or self.hand.getPos(parent), actor.getHpr(parent))
+        self.flight.setP(self.flight, self.tilt)
+        self.flight.setScale(self.thrower.stature)
+        self.heading = actor.getQuat(parent).xform(Vec3(0, -1, 0))
+        self.weapon.attach(self.flight)
+        self.weapon.model.show()
+        self.flown = 0.0
+
+    def advance(self, dt):
+        if self.flown is None:
+            return
+        step = self.speed * dt
+        self.flight.setPos(self.flight.getPos() + self.heading * step)
+        self.flight.setP(self.flight, -self.spin * dt)
+        self.flown += step
+        if self.flown > self.reach:
+            self.put_away()
+
+
 class Fighter(Humanoid):
-    def __init__(self, loader, parent, folder, name, weapon_name, weapon_joint):
+    def __init__(self, loader, parent, folder, name):
         super().__init__(loader, parent, folder, name)
-        self.weapon = Weapon(self.load_model(weapon_name), self.joint_rest_matrix(weapon_joint))
-        self.sockets = {}
         self.fight_moves = [clip for clip, details in self.clips.items() if "windows" in details]
         self.gait_fade, self.fight_fade = self.fade_time, 0.12
         self.armed = False
@@ -232,16 +275,41 @@ class Fighter(Humanoid):
             self.finish_action()
 
     def handle_event(self, event):
-        self.weapon.attach(self.sockets[event])
+        raise ValueError(f"{self.name} cannot handle the event {event!r}")
 
     def finish_action(self):
         self.action = None
+        self.start_queued()
+
+    def start_queued(self):
         if self.queued_move:
             move, self.queued_move = self.queued_move, None
             self.start_action(move)
 
 
-class BladeFighter(Fighter):
+class StanceFighter(Fighter):
+    def toggle_stance(self):
+        self.armed = not self.armed
+
+    def perform(self, move):
+        super().perform(move)
+        self.armed = True
+
+
+class ArmedFighter(Fighter):
+    def __init__(self, loader, parent, folder, name, weapon_name, weapon_joint):
+        super().__init__(loader, parent, folder, name)
+        self.weapon = Weapon(self.load_model(weapon_name), self.joint_rest_matrix(weapon_joint))
+        self.sockets = {}
+
+    def handle_event(self, event):
+        if event in self.sockets:
+            self.weapon.attach(self.sockets[event])
+        else:
+            super().handle_event(event)
+
+
+class BladeFighter(ArmedFighter):
     def __init__(self, loader, parent, folder, name, weapon_name):
         super().__init__(loader, parent, folder, name, weapon_name, "scabbard")
         self.sockets = {"sword_to_hand": self.socket("grip.R"), "sword_to_sheath": self.socket("scabbard")}
@@ -275,55 +343,126 @@ class Swordsman(BladeFighter):
 class KnifeFighter(BladeFighter):
     def __init__(self, loader, parent, folder, name):
         super().__init__(loader, parent, folder, name, "Dagger")
-        self.throwing_knife = Weapon(self.load_model("ThrowingKnife"), self.joint_rest_matrix("grip.L"))
-        self.left_hand = self.socket("grip.L")
-        self.throwing_knife.attach(self.left_hand)
-        self.throwing_knife.model.hide()
-        self.flight = parent.attachNewNode("thrown-knife")
-        self.flight_speed = 13.0
-        self.flight_range = 7.0
-        self.flight_spin = 1500.0
-        self.flown = None
+        self.throwing_knife = Projectile(self, parent, "ThrowingKnife", "grip.L")
+        self.throwing_knife.spin = 1500.0
 
     def handle_event(self, event):
         if event == "knife_to_hand":
-            self.flown = None
-            self.throwing_knife.attach(self.left_hand)
-            self.throwing_knife.model.show()
+            self.throwing_knife.hold()
         elif event == "knife_released":
-            self.release_knife()
+            self.throwing_knife.release()
         else:
             super().handle_event(event)
 
-    def release_knife(self):
+    def advance(self, dt):
+        super().advance(dt)
+        self.throwing_knife.advance(dt)
+
+
+class CrossbowHunter(Swordsman):
+    def __init__(self, loader, parent, folder, name):
+        super().__init__(loader, parent, folder, name)
+        self.crossbow = Weapon(self.load_model("Crossbow"), self.joint_rest_matrix("crossbow"))
+        self.crossbow_sockets = {"crossbow_to_hand": self.sockets["sword_to_hand"], "crossbow_to_back": self.socket("crossbow")}
+        self.crossbow.attach(self.crossbow_sockets["crossbow_to_back"])
+        self.crossbow_parts = {part: self.crossbow.model.find(f"**/Crossbow_{part}") for part in ("Spanned", "Loose", "Bolt")}
+        self.bolt = Projectile(self, parent, "Bolt", "grip.L")
+        self.bolt.tilt = 90.0
+        self.crossbow_moves = ("shoot", "reload", "take_crossbow", "stow_crossbow")
+        self.crossbow_in_hand = False
+        self.spanned = True
+        self.loaded = True
+        self.show_crossbow_state()
+
+    def show_crossbow_state(self):
+        for part, visible in (("Spanned", self.spanned), ("Loose", not self.spanned), ("Bolt", self.loaded)):
+            if visible:
+                self.crossbow_parts[part].show()
+            else:
+                self.crossbow_parts[part].hide()
+
+    def gait_clip(self):
+        return f"{self.gait}_crossbow" if self.crossbow_in_hand else super().gait_clip()
+
+    def toggle_sword(self):
+        self.request("sheathe" if self.armed else "draw")
+
+    def toggle_crossbow(self):
+        self.request("stow_crossbow" if self.crossbow_in_hand else "take_crossbow")
+
+    def perform(self, move):
+        self.check_move(move)
+        self.request(move)
+
+    def request(self, action):
+        self.queued_move = action
+        if not self.action:
+            self.start_queued()
+
+    def preparation(self, action):
+        if action in self.crossbow_moves:
+            if self.armed:
+                return "sheathe"
+            if not self.crossbow_in_hand and action in ("shoot", "reload"):
+                return "take_crossbow"
+            if action == "shoot" and not self.loaded:
+                return "reload"
+        elif self.crossbow_in_hand:
+            return "stow_crossbow"
+        elif not self.armed and action in self.fight_moves:
+            return "draw"
+        return None
+
+    def already_done(self, action):
+        return {
+            "draw": self.armed, "sheathe": not self.armed, "take_crossbow": self.crossbow_in_hand,
+            "stow_crossbow": not self.crossbow_in_hand, "reload": self.loaded,
+        }.get(action, False)
+
+    def start_queued(self):
+        if not self.queued_move:
+            return
+        if self.already_done(self.queued_move):
+            self.queued_move = None
+            return
+        step = self.preparation(self.queued_move)
+        if not step:
+            step, self.queued_move = self.queued_move, None
+        self.start_action(step)
+
+    def finish_action(self):
+        if self.action in ("take_crossbow", "stow_crossbow"):
+            self.crossbow_in_hand = self.action == "take_crossbow"
+        super().finish_action()
+
+    def handle_event(self, event):
+        if event in self.crossbow_sockets:
+            self.crossbow.attach(self.crossbow_sockets[event])
+        elif event == "bolt_released":
+            self.shoot_bolt()
+        elif event == "string_drawn":
+            self.spanned = True
+        elif event == "bolt_to_hand":
+            self.bolt.hold()
+        elif event == "bolt_loaded":
+            self.bolt.put_away()
+            self.loaded = True
+        else:
+            super().handle_event(event)
+        self.show_crossbow_state()
+
+    def shoot_bolt(self):
         self.actor.update()
-        self.flight.setPosHpr(self.left_hand.getPos(self.flight.getParent()), self.actor.getHpr(self.flight.getParent()))
-        self.flight.setScale(self.stature)
-        self.throwing_knife.attach(self.flight)
-        self.flown = 0.0
+        nearest, farthest = self.crossbow_parts["Bolt"].getTightBounds(self.actor.getParent())
+        self.bolt.release((nearest + farthest) / 2)
+        self.spanned = self.loaded = False
 
     def advance(self, dt):
         super().advance(dt)
-        if self.flown is None:
-            return
-        step = self.flight_speed * dt
-        heading = self.actor.getQuat(self.flight.getParent()).xform(Vec3(0, -1, 0))
-        self.flight.setPos(self.flight.getPos() + heading * step)
-        self.flight.setP(self.flight, -self.flight_spin * dt)
-        self.flown += step
-        if self.flown > self.flight_range:
-            self.throwing_knife.model.hide()
-            self.flown = None
+        self.bolt.advance(dt)
 
 
-class Clubman(Fighter):
+class Clubman(ArmedFighter, StanceFighter):
     def __init__(self, loader, parent, folder, name):
         super().__init__(loader, parent, folder, name, "Club", "grip.R")
         self.weapon.attach(self.socket("grip.R"))
-
-    def toggle_stance(self):
-        self.armed = not self.armed
-
-    def perform(self, move):
-        super().perform(move)
-        self.armed = True

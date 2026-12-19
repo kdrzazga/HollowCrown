@@ -12,16 +12,20 @@ class Attitude:
             "left_wrist": (0.200, -0.245, 1.265), "left_elbow": (0.45, 0.25, -0.95), "left_hand": (0.0, 30.0, 0.0), "left_curl": (42.0, 48.0, 18.0),
             "right_wrist": (-0.335, -0.196, 1.022), "right_elbow": (-0.30, 1.00, 0.00), "right_hand": (0.0, 4.0, 0.0), "right_curl": (16.0, 22.0, 6.0),
         }
+        self.values |= self.extra_values()
         unknown = set(changes) - set(self.values)
         if unknown:
             raise ValueError(f"Unknown attitude fields: {sorted(unknown)}")
         self.values |= {name: tuple(map(float, value)) for name, value in changes.items()}
 
+    def extra_values(self):
+        return {}
+
     def __getitem__(self, name):
         return self.values[name]
 
     def vary(self, **changes):
-        return Attitude(**{**self.values, **changes})
+        return type(self)(**{**self.values, **changes})
 
     def bend_body(self, pose):
         for name in ("spine", "chest", "neck", "head"):
@@ -113,7 +117,7 @@ class Gesture(Motion):
         for name in self.keys[0][1].values:
             table = np.array([attitude[name] for _, attitude in self.keys])
             blended[name] = [float(monotone_curve(frames, column, np.array(float(frame)))) for column in table.T]
-        return Attitude(**blended)
+        return self.keys[0][1].vary(**blended)
 
     def apply(self, pose, frame):
         self.base.apply(pose, frame)

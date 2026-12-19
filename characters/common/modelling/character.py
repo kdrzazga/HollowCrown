@@ -6,12 +6,13 @@ import bpy
 import numpy as np
 
 from common.modelling.clubplay import ClubInFist, ClubRaised, club_guard, club_moves
+from common.modelling.crossbowplay import crossbow_motions
 from common.modelling.knifeplay import DrawDagger, KnifeHold, knife_guard, knife_moves
 from common.modelling.motions import Idle, Run, Walk
 from common.modelling.sculpting import MaterialLibrary, MeshBuilder
 from common.modelling.skeleton import HumanoidSkeleton
 from common.modelling.swordplay import Armed, DrawSword, Guard, SheatheSword, Stance, SwordHold, fight_moves
-from common.modelling.weapons import Club, ThrowingKnife
+from common.modelling.weapons import Bolt, Club, Crossbow, ThrowingKnife
 
 
 class OcclusionBaker:
@@ -64,6 +65,7 @@ class HumanoidBuilder:
         self.mesh = MeshBuilder(self.materials)
         self.skeleton = self.create_skeleton()
         self.cape = None
+        self.followers = []
         self.separate_groups = ()
         self.meshes = []
         self.motions = []
@@ -144,8 +146,8 @@ class HumanoidBuilder:
     def record(self, motion):
         rig = self.skeleton.armature
         poses = motion.sample(self.skeleton)
-        if self.cape:
-            self.cape.apply(motion, poses)
+        for follower in filter(None, [self.cape, *self.followers]):
+            follower.apply(motion, poses)
         rig.animation_data_create()
         action = bpy.data.actions.new(motion.name)
         action.use_fake_user = True
@@ -266,3 +268,31 @@ class ClubmanBuilder(FighterBuilder):
     def create_motions(self):
         calm = [Armed(Idle(), ClubRaised(), "idle"), Armed(Walk(), ClubRaised(), "walk"), Armed(Run(), ClubInFist(), "run")]
         return [*calm, Guard(club_guard()), *club_moves()]
+
+
+class CrossbowHunterBuilder(SwordsmanBuilder):
+    def __init__(self, name, output_dir):
+        super().__init__(name, output_dir)
+        self.crossbow = Crossbow(handle=(-0.135, 0.236, 1.455), barrel=(-0.10, 0.02, -1.0), up=(-0.10, -1.0, 0.0))
+        self.crossbow.add_bones(self.skeleton)
+        self.crossbow_mesh = MeshBuilder(self.materials)
+        self.bolt = Bolt(*self.skeleton.bones["grip.L"][:2])
+        self.bolt_mesh = MeshBuilder(self.materials)
+
+    def create_motions(self):
+        return [*super().create_motions(), *crossbow_motions()]
+
+    def save(self):
+        self.crossbow.build_weapon(self.crossbow_mesh)
+        self.bolt.build_weapon(self.bolt_mesh)
+        groups = {name: [part for part in self.crossbow_mesh.parts if part[0].name.startswith(name)] for name in self.crossbow.part_names}
+        pieces = [self.assemble(parts, f"{self.crossbow.name}_{name}", skinned=False)[0] for name, parts in groups.items()]
+        for piece in pieces:
+            OcclusionBaker().bake([piece], hidden=[*self.meshes, *(other for other in pieces if other is not piece)])
+        bolt = self.assemble(self.bolt_mesh.parts, self.bolt.name, skinned=False)[0]
+        OcclusionBaker().bake([bolt], hidden=[*self.meshes, *pieces])
+        self.export_glb(self.crossbow.name, pieces, animated=False)
+        self.export_glb(self.bolt.name, [bolt], animated=False)
+        for piece in (*pieces, bolt):
+            piece.hide_render = True
+        super().save()

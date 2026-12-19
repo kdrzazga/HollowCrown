@@ -1,0 +1,270 @@
+{
+  "idle": {
+    "frames": 120,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
+  "walk": {
+    "frames": 30,
+    "loops": true,
+    "speed": 1.2097,
+    "events": {}
+  },
+  "run": {
+    "frames": 20,
+    "loops": true,
+    "speed": 3.2083,
+    "events": {}
+  },
+  "idle_armed": {
+    "frames": 90,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
+  "walk_armed": {
+    "frames": 30,
+    "loops": true,
+    "speed": 1.2097,
+    "events": {}
+  },
+  "run_armed": {
+    "frames": 20,
+    "loops": true,
+    "speed": 3.2083,
+    "events": {}
+  },
+  "draw": {
+    "frames": 48,
+    "loops": false,
+    "speed": 0.0,
+    "events": {
+      "sword_to_hand": 13
+    }
+  },
+  "sheathe": {
+    "frames": 48,
+    "loops": false,
+    "speed": 0.0,
+    "events": {
+      "sword_to_sheath": 35
+    }
+  },
+  "thrust": {
+    "frames": 22,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "hit": [
+        8,
+        12
+      ]
+    }
+  },
+  "cut": {
+    "frames": 31,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "hit": [
+        10,
+        14
+      ]
+    }
+  },
+  "lunge": {
+    "frames": 34,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "hit": [
+        11,
+        18
+      ]
+    }
+  },
+  "feint": {
+    "frames": 32,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "feint": [
+        4,
+        9
+      ],
+      "hit": [
+        16,
+        20
+      ]
+    }
+  },
+  "block": {
+    "frames": 27,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "block": [
+        5,
+        17
+      ]
+    }
+  },
+  "riposte": {
+    "frames": 29,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "parry": [
+        2,
+        8
+      ],
+      "hit": [
+        13,
+        17
+      ]
+    }
+  },
+  "dodge_left": {
+    "frames": 19,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "evade": [
+        3,
+        12
+      ]
+    },
+    "travel": [
+      0.7,
+      0.0
+    ],
+    "travel_frames": [
+      1,
+      13
+    ]
+  },
+  "dodge_right": {
+    "frames": 19,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "evade": [
+        3,
+        12
+      ]
+    },
+    "travel": [
+      -0.7,
+      0.0
+    ],
+    "travel_frames": [
+      1,
+      13
+    ]
+  },
+  "dodge_back": {
+    "frames": 19,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "evade": [
+        3,
+        12
+      ]
+    },
+    "travel": [
+      0.0,
+      0.75
+    ],
+    "travel_frames": [
+      1,
+      13
+    ]
+  },
+  "call_out": {
+    "frames": 58,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "call": [
+        10,
+        44
+      ]
+    }
+  },
+  "idle_crossbow": {
+    "frames": 90,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
+  "walk_crossbow": {
+    "frames": 30,
+    "loops": true,
+    "speed": 1.2097,
+    "events": {}
+  },
+  "run_crossbow": {
+    "frames": 20,
+    "loops": true,
+    "speed": 3.2083,
+    "events": {}
+  },
+  "take_crossbow": {
+    "frames": 44,
+    "loops": false,
+    "speed": 0.0,
+    "events": {
+      "crossbow_to_hand": 14
+    }
+  },
+  "stow_crossbow": {
+    "frames": 44,
+    "loops": false,
+    "speed": 0.0,
+    "events": {
+      "crossbow_to_back": 30
+    }
+  },
+  "shoot": {
+    "frames": 38,
+    "loops": false,
+    "speed": 0.0,
+    "events": {
+      "bolt_released": 17
+    },
+    "windows": {
+      "shot": [
+        17,
+        18
+      ]
+    }
+  },
+  "reload": {
+    "frames": 75,
+    "loops": false,
+    "speed": 0.0,
+    "events": {
+      "string_drawn": 25,
+      "bolt_to_hand": 39,
+      "bolt_loaded": 56
+    },
+    "windows": {
+      "reload": [
+        0,
+        56
+      ]
+    }
+  }
+}

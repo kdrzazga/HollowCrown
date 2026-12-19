@@ -17,11 +17,18 @@ class Stance:
             "right_foot": (-0.105, -0.200), "left_foot": (0.135, 0.250), "foot_yaw": (-4.0, 32.0), "heels": (0.0, 0.0),
             "left_arm": (-10.0, 14.0, 45.0), "support": (0.0,),
         }
+        self.values |= self.extra_values()
         unknown = set(changes) - set(self.values)
         if unknown:
             raise ValueError(f"Unknown stance fields: {sorted(unknown)}")
         for name, value in changes.items():
             self.values[name] = tuple(np.atleast_1d(np.asarray(value, float)))
+
+    def extra_values(self):
+        return {}
+
+    def anchors(self):
+        return "sword", "hips", "right_foot", "left_foot"
 
     def __getitem__(self, name):
         return self.values[name]
@@ -31,7 +38,7 @@ class Stance:
 
     def moved(self, offset):
         x, y = offset
-        shifted = {name: (self[name][0] + x, self[name][1] + y, *self[name][2:]) for name in ("sword", "hips", "right_foot", "left_foot")}
+        shifted = {name: (self[name][0] + x, self[name][1] + y, *self[name][2:]) for name in self.anchors()}
         return self.vary(**shifted)
 
     def blend(self, other, amount):

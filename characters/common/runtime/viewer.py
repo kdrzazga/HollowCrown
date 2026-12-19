@@ -204,21 +204,26 @@ class VillagerViewer(CharacterViewer):
 
 class FighterViewer(CharacterViewer):
     def __init__(self, character_class, move_keys, weapon_help, fight_help):
-        self.move_keys = move_keys | {"arrow_left": "dodge_left", "arrow_right": "dodge_right", "arrow_down": "dodge_back"}
+        self.move_keys = move_keys
+        self.dodge_keys = {"arrow_left": "dodge_left", "arrow_right": "dodge_right", "arrow_down": "dodge_back"}
         self.weapon_help = weapon_help
-        self.fight_help = f"{fight_help}\nLeft / right / down arrow  dodge (his left, his right, back)"
+        self.fight_help = fight_help
         super().__init__(character_class)
 
     def toggle_weapon(self):
         raise NotImplementedError
 
+    def can_dodge(self):
+        return set(self.dodge_keys.values()) <= set(self.character.fight_moves)
+
     def help_lines(self):
-        return super().help_lines().replace("R run", f"R run     {self.weapon_help}\n{self.fight_help}")
+        dodges = "\nLeft / right / down arrow  dodge (own left, own right, back)" if self.can_dodge() else ""
+        return super().help_lines().replace("R run", f"R run     {self.weapon_help}\n{self.fight_help}{dodges}")
 
     def bind_controls(self):
         super().bind_controls()
         self.accept("d", self.toggle_weapon)
-        for key, move in self.move_keys.items():
+        for key, move in (self.move_keys | (self.dodge_keys if self.can_dodge() else {})).items():
             self.accept(key, self.character.perform, [move])
 
     def status_line(self):
@@ -248,6 +253,29 @@ class ClubmanViewer(FighterViewer):
     def __init__(self, character_class):
         moves = {"c": "swing", "s": "smash", "j": "jab", "b": "block"}
         super().__init__(character_class, moves, "D fighting stance on / off", "C swing   S smash   J jab   B block")
+
+    def toggle_weapon(self):
+        self.character.toggle_stance()
+
+
+class CrossbowHunterViewer(SwordsmanViewer):
+    def help_lines(self):
+        return f"{super().help_lines()}\nQ take / stow crossbow   S shoot   E reload   O call out"
+
+    def bind_controls(self):
+        super().bind_controls()
+        self.accept("q", self.character.toggle_crossbow)
+        for key, move in (("s", "shoot"), ("e", "reload"), ("o", "call_out")):
+            self.accept(key, self.character.perform, [move])
+
+    def status_line(self):
+        return f"{super().status_line()}     crossbow {'loaded' if self.character.loaded else 'empty'}"
+
+
+class HeavyFighterViewer(FighterViewer):
+    def __init__(self, character_class):
+        moves = {"s": "slam", "c": "sweep", "k": "break_through", "b": "block", "o": "overload"}
+        super().__init__(character_class, moves, "D fighting stance on / off", "S slam   C sweep   K break through   B block   O overload the arm (I, W or R to recover)")
 
     def toggle_weapon(self):
         self.character.toggle_stance()

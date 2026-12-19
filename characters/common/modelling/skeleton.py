@@ -109,6 +109,7 @@ class Pose:
         self.local = {}
         self.fixed = {}
         self.delta = {}
+        self.openings = {}
         self.reach_error = 0.0
 
     def rotate(self, name, pitch=0.0, roll=0.0, yaw=0.0, shift=(0, 0, 0)):
@@ -184,6 +185,28 @@ class Pose:
         self.fixed[f"grip.{side}"] = Matrix.Translation(end - wrist) @ grip @ rest
         if self.skeleton.forearm_twist and shares_twist:
             self.share_twist(side)
+
+    def natural_grip(self, side, grip, pole):
+        axes = grip.to_3x3()
+        bar, along = axes.col[1].normalized(), axes.col[2].normalized()
+        earlier_error = self.reach_error
+        for _ in range(6):
+            across = (along - bar * along.dot(bar)).normalized()
+            slant = float(np.clip(np.degrees(np.arcsin(np.clip(along.dot(bar), -1, 1))), -20, 46))
+            frame = Matrix((bar.cross(across), bar, across)).transposed().to_4x4()
+            frame.translation = grip.translation
+            self.place_grip(side, frame, pole, slant, shares_twist=False)
+            forearm = self.fixed[f"forearm.{side}"]
+            along = (forearm @ self.heads[f"hand.{side}"] - forearm @ self.heads[f"forearm.{side}"]).normalized()
+        self.reach_error = earlier_error
+        return frame, slant
+
+    def wrap_grip(self, side, grip, pole):
+        frame, slant = self.natural_grip(side, grip, pole)
+        self.place_grip(side, frame, pole, slant)
+        held = grip.copy()
+        held.translation = (self.fixed[f"grip.{side}"] @ self.rest[f"grip.{side}"]).translation
+        self.fixed[f"grip.{side}"] = held @ self.rest[f"grip.{side}"].inverted()
 
     def approach_grip(self, side, grip, pole, slant, amount, detour=(0, 0, 0)):
         upper, lower, hand, held = (f"{bone}.{side}" for bone in ("upper_arm", "forearm", "hand", "grip"))

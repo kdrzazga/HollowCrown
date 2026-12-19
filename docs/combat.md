@@ -97,6 +97,34 @@ Used by Caelan. Times are for `general_speed` 1.
 | Refuse | None | 2.13 s | Open 0.33–1.67 s | Lowers the dagger and raises an open hand; the moment to stop fighting him |
 | Dodge | Dodge | 0.63 s | Evades 0.10–0.40 s | As with the longsword |
 
+### Crossbow moves
+
+Used by Ser Mara Venn, who also has every longsword move. Times are for `general_speed` 1.
+
+| Move | Action | Length | Active window | Use |
+|---|---|---|---|---|
+| Take | Change weapon | 1.47 s | In her hand at 0.47 s | Takes the crossbow from her back |
+| Shoot | Ranged attack | 1.27 s | Bolt leaves at 0.57 s | Aims and shoots from the shoulder |
+| Reload | Reload | 2.50 s | Open 0.00–1.87 s | Draws the string, takes a bolt from the case, loads it; the moment to attack her |
+| Stow | Change weapon | 1.47 s | On her back at 1.00 s | Puts the crossbow back |
+| Call out | None | 1.93 s | Calls 0.33–1.47 s | Points with the left hand and gives your position to her allies; sword in hand |
+
+She holds one weapon at a time. Changing from sword to crossbow takes 3.07 s, so closing the distance is a good answer to her.
+
+### Iron arm moves
+
+Used by Ser Gunnar Hollis. Times are for `general_speed` 1.
+
+| Move | Action | Length | Active window | Use |
+|---|---|---|---|---|
+| Slam | Heavy attack | 3.13 s | Hits 0.70–0.80 s, weak point 1.10–2.17 s | Overhead blow into the ground; then the arm is stuck and its shutters open |
+| Sweep | Light attack | 1.53 s | Hits 0.50–0.73 s | Wide level blow from right to left; no weak point afterwards |
+| Break through | Heavy attack | 1.87 s | Breaks 0.90–1.13 s | Charges 1.50 m and punches through a door or cover |
+| Block | Block | 1.27 s | Blocks 0.23–0.80 s | The forearm covers his head |
+| Overload | Defeat | 3.00 s | Defeated from 1.87 s | Non-lethal defeat: he clutches the arm and drops to one knee |
+
+He has no dodge.
+
 ### General speed
 
 Every character has a `general_speed`. It scales everything he does: walking, running, drawing, fighting and dodging. Divide a time in the table by it to get his own time. Active windows stretch too, so a slow enemy is easier to read and parry. Dodge distance does not change with it.
@@ -111,6 +139,12 @@ The Unbound rebel has 0.8: he walks at 0.9 m/s and runs at 2.5 m/s. His jab land
 The Fisherwoman has 0.7: she walks at 0.5 m/s and hurries at 1.0 m/s. She has no fight moves.
 
 Caelan has 1.15: he walks at 1.4 m/s and runs at 3.7 m/s. His slash and stab land after 0.17 s.
+
+Mara has 0.95: she walks at 1.2 m/s and runs at 3.2 m/s, because her longer legs make up for it. Her thrust lands after 0.28 s and her cut after 0.35 s. A reload takes her 2.6 s.
+
+Gunnar has 0.65: he walks at 0.6 m/s and runs at 1.6 m/s. His slam lands after 1.08 s and his weak point then stays open for 1.6 s. His sweep lands after 0.77 s. At his size the charge covers 1.73 m.
+
+Ilsen has 0.7: he walks at 0.3 m/s and hurries at 0.8 m/s. He has no fight moves.
 
 A staggered enemy can be struck for double damage or subdued without killing.
 

@@ -214,3 +214,96 @@ class Club:
             start = self.at(distance, 0.003, 0.005) + outward * 0.036
             tip = start + outward * length + self.axis * 0.004 * (-1) ** index
             builder.add_tube(f"ClubNail.{index}", [start, (start + tip) / 2, tip], [0.0042, 0.0034, 0.0012], iron, None, 12, rows=6, reference=tuple(self.axis))
+
+
+class Crossbow:
+    def __init__(self, handle, barrel, up):
+        self.name = "Crossbow"
+        self.handle = np.asarray(handle, float)
+        self.barrel = np.asarray(barrel, float) / np.linalg.norm(barrel)
+        self.up = np.asarray(up, float) - self.barrel * (np.asarray(up, float) @ self.barrel)
+        self.up /= np.linalg.norm(self.up)
+        self.side = np.cross(self.barrel, self.up)
+        self.axis, self.knuckles = self.handle_axes(self.barrel, self.up)
+        self.groove = 0.0790
+        self.latch = 0.085
+        self.part_names = ("Body", "Spanned", "Loose", "Bolt")
+
+    @staticmethod
+    def handle_axes(barrel, up):
+        lean = np.radians(58)
+        return barrel * np.cos(lean) + up * np.sin(lean), barrel * np.sin(lean) - up * np.cos(lean)
+
+    def at(self, along, height, aside=0.0):
+        return self.handle + self.barrel * along + self.up * height + self.side * aside
+
+    def add_bones(self, skeleton):
+        skeleton.add_bone("crossbow", self.handle, self.handle + self.axis * 0.1, "chest", self.knuckles)
+
+    def build_weapon(self, builder):
+        self.build_stock(builder)
+        self.build_lock(builder)
+        self.build_prod(builder, "Spanned", 0.222, 0.232)
+        self.build_prod(builder, "Loose", 0.290, 0.262)
+        self.build_bolt(builder, "Bolt", self.at(0.245, self.groove + 0.0050), self.barrel, self.up)
+
+    def build_stock(self, builder):
+        wood, leather, brass = (builder.materials[key] for key in ("wood", "strap", "brass"))
+        shape = [(-0.200, 0.0150, 0.0120, 0.0720), (-0.194, 0.0190, 0.0040, 0.0760), (-0.150, 0.0185, 0.0180, 0.0770), (-0.080, 0.0165, 0.0380, 0.0770), (0.000, 0.0185, 0.0360, 0.0770), (0.110, 0.0195, 0.0340, 0.0770), (0.230, 0.0165, 0.0410, 0.0770), (0.335, 0.0160, 0.0380, 0.0760), (0.345, 0.0130, 0.0420, 0.0720)]
+        profile = [(1.0, 0.30), (1.0, 0.82), (0.72, 1.0), (0.22, 1.0), (0.14, 0.90), (-0.14, 0.90), (-0.22, 1.0), (-0.72, 1.0), (-1.0, 0.82), (-1.0, 0.30), (-0.60, 0.0), (0.60, 0.0)]
+        points = np.stack([[self.at(along, low + (high - low) * rise, wide * across) for across, rise in profile] for along, wide, low, high in shape])
+        builder.recalculate(builder.add_grid("BodyStock", points, wood, None, wrap=True, cap_start=True, cap_end=True))
+
+        def wrap(t, angle):
+            return 0.0010 * np.sin(t * 2 * np.pi * 12 + angle)
+
+        builder.add_tube("BodyHandle", [self.handle + self.axis * 0.058, self.handle, self.handle - self.axis * 0.058], [(0.0150, 0.0125), (0.0150, 0.0125), (0.0165, 0.0140)], leather, None, 18, wrap, rows=60, reference=tuple(self.side))
+        builder.add_tube("BodyHandleCap", [self.handle - self.axis * 0.056, self.handle - self.axis * 0.066], [(0.0180, 0.0155), (0.0150, 0.0130)], brass, None, 18, rows=4, reference=tuple(self.side))
+        builder.add_plate("BodyButtPlate", [(-0.0195, -0.0365), (0.0195, -0.0365), (0.0195, 0.0365), (-0.0195, 0.0365)], 0.005, self.at(-0.199, 0.0400), -self.barrel, self.up, brass, None)
+
+    def build_lock(self, builder):
+        steel, brass = builder.materials["steel"], builder.materials["brass"]
+        plate = [(-0.060, -0.010), (-0.040, -0.016), (0.040, -0.016), (0.066, 0.000), (0.040, 0.014), (-0.052, 0.014)]
+        for sign in (1, -1):
+            outline = [(across * -sign, rise) for across, rise in plate]
+            builder.add_plate(f"BodyLockPlate.{sign}", outline[::-sign], 0.004, self.at(0.078, 0.0550, sign * 0.0205), self.side * sign, self.up, brass, None)
+            for along in (0.034, self.latch, 0.122):
+                builder.add_stud(f"BodyLockPin.{sign}.{along}", self.at(along, 0.0550, sign * 0.0222), self.side * sign, 0.0048, steel, None)
+        builder.add_tube("BodyNut", [self.at(self.latch, 0.0750, -0.0120), self.at(self.latch, 0.0750, 0.0120)], [0.0115, 0.0115], steel, None, 18, rows=4, reference=tuple(self.up))
+        builder.add_tube("BodyTrigger", [self.at(0.050, 0.040), self.at(0.058, 0.012), self.at(0.050, -0.014), self.at(0.036, -0.040)], [0.0036, 0.0036, 0.0034, 0.0028], steel, None, 10, rows=18, reference=tuple(self.side))
+        sight = [self.at(0.010, 0.0750, across * 0.0130) + self.up * rise for across, rise in ((-1, 0.0), (-1, 0.016), (-0.55, 0.0235), (0, 0.0150), (0.55, 0.0235), (1, 0.016), (1, 0.0))]
+        builder.add_tube("BodySight", sight, [0.0022] * 7, brass, None, 8, rows=28, reference=tuple(self.barrel))
+        stirrup = [self.at(0.335, 0.056, -0.020), self.at(0.385, 0.056, -0.042), self.at(0.425, 0.056, -0.034), self.at(0.432, 0.056, 0.0), self.at(0.425, 0.056, 0.034), self.at(0.385, 0.056, 0.042), self.at(0.335, 0.056, 0.020)]
+        builder.add_tube("BodyStirrup", stirrup, [0.0046] * 7, steel, None, 12, rows=44, reference=tuple(self.up))
+        for along in (0.302, 0.341):
+            builder.add_tube(f"BodyBand.{along}", [self.at(along - 0.006, 0.0575), self.at(along + 0.006, 0.0575)], [(0.0195, 0.0230)] * 2, brass, None, 20, rows=4, reference=tuple(self.up))
+
+    def build_prod(self, builder, name, tip_along, tip_aside):
+        across = np.linspace(-1, 1, 13)
+        limb = [self.at(0.322 - (0.322 - tip_along) * abs(a) ** 1.9, 0.0600, tip_aside * a) for a in across]
+        builder.add_tube(f"{name}Prod", limb, [(0.0062 - 0.0028 * abs(a), 0.0150 - 0.0065 * abs(a)) for a in across], builder.materials["steel"], None, 12, rows=52, reference=tuple(self.up))
+        centre = self.at(self.latch + 0.004, self.groove) if name == "Spanned" else self.at(tip_along - 0.016, self.groove)
+        ends = [self.at(tip_along + 0.003, 0.0620, sign * (tip_aside - 0.006)) for sign in (-1, 1)]
+        bowed = [ends[0], (ends[0] + centre) / 2, centre - self.side * 0.010, centre + self.side * 0.010, (ends[1] + centre) / 2, ends[1]]
+        builder.add_tube(f"{name}String", bowed, [0.0018, 0.0019, 0.0026, 0.0026, 0.0019, 0.0018], builder.materials["string"], None, 10, rows=44, reference=tuple(self.up))
+
+    def build_bolt(self, builder, name, centre, axis, flat):
+        side = np.cross(axis, flat)
+        builder.add_tube(f"{name}Shaft", [centre - axis * 0.150, centre, centre + axis * 0.130], [0.0042, 0.0048, 0.0042], builder.materials["wood"], None, 12, rows=8, reference=tuple(flat))
+        builder.add_tube(f"{name}Head", [centre + axis * 0.124, centre + axis * 0.140, centre + axis * 0.152, centre + axis * 0.186], [(0.0050, 0.0050), (0.0052, 0.0052), (0.0085, 0.0040), (0.0006, 0.0006)], builder.materials["steel"], None, 8, rows=14, reference=tuple(flat))
+        for index, turn in enumerate((0.0, np.pi)):
+            vane = side * np.cos(turn) + flat * np.sin(turn)
+            sheet = np.array([[centre - axis * 0.142, centre - axis * 0.146 + vane * 0.0150], [centre - axis * 0.080, centre - axis * 0.092 + vane * 0.0120], [centre - axis * 0.062, centre - axis * 0.064 + vane * 0.0040]])
+            fletching = builder.add_grid(f"{name}Vane.{index}", sheet, builder.materials["fletching"], None)
+            builder.apply_modifier(fletching, "SOLIDIFY", thickness=0.0012, offset=0)
+
+
+class Bolt:
+    def __init__(self, hand, forward):
+        self.name = "Bolt"
+        self.hand = np.asarray(hand, float)
+        self.axis = np.asarray(forward, float) - self.hand
+        self.axis /= np.linalg.norm(self.axis)
+
+    def build_weapon(self, builder):
+        Crossbow.build_bolt(self, builder, "Bolt", self.hand + self.axis * 0.060, self.axis, np.array([0.0, 0, 1.0]))

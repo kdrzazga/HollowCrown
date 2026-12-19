@@ -107,6 +107,20 @@ class WardenDodge(Dodge, WardenMove):
     pass
 
 
+class CallOut(WardenMove):
+    def __init__(self):
+        guard = self.create_guard()
+        signal = guard.vary(left_arm=(-150, 26, 34), gaze=(-2, 46), torso=(2, 0, 16), hips=(0, 0.010, -0.050))
+        beckon = signal.vary(left_arm=(-158, 22, 8))
+        point = guard.vary(left_arm=(-98, -4, 4), gaze=(0, -4), torso=(5, 0, -12), hips=(0, -0.030, -0.060))
+        super().__init__("call_out", [(10, signal), (15, beckon), (20, signal), (29, point), (44, point), (58, guard)], {"call": [10, 44]})
+
+    def apply(self, pose, frame):
+        super().apply(pose, frame)
+        pose.curl("L", 8, 10, 4)
+        pose.solve()
+
+
 class WardenDraw(DrawSword):
     def __init__(self, blade_length, girth):
         super().__init__(blade_length, girth)
