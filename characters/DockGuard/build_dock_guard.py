@@ -8,6 +8,7 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from common.modelling.character import SwordsmanBuilder
+from common.modelling.faces import Cropped, EggHead, SquareHead
 from common.modelling.head import CHIN_HEIGHT, VariedHead
 from common.modelling.outfit import Outfit
 from common.modelling.sculpting import MaterialLibrary, bump, fractal_noise, monotone_curve, smoothstep, superellipse
@@ -86,13 +87,15 @@ class GuardHead(VariedHead):
 
     def redden(self, tint, x, z, front, strength):
         ax, red = np.abs(x), (0.74, 0.34, 0.27)
-        tint(front * strength * bump(ax - 0.046, z - 0.080, 0.016, 0.014), red)
+        shift_x, shift_z = self.cheek_shift()
+        tint(front * strength * bump(ax - 0.046 - shift_x, z - 0.080 - shift_z, 0.016, 0.014), red)
         tint(front * strength * 1.2 * bump(ax, z - 0.079, 0.014, 0.010), red)
 
 
 class SergeantHead(GuardHead):
     def __init__(self, builder):
         super().__init__(builder, "1")
+        self.cheekbone_form, self.cheek_span = (0.0105, 0.0440, 0.0880, 0.0140, 0.0110), 0.0
         self.skin_tone = np.array([0.740, 0.520, 0.425])
         self.ear_tone = np.array([0.69, 0.42, 0.34])
         self.hair_dark, self.hair_range = np.array([0.230, 0.120, 0.055]), np.array([0.210, 0.120, 0.060])
@@ -118,6 +121,7 @@ class SergeantHead(GuardHead):
 class VeteranHead(GuardHead):
     def __init__(self, builder):
         super().__init__(builder, "2")
+        self.cheekbone_form, self.cheek_span = (0.0140, 0.0530, 0.1010, 0.0100, 0.0060), 0.015
         self.skin_tone = np.array([0.665, 0.480, 0.385])
         self.ear_tone = np.array([0.60, 0.39, 0.31])
         self.hair_dark, self.hair_range = np.array([0.270, 0.260, 0.250]), np.array([0.240, 0.235, 0.225])
@@ -151,10 +155,11 @@ class VeteranHead(GuardHead):
 class RecruitHead(GuardHead):
     def __init__(self, builder):
         super().__init__(builder, "3")
-        self.skin_tone = np.array([0.455, 0.305, 0.225])
-        self.ear_tone = np.array([0.40, 0.25, 0.185])
+        self.cheekbone_form, self.cheek_span = (0.0095, 0.0490, 0.0940, 0.0170, 0.0110), 0.01
+        self.skin_tone = np.array([0.725, 0.545, 0.450])
+        self.ear_tone = np.array([0.667, 0.436, 0.342])
         self.hair_dark, self.hair_range = np.array([0.040, 0.033, 0.030]), np.array([0.045, 0.038, 0.034])
-        self.scalp_tone, self.brow_tone, self.beard_tone = (0.075, 0.055, 0.045), (0.055, 0.042, 0.038), (0.11, 0.08, 0.07)
+        self.scalp_tone, self.brow_tone, self.beard_tone = (0.075, 0.055, 0.045), (0.055, 0.042, 0.038), (0.323, 0.243, 0.203)
         self.stubble = (0.03, 0.06)
         self.iris_tone = np.array([0.13, 0.075, 0.035])
         self.jowls, self.cheeks, self.double_chin = 0.15, 0.0120, 0.018
@@ -169,6 +174,23 @@ class RecruitHead(GuardHead):
         return out - 0.0045 * bump(np.abs(x) - 0.027, z - 0.137, 0.022, 0.006)
 
 
+class BruiserHead(SquareHead, Cropped, GuardHead):
+    def __init__(self, builder):
+        super().__init__(builder, "4")
+        self.colour((0.700, 0.500, 0.405), (0.170, 0.110, 0.070), (0.170, 0.220, 0.260))
+        self.stubble = (0.34, 0.30)
+        self.jaw_width, self.chin_width = 0.02, 0.08
+        self.hair_volume = 0.45
+
+
+class QuartermasterHead(EggHead, GuardHead):
+    def __init__(self, builder):
+        super().__init__(builder, "5")
+        self.colour((0.780, 0.585, 0.490), (0.400, 0.250, 0.120), (0.200, 0.300, 0.340))
+        self.stubble = (0.04, 0.06)
+        self.moustache_length = 0.0060
+
+
 class Headgear:
     def __init__(self, builder):
         self.builder = builder
@@ -179,6 +201,7 @@ class Headgear:
 
     def build(self):
         self.head.build_coif("Coif", self.builder.materials["coif"], 2200)
+        BruiserHead(self.builder).build_coif("Coif.4", self.builder.materials["coif"], 2200)
         self.build_kettle_hat()
 
     def place(self, x, y, z):
@@ -375,8 +398,8 @@ class DockGuardBuilder(SwordsmanBuilder):
         super().__init__("DockGuard", Path(__file__).resolve().parent)
         self.mesh.detail = self.weapon_mesh.detail = 0.5
         self.girth = 0.10
-        self.faces = ("1", "2", "3")
-        self.separate_groups = ("Scabbard", "Coif", "KettleHat", *(f"{part}.{face}" for part in ("Head", "Hair") for face in self.faces))
+        self.faces = ("1", "2", "3", "4", "5")
+        self.separate_groups = ("Scabbard", "Coif.4", "Coif", "KettleHat", *(f"{part}.{face}" for part in ("Head", "Hair") for face in self.faces))
 
     def create_materials(self):
         return GuardMaterials(self.output_dir / "textures")
@@ -388,13 +411,13 @@ class DockGuardBuilder(SwordsmanBuilder):
         return ArmingSword(mouth=(0.272, -0.125, 1.050), direction=(0.080, 0.600, -0.796), flat_hint=(1, 0, 0))
 
     def sculpt(self):
-        for head in (SergeantHead, VeteranHead, RecruitHead):
+        for head in (SergeantHead, VeteranHead, RecruitHead, BruiserHead, QuartermasterHead):
             head(self.mesh).build()
         Headgear(self.mesh).build()
         GuardOutfit(self.mesh, self.weapon).build()
 
     def bake_passes(self):
-        return self.swappable_passes(self.faces, ("Coif", "KettleHat"))
+        return self.swappable_passes(self.faces, ("Coif", "Coif.4", "KettleHat"))
 
 
 if __name__ == "__main__":

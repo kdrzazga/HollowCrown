@@ -7,6 +7,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from common.modelling.crowdplay import WalkingStyle, folded_hands_attitude
+from common.modelling.faces import BigEyes, LongFace
 from common.modelling.head import CHIN_HEIGHT, VariedHead
 from common.modelling.sculpting import bump, fractal_noise, monotone_curve, smoothstep, superellipse, value_noise
 from common.modelling.townsfolk import TownsfolkBuilder, TownsfolkOutfit
@@ -32,12 +33,13 @@ class TownswomanHead(VariedHead):
         ax = np.abs(x)
         out = super().relief(x, z)
         out -= 0.0050 * bump(ax - 0.0270, z - 0.1365, 0.0200, 0.0058)
-        out += 0.0030 * bump(ax - 0.0450, z - 0.0920, 0.0130, 0.0090)
+        out += 0.0030 * bump(ax - 0.0450 - self.cheek_shift()[0], z - 0.0920 - self.cheek_shift()[1], 0.0130, 0.0090)
         return out + 0.0016 * np.clip(1 - (ax / 0.0220) ** 2, 0, 1) * bump(0 * x, z - 0.0460, 1, 0.0080)
 
     def paint_marks(self, tint, x, azimuth, z, front, scalp):
         ax = np.abs(x)
-        tint(front * self.blush * bump(ax - 0.043, z - 0.086, 0.016, 0.012), (0.760, 0.390, 0.330))
+        shift_x, shift_z = self.cheek_shift()
+        tint(front * self.blush * bump(ax - 0.043 - shift_x, z - 0.086 - shift_z, 0.016, 0.012), (0.760, 0.390, 0.330))
         lips = np.clip(1 - (ax / 0.0238) ** 2, 0, 1) * bump(0 * x, z - 0.0475, 1, 0.0077)
         tint(front * self.lip_strength * lips, self.lip_colour)
         tint(front * 0.28 * bump(ax - 0.0318, z - 0.1245, 0.0135, 0.0018), (0.150, 0.100, 0.090))
@@ -92,6 +94,7 @@ class TownswomanHead(VariedHead):
 class SeamstressHead(TownswomanHead):
     def __init__(self, builder):
         super().__init__(builder, "1")
+        self.cheekbone_form, self.cheek_span = (0.0085, 0.0505, 0.1010, 0.0095, 0.0070), 0.03
         self.skin_tone = np.array([0.770, 0.590, 0.495])
         self.ear_tone = np.array([0.70, 0.480, 0.395])
         self.beard_tone = tuple(self.skin_tone)
@@ -120,8 +123,9 @@ class SeamstressHead(TownswomanHead):
 class BakerHead(TownswomanHead):
     def __init__(self, builder):
         super().__init__(builder, "2")
-        self.skin_tone = np.array([0.440, 0.290, 0.212])
-        self.ear_tone = np.array([0.385, 0.240, 0.172])
+        self.cheekbone_form, self.cheek_span = (0.0055, 0.0440, 0.0890, 0.0160, 0.0130), 0.0
+        self.skin_tone = np.array([0.755, 0.565, 0.470])
+        self.ear_tone = np.array([0.695, 0.452, 0.357])
         self.beard_tone = tuple(self.skin_tone)
         self.hair_dark, self.hair_range = np.array([0.040, 0.032, 0.030]), np.array([0.065, 0.052, 0.046])
         self.scalp_tone, self.brow_tone = (0.075, 0.055, 0.046), (0.060, 0.043, 0.037)
@@ -133,7 +137,7 @@ class BakerHead(TownswomanHead):
         self.nose_width, self.nose_out, self.nose_drop = 0.34, -0.0040, -0.0010
         self.mouth_width, self.mouth_drop = 0.07, 0.0005
         self.brow_drop = -0.0022
-        self.lip_colour, self.lip_strength = (0.760, 0.350, 0.330), 0.50
+        self.lip_colour, self.lip_strength = (0.640, 0.290, 0.270), 0.50
 
     def build_updo(self):
         self.build_bun(np.array([0.0, 0.034, CHIN_HEIGHT + 0.222]), 1.50)
@@ -147,6 +151,7 @@ class BakerHead(TownswomanHead):
 class GrandmotherHead(OldBerrinHead, TownswomanHead):
     def __init__(self, builder):
         super().__init__(builder)
+        self.cheekbone_form, self.cheek_span = (0.0080, 0.0470, 0.0955, 0.0120, 0.0080), 0.015
         self.variant = "3"
         self.texture_size = 1024
         self.skin_tone = np.array([0.765, 0.600, 0.520])
@@ -165,6 +170,24 @@ class GrandmotherHead(OldBerrinHead, TownswomanHead):
 
     def relief(self, x, z):
         return super().relief(x, z) + 0.0052 * bump(np.abs(x) - 0.0430, z - 0.0720, 0.0150, 0.0150)
+
+
+class FlowerSellerHead(BigEyes, TownswomanHead):
+    def __init__(self, builder):
+        super().__init__(builder, "4")
+        self.colour((0.720, 0.540, 0.440), (0.060, 0.045, 0.040), (0.200, 0.120, 0.050))
+        self.size = self.size * (0.955, 0.955, 0.965)
+        self.lip_strength = 0.60
+        self.beard_tone = tuple(self.skin_tone)
+
+
+class WidowHead(LongFace, TownswomanHead):
+    def __init__(self, builder):
+        super().__init__(builder, "5")
+        self.colour((0.755, 0.590, 0.505), (0.330, 0.310, 0.295), (0.210, 0.270, 0.300))
+        self.size = self.size * (0.985, 0.955, 0.945)
+        self.blush, self.lip_strength = 0.06, 0.30
+        self.beard_tone = tuple(self.skin_tone)
 
 
 class HeadCloth(TownswomanHead):
@@ -413,7 +436,7 @@ class TownswomanBuilder(TownsfolkBuilder):
         return -0.004
 
     def sculpt(self):
-        for head in (SeamstressHead, BakerHead, GrandmotherHead):
+        for head in (SeamstressHead, BakerHead, GrandmotherHead, FlowerSellerHead, WidowHead):
             head(self.mesh).build()
         FolkKerchief(self.mesh).build()
         LinenCap(self.mesh).build()

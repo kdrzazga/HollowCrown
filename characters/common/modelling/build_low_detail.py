@@ -10,6 +10,7 @@ class LowDetailExporter:
         self.blend_path = Path(blend_path)
         self.name = self.blend_path.stem
         self.triangle_budget = 30000
+        self.usual_faces, self.spare_face_budget = 3, 2500
         self.small_part = 700
         self.face_share = 2.2
         self.face_parts = ("Skin", "Eyes", "Head", "Hair")
@@ -20,6 +21,8 @@ class LowDetailExporter:
         rig = bpy.data.objects[self.name]
         meshes = [obj for obj in bpy.data.objects if obj.type == "MESH" and obj.name.startswith(f"{self.name}_")]
         before = sum(map(self.count, meshes))
+        faces = sum(obj.name.startswith(f"{self.name}_Head.") for obj in meshes)
+        self.triangle_budget += self.spare_face_budget * max(0, faces - self.usual_faces)
         ratio = self.find_ratio(meshes)
         for mesh in meshes:
             self.reduce(mesh, min(1.0, ratio * self.importance(mesh)))

@@ -119,6 +119,25 @@ Used by the Duke of Corvain. He has every longsword move, with about 7 cm more r
 |---|---|---|---|---|
 | Salute | None | 2.07 s | Open 0.33–1.67 s | Raises the blade before his face, bows and sweeps it aside; he is open to attack |
 
+### Shield moves
+
+Used by the Crown soldier. He has every longsword move, with the shield held in front. Times are for `general_speed` 1.
+
+| Move | Action | Length | Active window | Use |
+|---|---|---|---|---|
+| Block | Block | 1.13 s | Blocks 0.13–0.83 s | With the shield; open almost twice as long as a sword block |
+| Shield bash | Shove | 1.13 s | Shoves 0.37–0.53 s | Steps in and pushes with the shield |
+
+### Graft moves
+
+Used by the Lantern Wardens. A Warden has every longsword move and the one graft move that belongs to his graft. Times are for `general_speed` 1.
+
+| Move | Action | Length | Active window | Use |
+|---|---|---|---|---|
+| Ironhand | Shove | 1.43 s | Shoves 0.57–0.77 s | Steps in and punches with the left fist |
+| Wardweave | Block | 1.87 s | Wards 0.27–1.50 s | Raises a net of light on the left palm that turns arrows aside |
+| Stormstride | Heavy attack | 1.53 s | Dashes 0.37–0.77 s, hits 0.80–1.00 s | Runs 2.40 m and ends in a thrust |
+
 ### Iron arm moves
 
 Used by Ser Gunnar Hollis. Times are for `general_speed` 1.
@@ -155,6 +174,10 @@ Gunnar has 0.45: he walks at 0.4 m/s and runs at 1.1 m/s. His slam lands after 1
 Ilsen has 0.7: he walks at 0.3 m/s and hurries at 0.8 m/s. He has no fight moves.
 
 Tessaly has 1.05: she walks at 1.1 m/s and runs at 3.1 m/s. Oduvar has 0.75: he walks at 0.6 m/s and hurries at 1.4 m/s. Neither has fight moves.
+
+The Crown soldier has 0.8: he walks at 0.9 m/s and runs at 2.5 m/s. His thrust lands after 0.33 s, his cut after 0.42 s and his shield bash after 0.46 s.
+
+The Lantern Warden has 0.9: he walks at 1.1 m/s and runs at 3.0 m/s. His thrust lands after 0.30 s, his cut after 0.37 s and an Ironhand punch after 0.63 s. At his size Stormstride covers 2.50 m.
 
 The Duke of Corvain has 0.9: he walks at 1.1 m/s and runs at 2.9 m/s. His thrust lands after 0.30 s and his cut after 0.37 s.
 

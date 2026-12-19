@@ -45,6 +45,9 @@ class Character:
             raise ValueError(f"{self.name} has no part named {name!r}")
         return found
 
+    def has_mesh(self, name):
+        return not self.actor.find(f"**/{self.name}_{name}").isEmpty()
+
     def set_stature(self, stature):
         self.stature = stature
         self.actor.setScale(stature)

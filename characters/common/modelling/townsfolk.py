@@ -46,8 +46,8 @@ class TownsfolkMaterials(MaterialLibrary):
 
 
 class CoifShape(VariedHead):
-    def __init__(self, builder):
-        super().__init__(builder, "0")
+    def __init__(self, builder, variant="0"):
+        super().__init__(builder, variant)
         self.size = np.array([1.015, 1.005, 1.010])
         self.jowls = -0.020
         self.coif_opening, self.coif_lift, self.coif_inset = (70, 0.094, 0.094), 0.0235, 0.008
@@ -175,7 +175,7 @@ class TownsfolkBuilder(HumanoidBuilder):
         super().__init__(name, output_dir)
         self.mesh.detail = 0.6
         self.followers = [DrapeBones(self.skeleton)]
-        self.faces = ("1", "2", "3")
+        self.faces = ("1", "2", "3", "4", "5")
         self.headgear = headgear
         self.layers = layers
         self.separate_groups = (*headgear, *layers, *(f"{part}.{face}" for part in ("Head", "Hair") for face in self.faces))

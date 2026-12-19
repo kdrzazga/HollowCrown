@@ -1,0 +1,50 @@
+{
+  "idle": {
+    "frames": 120,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
+  "walk": {
+    "frames": 31,
+    "loops": true,
+    "speed": 0.8195,
+    "events": {}
+  },
+  "run": {
+    "frames": 20,
+    "loops": true,
+    "speed": 2.2458,
+    "events": {}
+  },
+  "bless": {
+    "frames": 114,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "preach": {
+    "frames": 116,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "pray": {
+    "frames": 122,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "give_mercy": {
+    "frames": 122,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "cower": {
+    "frames": 120,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  }
+}

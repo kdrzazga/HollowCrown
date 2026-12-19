@@ -9,6 +9,7 @@ from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from common.modelling.character import ClubmanBuilder
+from common.modelling.faces import BigEyes, LongLocks, LongNose, RoughFringe
 from common.modelling.head import VariedHead
 from common.modelling.outfit import Outfit
 from common.modelling.sculpting import MaterialLibrary, bump, fractal_noise, monotone_curve, smoothstep, superellipse, tear_depth, value_noise
@@ -77,7 +78,7 @@ class RebelHead(VariedHead):
     def relief(self, x, z):
         ax = np.abs(x)
         out = super().relief(x, z) - self.hollow * bump(ax - 0.0430, z - 0.0600, 0.0130, 0.0170)
-        out += self.cheekbone * bump(ax - 0.0510, z - 0.0960, 0.0120, 0.0070)
+        out += self.cheekbone * bump(ax - 0.0010 - self.cheekbone_form[1], z + 0.0010 - self.cheekbone_form[2], 0.0120, 0.0070)
         out -= 0.0030 * bump(ax - 0.0640, z - 0.1450, 0.0120, 0.0180)
         return out - 0.0022 * bump(ax - 0.0270, z - 0.1020, 0.0110, 0.0040)
 
@@ -93,6 +94,7 @@ class RebelHead(VariedHead):
 class StarvedHead(RebelHead):
     def __init__(self, builder):
         super().__init__(builder, "1")
+        self.cheekbone_form, self.cheek_span = (0.0120, 0.0520, 0.0985, 0.0085, 0.0060), 0.03
         self.skin_tone = PALE_SKIN
         self.ear_tone = np.array([0.60, 0.42, 0.34])
         self.hair_dark, self.hair_range = np.array([0.150, 0.110, 0.080]), np.array([0.150, 0.115, 0.080])
@@ -118,6 +120,7 @@ class StarvedHead(RebelHead):
 class RunawayHead(RebelHead):
     def __init__(self, builder):
         super().__init__(builder, "2")
+        self.cheekbone_form, self.cheek_span = (0.0040, 0.0450, 0.0900, 0.0120, 0.0090), -0.015
         self.skin_tone = np.array([0.755, 0.575, 0.480])
         self.ear_tone = np.array([0.68, 0.46, 0.38])
         self.hair_dark, self.hair_range = np.array([0.330, 0.170, 0.075]), np.array([0.230, 0.135, 0.065])
@@ -146,8 +149,9 @@ class RunawayHead(RebelHead):
 class OldHandHead(RebelHead):
     def __init__(self, builder):
         super().__init__(builder, "3")
-        self.skin_tone = np.array([0.385, 0.262, 0.195])
-        self.ear_tone = np.array([0.34, 0.215, 0.16])
+        self.cheekbone_form, self.cheek_span = (0.0095, 0.0555, 0.0950, 0.0130, 0.0075), 0.045
+        self.skin_tone = np.array([0.675, 0.505, 0.415])
+        self.ear_tone = np.array([0.621, 0.404, 0.315])
         self.hair_dark, self.hair_range = np.array([0.190, 0.180, 0.170]), np.array([0.160, 0.155, 0.150])
         self.scalp_tone, self.brow_tone, self.beard_tone = (0.190, 0.160, 0.145), (0.230, 0.210, 0.195), (0.36, 0.34, 0.32)
         self.stubble = (0.30, 0.55)
@@ -176,6 +180,23 @@ class OldHandHead(RebelHead):
         super().paint_marks(tint, x, azimuth, z, front, scalp)
         scar = np.exp(-0.5 * ((x + 0.036 + (z - 0.11) * 0.35) / 0.0013) ** 2) * smoothstep(0.062, 0.070, z) * smoothstep(0.158, 0.150, z)
         tint(front * scar * 0.85, (0.95, 0.72, 0.64))
+
+
+class PoacherHead(LongNose, LongLocks, RebelHead):
+    def __init__(self, builder):
+        super().__init__(builder, "4")
+        self.colour((0.705, 0.530, 0.430), (0.055, 0.045, 0.042), (0.150, 0.095, 0.045))
+        self.stubble = (0.38, 0.35)
+        self.hair_volume, self.hair_shag, self.hair_floor = 0.95, 0.0080, -0.050
+
+
+class OrphanHead(BigEyes, RoughFringe, RebelHead):
+    def __init__(self, builder):
+        super().__init__(builder, "5")
+        self.colour((0.780, 0.605, 0.515), (0.420, 0.310, 0.180), (0.180, 0.320, 0.420))
+        self.stubble = (0.0, 0.03)
+        self.hair_volume, self.hair_shag, self.hair_floor = 1.35, 0.0130, -0.010
+        self.hollow = 0.0020
 
 
 class HoodShape(RebelHead):
@@ -479,7 +500,7 @@ class UnboundRebelBuilder(ClubmanBuilder):
     def __init__(self):
         super().__init__("UnboundRebel", Path(__file__).resolve().parent)
         self.mesh.detail = self.weapon_mesh.detail = 0.5
-        self.faces = ("1", "2", "3")
+        self.faces = ("1", "2", "3", "4", "5")
         self.separate_groups = ("Hood", "Bandana", *(f"{part}.{face}" for part in ("Head", "Hair") for face in self.faces))
 
     def create_materials(self):
@@ -491,7 +512,7 @@ class UnboundRebelBuilder(ClubmanBuilder):
         return skeleton
 
     def sculpt(self):
-        for head in (StarvedHead, RunawayHead, OldHandHead):
+        for head in (StarvedHead, RunawayHead, OldHandHead, PoacherHead, OrphanHead):
             head(self.mesh).build()
         HoodShape(self.mesh).build_coif("Hood", self.materials["hood"], 2400)
         BandanaShape(self.mesh).build()

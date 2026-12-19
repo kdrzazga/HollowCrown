@@ -84,14 +84,24 @@ class HumanoidBuilder:
 
     def swappable_passes(self, faces, headgear):
         heads = {face: [self.part(f"Head.{face}"), self.part(f"Hair.{face}")] for face in faces}
-        headgear = [self.part(name) for name in headgear]
-        swappable = [*headgear, *(mesh for pair in heads.values() for mesh in pair)]
+        fitted = {self.part(name): name.split(".")[1] for name in headgear if "." in name}
+        headgear = [self.part(name) for name in headgear if "." not in name]
+        swappable = [*headgear, *fitted, *(mesh for pair in heads.values() for mesh in pair)]
         body = [mesh for mesh in self.meshes if mesh not in swappable]
         first, *others = heads.values()
         spare = [mesh for pair in others for mesh in pair]
-        passes = [(body, [*headgear, *spare]), (headgear, [first[1], *spare])]
+        passes = [(body, [*headgear, *fitted, *spare]), (headgear, [first[1], *fitted, *spare])]
+        for cover, face in fitted.items():
+            passes.append(([cover], [mesh for mesh in swappable if mesh not in (cover, heads[face][0])]))
         for face, hair in heads.values():
             passes += [([face], [mesh for mesh in swappable if mesh is not face]), ([hair], [mesh for mesh in swappable if mesh not in (face, hair)])]
+        return passes
+
+    def lone_passes(self, companions):
+        swappable = {self.part(name): [self.part(other) for other in others] for name, others in companions.items()}
+        passes = [([mesh for mesh in self.meshes if mesh not in swappable], list(swappable))]
+        for mesh, shown in swappable.items():
+            passes.append(([mesh], [other for other in swappable if other is not mesh and other not in shown]))
         return passes
 
     def weather(self):

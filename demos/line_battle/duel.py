@@ -11,6 +11,7 @@ class Combatant:
         self.heading = heading
         self.pace = 1
         self.sidestep_speed = 0.6
+        self.label_share = 1.0
         self.turn_home(0.0)
         self.actor.setPos(place)
 
@@ -80,14 +81,21 @@ class ArmedCombatant(Combatant):
 
     def defence_delay(self, move):
         windows = self.character.clips[move]["windows"]
-        first, last = next(windows[name] for name in ("block", "parry", "evade") if name in windows)
+        first, last = next(windows[name] for name in ("block", "parry", "evade", "ward") if name in windows)
         return (first + last) / 2 / 30 / self.character.general_speed
 
 
 class UnarmedCombatant(Combatant):
+    def __init__(self, character, place, heading):
+        super().__init__(character, place, heading)
+        self.ducking_frames = 22
+
     @property
     def busy(self):
         return self.character.gesture is not None
+
+    def defence_delay(self, move):
+        return self.ducking_frames / 30 / self.character.general_speed
 
     def landed(self, move, moment):
         return self.character.gesture == move and self.character.control(move).getFrame() >= moment
@@ -109,6 +117,7 @@ class ImmortalRebel(ArmedCombatant):
         self.slide_rate = 7.0
         self.attack_moves = ["swing", "smash", "jab"]
         self.attacks = 0
+        self.closest = 0.90
 
     def receive(self, damage, push=None):
         self.health = max(self.least_health, self.health - damage)
@@ -123,6 +132,12 @@ class ImmortalRebel(ArmedCombatant):
     def attack(self):
         self.perform(self.next_attack())
         self.attacks += 1
+
+    def answer_gesture(self):
+        return
+
+    def step_back(self):
+        return
 
     def attack_delay(self):
         first, last = self.window(self.next_attack(), "hit")
@@ -144,6 +159,27 @@ class ImmortalRebel(ArmedCombatant):
         self.actor.setColorScale(1 + 1.6 * glow, 1 - 0.55 * glow, 1 - 0.65 * glow, 1)
 
 
+class ImmortalDog(ImmortalRebel):
+    def __init__(self, character, place, heading):
+        super().__init__(character, place, heading)
+        self.label_share = 0.52
+        self.lean_share = 0.30
+        self.attack_moves = ["bite", "pounce", "maul"]
+        self.closest = 1.35
+        self.overshoot = 0.25
+
+    def turn_home(self, lean):
+        self.actor.setHpr(self.heading, lean * self.lean_share if lean else 0.0, 0)
+
+    def answer_gesture(self):
+        if not self.busy:
+            self.perform("bark")
+
+    def step_back(self):
+        if (self.home - self.actor.getPos()).dot(self.forward) < -self.overshoot and not self.busy:
+            self.perform("dodge_back")
+
+
 class Duel:
     def __init__(self, fighter, steps, rebel):
         self.fighter, self.rebel = fighter, rebel
@@ -151,7 +187,6 @@ class Duel:
         self.current_move = ""
         self.rounds = 0
         self.tolerance = 0.06
-        self.closest = 0.90
         self.pause = 0.25
         self.slow_walk = 0.5
         self.time_step = 0.0
@@ -216,6 +251,7 @@ class Duel:
             yield from self.time_defence(step)
         else:
             self.fighter.perform(step.move)
+            self.rebel.answer_gesture()
         pending = dict(step.damage)
         yield
         while self.fighter.busy or "missile" in pending:
@@ -244,6 +280,7 @@ class Duel:
 
     def regroup(self):
         fighter, rebel = self.fighter, self.rebel
+        rebel.step_back()
         while True:
             back = -self.ahead(fighter)
             fighter_home = self.ahead(fighter) >= -self.braking(fighter) if back > 0 else True
@@ -252,7 +289,7 @@ class Duel:
                 fighter.stand()
             else:
                 fighter.travel("walk", -1)
-            if rebel_home or self.distance < self.closest or rebel.busy:
+            if rebel_home or self.distance < rebel.closest or rebel.busy:
                 rebel.stand()
             else:
                 rebel.travel("walk")

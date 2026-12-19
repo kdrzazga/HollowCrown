@@ -11,7 +11,7 @@ class DockGuard(Swordsman):
         self.set_stature(0.90)
         self.set_general_speed(0.65)
         choices = {
-            "face": {"1": ["Head.1"], "2": ["Head.2"], "3": ["Head.3"]},
+            "face": {"1": ["Head.1"], "2": ["Head.2"], "3": ["Head.3"], "4": ["Head.4"], "5": ["Head.5"]},
             "headgear": {"kettle hat": ["KettleHat", "Coif"], "coif": ["Coif"], "bare head": ["Hair.{face}"]},
         }
         tints = {

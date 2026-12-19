@@ -279,8 +279,7 @@ class AldrenOutfit(Outfit):
                 point = points[8, index]
                 self.builder.add_stud(f"PauldronStud.{label}.{layer}.{index}", point + (point - centre) / np.linalg.norm(point - centre) * 0.005, point - centre, 0.0042, self.m["steel"], bones)
 
-    def build_emblem(self):
-        size = 512
+    def lantern_mask(self, size):
         ys, xs = np.mgrid[0:size, 0:size] / (size - 1) * 2 - 1
         radius = np.hypot(xs, ys)
         mask = (np.abs(radius - 0.88) < 0.055).astype(float)
@@ -291,7 +290,11 @@ class AldrenOutfit(Outfit):
         mask = np.maximum(mask, (np.abs(ys + 0.52) < 0.06) & (np.abs(xs) < 0.38))
         mask = np.maximum(mask, (np.abs(np.hypot(xs, ys - 0.52) - 0.14) < 0.035) & (ys > 0.40))
         flame = (np.abs(xs) < 0.11 * np.sqrt(np.clip(1 - ((ys + 0.10) / 0.22) ** 2, 0, 1))) & (np.abs(ys + 0.10) < 0.22)
-        mask = np.maximum(mask, flame)
+        return np.maximum(mask, flame)
+
+    def build_emblem(self):
+        size = 512
+        mask = self.lantern_mask(size)
         pixels = np.concatenate([np.broadcast_to(np.array([0.60, 0.72, 0.86]), (size, size, 3)), mask[..., None]], -1)
         material = self.m.make("LanternEmblem", (1, 1, 1), 0.6, colour_map=self.m.save_image("lantern_emblem", pixels), alpha=True)
         sleeve = self.builder.tube_points(self.arm_path(1), [(0.0715, 0.0755), (0.0715, 0.0790), (0.0655, 0.0705), (0.0565, 0.0605), (0.054, 0.057), (0.048, 0.050)], 160, rows=200)

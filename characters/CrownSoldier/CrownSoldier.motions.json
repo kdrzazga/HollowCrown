@@ -1,0 +1,206 @@
+{
+  "idle": {
+    "frames": 120,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
+  "walk": {
+    "frames": 30,
+    "loops": true,
+    "speed": 1.2097,
+    "events": {}
+  },
+  "run": {
+    "frames": 20,
+    "loops": true,
+    "speed": 3.2083,
+    "events": {}
+  },
+  "idle_armed": {
+    "frames": 90,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
+  "walk_armed": {
+    "frames": 30,
+    "loops": true,
+    "speed": 1.2097,
+    "events": {}
+  },
+  "run_armed": {
+    "frames": 20,
+    "loops": true,
+    "speed": 3.2083,
+    "events": {}
+  },
+  "draw": {
+    "frames": 48,
+    "loops": false,
+    "speed": 0.0,
+    "events": {
+      "sword_to_hand": 13
+    }
+  },
+  "sheathe": {
+    "frames": 48,
+    "loops": false,
+    "speed": 0.0,
+    "events": {
+      "sword_to_sheath": 35
+    }
+  },
+  "thrust": {
+    "frames": 22,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "hit": [
+        8,
+        12
+      ]
+    }
+  },
+  "cut": {
+    "frames": 31,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "hit": [
+        10,
+        14
+      ]
+    }
+  },
+  "lunge": {
+    "frames": 34,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "hit": [
+        11,
+        18
+      ]
+    }
+  },
+  "feint": {
+    "frames": 32,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "feint": [
+        4,
+        9
+      ],
+      "hit": [
+        16,
+        20
+      ]
+    }
+  },
+  "block": {
+    "frames": 34,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "block": [
+        4,
+        25
+      ]
+    }
+  },
+  "riposte": {
+    "frames": 29,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "parry": [
+        2,
+        8
+      ],
+      "hit": [
+        13,
+        17
+      ]
+    }
+  },
+  "shield_bash": {
+    "frames": 34,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "shove": [
+        11,
+        16
+      ]
+    }
+  },
+  "dodge_left": {
+    "frames": 19,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "evade": [
+        3,
+        12
+      ]
+    },
+    "travel": [
+      0.7,
+      0.0
+    ],
+    "travel_frames": [
+      1,
+      13
+    ]
+  },
+  "dodge_right": {
+    "frames": 19,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "evade": [
+        3,
+        12
+      ]
+    },
+    "travel": [
+      -0.7,
+      0.0
+    ],
+    "travel_frames": [
+      1,
+      13
+    ]
+  },
+  "dodge_back": {
+    "frames": 19,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "evade": [
+        3,
+        12
+      ]
+    },
+    "travel": [
+      0.0,
+      0.75
+    ],
+    "travel_frames": [
+      1,
+      13
+    ]
+  }
+}

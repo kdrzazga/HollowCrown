@@ -7,6 +7,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from common.modelling.crowdplay import WalkingStyle, relaxed_attitude
+from common.modelling.faces import LongFace, LongNose, Receding
 from common.modelling.head import CHIN_HEIGHT, VariedHead
 from common.modelling.sculpting import bump, fractal_noise, monotone_curve, smoothstep, superellipse, value_noise
 from common.modelling.townsfolk import CoifShape, TownsfolkBuilder, TownsfolkOutfit
@@ -21,7 +22,8 @@ class TownsmanHead(VariedHead):
 
     def paint_marks(self, tint, x, azimuth, z, front, scalp):
         ax, red = np.abs(x), (0.720, 0.390, 0.310)
-        tint(front * self.weathering * bump(ax - 0.044, z - 0.086, 0.016, 0.013), red)
+        shift_x, shift_z = self.cheek_shift()
+        tint(front * self.weathering * bump(ax - 0.044 - shift_x, z - 0.086 - shift_z, 0.016, 0.013), red)
         tint(front * self.weathering * 1.2 * bump(ax, z - 0.080, 0.012, 0.009), red)
         tint(0.16 * smoothstep(0.05, 0.40, fractal_noise(azimuth * 3, z * 26, 4, int(self.variant) * 7)), (0.480, 0.330, 0.250))
 
@@ -29,10 +31,11 @@ class TownsmanHead(VariedHead):
 class PorterHead(TownsmanHead):
     def __init__(self, builder):
         super().__init__(builder, "1")
-        self.skin_tone = np.array([0.560, 0.385, 0.290])
-        self.ear_tone = np.array([0.500, 0.315, 0.235])
+        self.cheekbone_form, self.cheek_span = (0.0085, 0.0545, 0.0910, 0.0150, 0.0100), 0.02
+        self.skin_tone = np.array([0.690, 0.505, 0.405])
+        self.ear_tone = np.array([0.635, 0.404, 0.308])
         self.hair_dark, self.hair_range = np.array([0.060, 0.044, 0.036]), np.array([0.085, 0.064, 0.050])
-        self.scalp_tone, self.brow_tone, self.beard_tone = (0.105, 0.075, 0.060), (0.075, 0.052, 0.042), (0.17, 0.12, 0.09)
+        self.scalp_tone, self.brow_tone, self.beard_tone = (0.105, 0.075, 0.060), (0.075, 0.052, 0.042), (0.321, 0.233, 0.187)
         self.stubble = (0.50, 0.30)
         self.iris_tone = np.array([0.17, 0.095, 0.045])
         self.size = np.array([1.035, 1.000, 0.990])
@@ -52,6 +55,7 @@ class PorterHead(TownsmanHead):
 class ApprenticeHead(TownsmanHead):
     def __init__(self, builder):
         super().__init__(builder, "2")
+        self.cheekbone_form, self.cheek_span = (0.0055, 0.0430, 0.0870, 0.0130, 0.0110), -0.01
         self.skin_tone = np.array([0.775, 0.600, 0.505])
         self.ear_tone = np.array([0.70, 0.485, 0.405])
         self.hair_dark, self.hair_range = np.array([0.420, 0.300, 0.165]), np.array([0.260, 0.205, 0.130])
@@ -73,9 +77,25 @@ class ApprenticeHead(TownsmanHead):
         return monotone_curve(angles, heights, np.degrees(np.abs(azimuth))) + 0.006 * value_noise(azimuth * 11, azimuth * 0 + 5, 18) * smoothstep(180, 158, np.degrees(np.abs(azimuth)))
 
 
+class ClerkHead(LongNose, Receding, TownsmanHead):
+    def __init__(self, builder):
+        super().__init__(builder, "4")
+        self.colour((0.740, 0.555, 0.455), (0.300, 0.150, 0.070), (0.160, 0.260, 0.170))
+        self.stubble = (0.10, 0.12)
+
+
+class GravediggerHead(LongFace, TownsmanHead):
+    def __init__(self, builder):
+        super().__init__(builder, "5")
+        self.colour((0.735, 0.580, 0.500), (0.060, 0.050, 0.046), (0.130, 0.075, 0.036))
+        self.stubble = (0.36, 0.30)
+        self.hair_volume = 0.60
+
+
 class OldMasonHead(TownsmanHead):
     def __init__(self, builder):
         super().__init__(builder, "3")
+        self.cheekbone_form, self.cheek_span = (0.0095, 0.0475, 0.0995, 0.0095, 0.0070), 0.0
         self.skin_tone = np.array([0.700, 0.515, 0.425])
         self.ear_tone = np.array([0.64, 0.435, 0.350])
         self.hair_dark, self.hair_range = np.array([0.520, 0.510, 0.490]), np.array([0.260, 0.255, 0.245])
@@ -104,6 +124,11 @@ class OldMasonHead(TownsmanHead):
         return out + 0.0022 * bump(ax - 0.0300, z - 0.1010, 0.0120, 0.0034)
 
 
+class LongFaceCoif(LongFace, CoifShape):
+    def __init__(self, builder):
+        super().__init__(builder, "5")
+
+
 class TownsmanHats:
     def __init__(self, builder):
         self.builder = builder
@@ -112,6 +137,7 @@ class TownsmanHats:
 
     def build(self):
         CoifShape(self.builder).build_coif("Coif", self.builder.materials["linen"], 2400)
+        LongFaceCoif(self.builder).build_coif("Coif.5", self.builder.materials["linen"], 2400)
         self.build_felt_hat()
         self.build_cap()
 
@@ -272,13 +298,13 @@ class TownsmanOutfit(TownsfolkOutfit):
 
 class TownsmanBuilder(TownsfolkBuilder):
     def __init__(self):
-        super().__init__("Townsman", Path(__file__).resolve().parent, ("Hat", "Cap", "Coif"), ("Apron", "HoodCape"))
+        super().__init__("Townsman", Path(__file__).resolve().parent, ("Hat", "Cap", "Coif.5", "Coif"), ("Apron", "HoodCape"))
 
     def shoulder_shift(self):
         return 0.010
 
     def sculpt(self):
-        for head in (PorterHead, ApprenticeHead, OldMasonHead):
+        for head in (PorterHead, ApprenticeHead, OldMasonHead, ClerkHead, GravediggerHead):
             head(self.mesh).build()
         TownsmanHats(self.mesh).build()
         TownsmanOutfit(self.mesh).build()

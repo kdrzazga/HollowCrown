@@ -25,6 +25,7 @@ class HeadSculpt:
         self.iris_tone = np.array([0.07, 0.20, 0.42])
         self.eye_glow = 0.0
         self.neck_size = (0.0545, 0.045, 0.072)
+        self.cheekbone_form = (0.0068, 0.0500, 0.0970, 0.0130, 0.0090)
         self.columns = 180
         raw = np.linspace(-1, 1, self.columns + 1)
         self.theta = np.pi * (0.42 * raw + 0.58 * raw**3)
@@ -65,6 +66,9 @@ class HeadSculpt:
         forward = forward + self.relief(x, z) * facing
         return x, forward
 
+    def cheek_shift(self):
+        return self.cheekbone_form[1] - 0.0500, self.cheekbone_form[2] - 0.0970
+
     def relief(self, x, z):
         ax = np.abs(x)
         nose_keys = [0.066, 0.0715, 0.0755, 0.082, 0.090, 0.104, 0.118, 0.130, 0.140]
@@ -76,7 +80,8 @@ class HeadSculpt:
         out -= 0.0060 * bump(ax - 0.0068, z - 0.0712, 0.0030, 0.0020)
         out -= 0.0120 * bump(ax - 0.0310, z - 0.1185, 0.0150, 0.0095)
         out += 0.0055 * bump(ax - 0.0270, z - 0.1365, 0.0200, 0.0058) + 0.0015 * bump(ax, z - 0.138, 0.010, 0.006)
-        out += 0.0068 * bump(ax - 0.0500, z - 0.0970, 0.0130, 0.0090)
+        reach, across, height, width, depth = self.cheekbone_form
+        out += reach * bump(ax - across, z - height, width, depth)
         out -= 0.0070 * bump(ax - 0.0440, z - 0.0650, 0.0120, 0.0150)
         lip_span = np.clip(1 - (ax / 0.0250) ** 2, 0, 1)
         out += 0.0048 * lip_span * np.exp(-0.5 * ((z - 0.0530 + 0.0012 * np.exp(-((ax / 0.004) ** 2))) / 0.0032) ** 2)
@@ -237,7 +242,8 @@ class HeadSculpt:
             colour[:] += (np.asarray(target) * relative - colour) * np.clip(mask, 0, 1)[..., None]
 
         colour *= (1 + 0.07 * fractal_noise(azimuth * 25, z * 320, 4, 1) + 0.035 * grain)[..., None]
-        tint(front * 0.32 * bump(ax - 0.044, z - 0.088, 0.016, 0.014), (0.70, 0.40, 0.33))
+        shift_x, shift_z = self.cheek_shift()
+        tint(front * 0.32 * bump(ax - 0.044 - shift_x, z - 0.088 - shift_z, 0.016, 0.014), (0.70, 0.40, 0.33))
         tint(front * 0.35 * bump(ax, z - 0.081, 0.014, 0.009), (0.70, 0.41, 0.34))
         tint(front * 0.50 * bump(ax - 0.031, z - 0.1120, 0.015, 0.0060), (0.47, 0.31, 0.29))
         tint(front * 0.35 * bump(ax - 0.030, z - 0.1250, 0.014, 0.0050), (0.48, 0.31, 0.27))
@@ -341,7 +347,7 @@ class VariedHead(HeadSculpt):
         self.variant = variant
         self.texture_size = 1024
         self.size = np.array([1.0, 1.0, 1.0])
-        self.jowls, self.cheeks = 0.0, 0.0
+        self.jowls, self.cheeks, self.cheek_span = 0.0, 0.0, 0.0
         self.double_chin, self.chin_spread = 0.0, 0.0
         self.eye_size, self.eye_gap = 1.0, 0.0
         self.nose_width, self.nose_out, self.nose_drop = 0.0, 0.0, 0.0
@@ -373,7 +379,8 @@ class VariedHead(HeadSculpt):
         moved_x = x - side * ((ax - EYE_X) * shrink - self.eye_gap) * eye + x * (self.nose_width * nose + self.mouth_width * mouth)
         moved_z = z - (z - EYE_Z) * shrink * eye - self.nose_drop * nose - self.mouth_drop * mouth - self.brow_drop * brow
         moved_forward = (forward + self.nose_out * nose) * (1 + 0.25 * self.jowls * jowl)
-        return super().to_world(moved_x * (1 + self.jowls * jowl) * self.size[0], moved_forward * self.size[1], moved_z * self.size[2])
+        cheek = 1 + self.cheek_span * bump(z - self.cheekbone_form[2], 0, 0.0170, 1)
+        return super().to_world(moved_x * cheek * (1 + self.jowls * jowl) * self.size[0], moved_forward * self.size[1], moved_z * self.size[2])
 
     def build(self):
         first = len(self.builder.parts)

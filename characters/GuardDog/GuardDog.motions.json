@@ -1,0 +1,102 @@
+{
+  "idle": {
+    "frames": 120,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
+  "walk": {
+    "frames": 26,
+    "loops": true,
+    "speed": 0.7444,
+    "events": {}
+  },
+  "run": {
+    "frames": 14,
+    "loops": true,
+    "speed": 2.8992,
+    "events": {}
+  },
+  "idle_armed": {
+    "frames": 60,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
+  "bark": {
+    "frames": 48,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "bark": [
+        9,
+        33
+      ]
+    }
+  },
+  "bite": {
+    "frames": 32,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "hit": [
+        10,
+        14
+      ]
+    }
+  },
+  "maul": {
+    "frames": 48,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "hit": [
+        11,
+        30
+      ]
+    }
+  },
+  "pounce": {
+    "frames": 42,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "hit": [
+        17,
+        23
+      ]
+    },
+    "travel": [
+      0.0,
+      -0.45
+    ],
+    "travel_frames": [
+      11,
+      24
+    ]
+  },
+  "dodge_back": {
+    "frames": 22,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "evade": [
+        3,
+        11
+      ]
+    },
+    "travel": [
+      0.0,
+      0.55
+    ],
+    "travel_frames": [
+      1,
+      10
+    ]
+  }
+}

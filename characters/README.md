@@ -24,6 +24,13 @@ SynodMember
 GildedHandEnvoy
 CrucibleBrother
 TheChoir
+CrownSoldier
+LanternWarden
+GreyingSick
+MaskedLord
+MaskedLady
+Churchman
+GuardDog
 ```
 
 ## Build-time classes
@@ -37,8 +44,10 @@ TheChoir
 | `KnifeFighterBuilder` | A swordsman with a dagger, knife moves and a separate throwing knife model |
 | `CrossbowHunterBuilder` | A swordsman who also carries a crossbow on the back; exports the crossbow and a bolt |
 | `AldrenVeyBuilder` | Aldren's head, outfit, cape and longsword |
-| `DockGuardBuilder` | Three heads, two kinds of headgear, the guard's outfit and an arming sword |
-| `UnboundRebelBuilder` | Three heads, hood and headscarf, torn clothes, painted grime |
+| `DockGuardBuilder` | Five heads, two kinds of headgear, the guard's outfit and an arming sword |
+| `CrownSoldierBuilder` | Five heads, nasal helm and coif, mail, surcoat and a shield, which has its own file, `round_shield.py` |
+| `LanternWardenBuilder` | Five heads and plate armour; `warden_outfit.py` holds the clothes, `lantern.py` the helm and hip lantern, `grafts.py` the three sets of graft lines |
+| `UnboundRebelBuilder` | Five heads, hood and headscarf, torn clothes, painted grime |
 | `FisherwomanBuilder` | Extends `HumanoidBuilder` directly: no weapon, stooped gaits and gestures |
 | `CaelanVeyBuilder` | Aldren's head and outfit classes, aged, stripped and scarred |
 | `MaraVennBuilder` | Brass jaw and throat plates, mail, half-cape, longsword and crossbow |
@@ -48,9 +57,13 @@ TheChoir
 | `MasterOduvarBuilder` | Apron, lens rig and the tool arm, which has its own file, `tool_arm.py` |
 | `HumanoidBuilder` → `SynodMemberBuilder`, `GildedHandEnvoyBuilder`, `CrucibleBrotherBuilder` | Villagers with one fixed body; the brother's builder also exports `Vat.glb` |
 | `TownsfolkOutfit` → `RobedOutfit` | Floor-length robes and wide sleeves, in `robes.py` |
-| `TownsfolkBuilder` → `TownsmanBuilder`, `TownswomanBuilder` | Three heads, headgear and a layer over the clothes; shared parts are in `townsfolk.py` |
+| `TownsfolkBuilder` → `TownsmanBuilder`, `TownswomanBuilder` | Five heads, headgear and a layer over the clothes; shared parts are in `townsfolk.py` |
+| `GreyingSickBuilder`, `ChurchmanBuilder`, `MaskedLordBuilder`, `MaskedLadyBuilder` | Villagers with swappable heads; `ash.py` paints the Greying, `masks.py` fits each mask to each face |
+| `GuardDogBuilder` | Extends `HumanoidBuilder` with its own skeleton and body, `HoundSkeleton` and `HoundBody`, in `hound.py` |
 | `HeadSculpt` → `AldrenHead` | Face, hair, eyes and ears |
 | `HeadSculpt` → `VariedHead` → `GuardHead`, `RebelHead`, `OldBerrinHead`, `MaraHead`, `GunnarHead`, `IlsenHead`, `TessalyHead`, `OduvarHead`, `DukeHead` | Heads with their own bone structure: skull size, jowls, eyes, nose, mouth, brow, beard, moustache |
+| `DistinctFace` → `LongNose`, `BigEyes`, `LongFace`, `SquareHead`, `EggHead` | Five strong head shapes in `faces.py`. Put one before an NPC's own head class, for example `class BreacherHead(SquareHead, Cropped, SoldierHead)`, and give it colours with `colour(skin, hair, iris)` |
+| `Receding`, `RoughFringe`, `Cropped`, `LongLocks` | Hairlines to combine with any of those shapes |
 | `AldrenHead` + `VariedHead` → `CaelanHead` | Aldren's face with a beard, age lines and torn-out graft lines |
 | `AldrenOutfit` → `CaelanOutfit` | Same cut as Aldren's clothes, with one bare arm |
 | `Outfit` → `AldrenOutfit`, `GuardOutfit`, `RebelOutfit`, `FisherOutfit` | Shared hands, legs, boots, belts and sheath hangers |
@@ -77,9 +90,13 @@ TheChoir
 | `SealRing` | Follower: a ring that swings from the belt, or from the left hand while it is held |
 | `SmithAttitude`, `SmithWalk`, `Inspect`, `TestTools`, `Operate`, `NamePrice`, `Laugh` | Oduvar's gaits and gestures, in `graftplay.py` |
 | `ToolHead` | Follower: opens the clamp, spins the saw, slides the needle and lowers the lenses |
+| `ShieldStance`, `ShieldMove` → `ShieldBlock`, `ShieldBash` and the sword moves with a shield; `SwordAndShield`, `ShieldCarried`, `ShieldDraw` | Sword and shield motions, in `shieldplay.py` |
+| `GraftStance`, `GraftMove` → `Ironhand`, `Wardweave`, `Stormstride` | Graft moves, in `graftwork.py`; the stance also places the left palm |
 | `Salute` | The Duke's salute, in `courtplay.py` |
 | `FolkAttitude`, `FolkWalk`, `FolkRun`, `Talk`, `GiveDirections`, `Cough`, `Beg`, `Cower` | The townsfolk's gaits and gestures, in `crowdplay.py`; `FolkAttitude` can also crouch |
 | `synodplay.py`, `envoyplay.py`, `vatplay.py` | Gestures of the Synod, the envoy and the brothers |
+| `sickplay.py`, `churchplay.py`, `masqueplay.py` | Gestures of the sick, the churchmen and the nobles |
+| `HoundStance`, `HoundGait`, `HoundMove` | The dog's poses, gaits and moves, in `houndplay.py` |
 | `DrapeBones` | Follower: two bones that follow the upper arms but not their twist, so shawls and hoods do not wring |
 | `SheathedWeapon` → `Longsword` → `ArmingSword`, `Dagger` | Weapon and sheath geometry |
 | `Club` | Club geometry, modelled in the right hand |
@@ -104,13 +121,17 @@ TheChoir
 | `ArmedFighter` + `StanceFighter` → `Clubman` | Always holds his club; holds it raised at his side, with or without the fighting stance |
 | `Wardrobe` | Shows the chosen face and headgear, and tints the livery |
 | `AldrenVey`, `DockGuard`, `UnboundRebel`, `Fisherwoman`, `CaelanVey`, `MaraVenn`, `BrotherIlsen`, `TessalyRuhn`, `MasterOduvar` | Point to their files; the guard and the rebel also list their wardrobes |
+| `Swordsman` → `CrownSoldier`, `LanternWarden` | Swordsmen with wardrobes. The Warden also wears one graft: `use_graft()` performs its move, and another graft's move raises `ValueError` |
 | `Townsman` → `RebelInformant`, `PhilosophicalDrunk` | The Townsman with a fixed look; the drunk also sways |
+| `Villager` → `GreyingSick`, `Churchman`, `MaskedNoble` → `MaskedLord`, `MaskedLady` | Villagers with wardrobes. The `statue` stage freezes a sick person; `Churchman.set_height("short")` changes the height |
+| `StanceFighter` → `GuardDog` | A fighter without a weapon |
 | `Choir` | Seven light models cast in ley-iron that move and speak together |
 | `LowDetailLoader` | Loads `<Name>.low.glb` where there is one, in `low_detail.py` |
 | `Villager` → `Townsfolk` → `Townsman`, `Townswoman` | Villagers with a wardrobe and five shared dye colours |
 | `StanceFighter` → `GunnarHollis` | Stays on one knee after an overload until he gets a new gait |
 | `CharacterViewer` → `FighterViewer` → `SwordsmanViewer`, `KnifeFighterViewer`, `ClubmanViewer`, `CrossbowHunterViewer`, `HeavyFighterViewer` | Test application for any character |
 | `CharacterViewer` → `VillagerViewer` | Test application for a character with gestures |
+| `WardrobeSwordsmanViewer` → `ShieldFighterViewer`, `GraftFighterViewer` | Add a key for the shield bash or for the graft |
 | `WardrobeControls` | Adds the keys that change a look to either viewer |
 
 ## How motions are shared
@@ -137,6 +158,10 @@ Lighter characters set `self.mesh.detail` below 1 and call `simplify` on sculpte
 
 `set_general_speed(0.65)` on the runtime class sets how fast a character does everything: gaits, drawing, fight moves and dodges. Aldren is 1. Hit windows follow on their own, because they are tied to animation frames.
 
+Give every head its own `cheekbone_form` (how far it sticks out, distance from the middle, height, width, depth) and `cheek_span` (how much the face widens there). The blush follows the cheekbones. Heads that leave them alone all get the same cheeks.
+
+If a face pokes through the shared coif, build a coif on that head and name it after the face, for example `Coif.5`. `Wardrobe` uses it for that face and `Coif` for the others.
+
 ## Adding a character
 
 1. Make a folder with a build script containing a subclass of `HumanoidBuilder`, `SwordsmanBuilder` or `ClubmanBuilder`, and implement `sculpt`. For someone who does not fight, use `HumanoidBuilder` and return `stooped_motions()` or your own list from `create_motions`.
@@ -152,7 +177,7 @@ Building overwrites that character's `.blend`, `.glb` and `.motions.json` files.
 
 ## Light models for crowds
 
-`<Name>.low.glb` is a copy of the character with about 30,000 triangles and 512-pixel textures. The line battle demo uses these; the viewers use the full models. After rebuilding a character, make its light model again:
+`<Name>.low.glb` is a copy of the character with about 30,000 triangles (35,000 for those with five faces) and 512-pixel textures. The line battle demo uses these; the viewers use the full models. After rebuilding a character, make its light model again:
 
 ```text
 blender -b --factory-startup -P characters/common/modelling/build_low_detail.py -- characters/AldrenVey/AldrenVey.blend

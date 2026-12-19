@@ -1,3 +1,4 @@
+import math
 import random
 import sys
 from pathlib import Path
@@ -12,9 +13,9 @@ from panda3d.core import AmbientLight, CardMaker, DirectionalLight, Point2, Poin
 from common.runtime.character import Fighter
 from common.runtime.low_detail import LowDetailLoader
 from common.runtime.viewer import CharacterViewer
-from duel import ArmedCombatant, Duel, ImmortalRebel, UnarmedCombatant
+from duel import ArmedCombatant, Duel, ImmortalDog, ImmortalRebel, UnarmedCombatant
+from GuardDog.guard_dog import GuardDog
 from roster import create_roster
-from UnboundRebel.unbound_rebel import UnboundRebel
 from walking_choir import WalkingChoir
 
 
@@ -31,18 +32,19 @@ class LineBattle:
         self.duels = [self.create_duel(loader, parent, entry, x) for entry, x in zip(roster, self.places(roster))]
 
     def places(self, roster):
-        widths = [self.choir_width if character_class is WalkingChoir else self.spacing for character_class, _ in roster]
+        widths = [self.choir_width if character_class is WalkingChoir else self.spacing for character_class, *_ in roster]
         left = -sum(widths) / 2
         return [left + sum(widths[:index]) + width / 2 for index, width in enumerate(widths)]
 
     def create_duel(self, loader, parent, entry, x):
-        character_class, steps = entry
+        character_class, steps, opponent_class = entry
         character = character_class(loader, parent)
         combatant = ArmedCombatant if isinstance(character, Fighter) else UnarmedCombatant
         fighter = combatant(character, Vec3(x, self.line_gap, 0), 0)
-        rebel_character = UnboundRebel(loader, parent)
-        rebel_character.wardrobe.wear_random(self.looks)
-        rebel = ImmortalRebel(rebel_character, Vec3(x, 0, 0), 180)
+        opponent = opponent_class(loader, parent)
+        opponent.wardrobe.wear_random(self.looks)
+        immortal = ImmortalDog if opponent_class is GuardDog else ImmortalRebel
+        rebel = immortal(opponent, Vec3(x, 0, 0), 180)
         for fighting in (fighter, rebel):
             fighting.actor.setPos(fighting.home - fighting.forward * self.start_distance)
         return Duel(fighter, steps, rebel)
@@ -73,7 +75,7 @@ class DuelLabel:
             text.setText(content)
 
     def place(self, node, combatant, height):
-        top = combatant.actor.getPos(self.scene.render) + Vec3(0, 0, height * combatant.character.stature)
+        top = combatant.actor.getPos(self.scene.render) + Vec3(0, 0, height * combatant.character.stature * combatant.label_share)
         seen = self.scene.cam.getRelativePoint(self.scene.render, Point3(top))
         spot = Point2()
         if not self.scene.camLens.project(seen, spot):
@@ -101,10 +103,14 @@ class LineBattleDemo(CharacterViewer):
         self.touring = False
         self.tour_time, self.tour_length = 0.0, 8.0
         self.paused = False
-        self.farthest = 60.0
+        self.farthest = 75.0
+        self.pan_directions = {"arrow_left": (-1, 0), "arrow_right": (1, 0), "arrow_up": (0, 1), "arrow_down": (0, -1)}
+        self.held_arrows = set()
+        self.pan_pace, self.slowest_pan = 0.35, 2.5
+        self.pan_limits = (36.0, 14.0)
         super().__init__(LineBattle)
         self.camLens.setFov(50)
-        self.camLens.setNearFar(0.1, 130)
+        self.camLens.setNearFar(0.1, 170)
         self.longest_step = 0.25
         self.duels = self.character.duels
         self.focus = self.render.attachNewNode("focus")
@@ -133,7 +139,8 @@ class LineBattleDemo(CharacterViewer):
     def help_lines(self):
         return (
             "HOLLOW CROWN - LINE BATTLE\n"
-            "1 ... 9, 0 watch one of the first ten duels     Left / right arrow  previous / next duel     A  everyone\n"
+            "1 ... 9, 0 watch one of the first ten duels     Page Up / Page Down  previous / next duel     A  everyone\n"
+            "Arrow keys  move the camera over the field (hold)\n"
             "T tour of all duels     Space turntable     P pause     M wireframe     Esc quit\n"
             "Left drag rotate     Right drag raise / lower     Wheel zoom"
         )
@@ -143,7 +150,7 @@ class LineBattleDemo(CharacterViewer):
         card = CardMaker("tile")
         card.setFrame(0, 1, 0, 1)
         card.setHasNormals(True)
-        for column in range(-34, 34):
+        for column in range(-40, 40):
             for row in range(-14, 16):
                 tile = ground.attachNewNode(card.generate())
                 tile.setPosHpr(column, row, 0, 0, -90, 0)
@@ -161,8 +168,11 @@ class LineBattleDemo(CharacterViewer):
         self.accept("a", self.show_everyone)
         self.accept("wheel_up", self.zoom, [0.9])
         self.accept("wheel_down", self.zoom, [1.1])
-        self.accept("arrow_left", self.show_neighbour, [1])
-        self.accept("arrow_right", self.show_neighbour, [-1])
+        self.accept("page_up", self.show_neighbour, [-1])
+        self.accept("page_down", self.show_neighbour, [1])
+        for arrow in self.pan_directions:
+            self.accept(arrow, self.held_arrows.add, [arrow])
+            self.accept(f"{arrow}-up", self.held_arrows.discard, [arrow])
         for index, key in enumerate("1234567890"):
             self.accept(key, self.show_duel, [index])
         for button in ("mouse1", "mouse3"):
@@ -206,19 +216,36 @@ class LineBattleDemo(CharacterViewer):
         self.touring = self.spinning = False
         self.focused = None
         self.focus.setPos(0, 0.9, 0)
-        self.heading, self.pitch, self.distance, self.focus_height = 65.0, 15.0, 42.0, 0.8
+        self.heading, self.pitch, self.distance, self.focus_height = 65.0, 15.0, 58.0, 0.8
 
     def show_duel(self, index):
         self.touring = False
         self.watch(index)
 
     def show_neighbour(self, offset):
-        self.show_duel(((self.focused or 0) + offset) % len(self.duels))
+        current = self.nearest_duel() if self.focused is None else self.focused
+        self.show_duel((current + offset) % len(self.duels))
+
+    def nearest_duel(self):
+        return min(range(len(self.duels)), key=lambda index: abs(self.duels[index].fighter.home.x - self.focus.getX()))
 
     def watch(self, index):
         self.spinning = False
         self.focused = index
         self.heading, self.pitch, self.distance, self.focus_height = 62.0, 9.0, 4.2, 1.0
+
+    def pan_camera(self, dt):
+        if not self.held_arrows:
+            return
+        aside, ahead = (sum(steps) for steps in zip(*(self.pan_directions[arrow] for arrow in self.held_arrows)))
+        self.touring = False
+        self.focused = None
+        view = math.radians(self.heading)
+        reach = max(self.slowest_pan, self.pan_pace * self.distance) * dt
+        widest, deepest = self.pan_limits
+        x = self.focus.getX() + reach * (aside * math.cos(view) - ahead * math.sin(view))
+        y = self.focus.getY() + reach * (aside * math.sin(view) + ahead * math.cos(view))
+        self.focus.setPos(min(widest, max(-widest, x)), min(deepest, max(-deepest, y)), 0)
 
     def follow_focus(self, dt):
         if self.touring:
@@ -232,12 +259,14 @@ class LineBattleDemo(CharacterViewer):
 
     def status_line(self):
         rounds = min(duel.rounds for duel in self.duels)
-        return f"{len(self.duels)} characters against {len(self.duels)} immortal rebels     full rounds {rounds}     {self.clock.getAverageFrameRate():.0f} fps{'     paused' if self.paused else ''}"
+        dogs = sum(isinstance(duel.rebel, ImmortalDog) for duel in self.duels)
+        return f"{len(self.duels)} characters against {len(self.duels) - dogs} immortal rebels and {dogs} immortal guard dogs     full rounds {rounds}     {self.clock.getAverageFrameRate():.0f} fps{'     paused' if self.paused else ''}"
 
     def update_scene(self, task):
         dt = min(self.clock.getDt(), self.longest_step)
         if not self.paused:
             self.character.advance(dt)
+        self.pan_camera(dt)
         self.follow_focus(dt)
         self.place_camera(dt)
         for label in self.labels:

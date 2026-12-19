@@ -11,14 +11,16 @@ class UnboundRebel(Clubman):
         self.set_stature(0.96)
         self.set_general_speed(0.8)
         choices = {
-            "face": {"1": ["Head.1"], "2": ["Head.2"], "3": ["Head.3"]},
+            "face": {"1": ["Head.1"], "2": ["Head.2"], "3": ["Head.3"], "4": ["Head.4"], "5": ["Head.5"]},
             "headgear": {"bare head": ["Hair.{face}"], "hood": ["Hood"], "headscarf": ["Bandana", "Hair.{face}"]},
         }
         tints = {
             "face": {
                 "1": {"BodySkin": (1.0, 1.0, 1.0)},
                 "2": {"BodySkin": (1.22, 1.13, 1.15)},
-                "3": {"BodySkin": (0.28, 0.20, 0.16)},
+                "3": {"BodySkin": (0.95, 0.85, 0.84)},
+                "4": {"BodySkin": (1.05, 0.94, 0.90)},
+                "5": {"BodySkin": (1.31, 1.26, 1.35)},
             },
             "rags": {
                 "linen": {"TunicLinen": (1.0, 1.0, 1.0), "RagTrousers": (1.0, 1.0, 1.0)},

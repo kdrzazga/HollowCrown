@@ -315,3 +315,21 @@ class WardrobeSwordsmanViewer(WardrobeControls, SwordsmanViewer):
 
 class WardrobeClubmanViewer(WardrobeControls, ClubmanViewer):
     pass
+
+
+class ShieldFighterViewer(WardrobeSwordsmanViewer):
+    def help_lines(self):
+        return f"{super().help_lines()}\nS shield bash"
+
+    def bind_controls(self):
+        super().bind_controls()
+        self.accept("s", self.character.perform, ["shield_bash"])
+
+
+class GraftFighterViewer(WardrobeSwordsmanViewer):
+    def help_lines(self):
+        return f"{super().help_lines()}\nG use the graft he carries"
+
+    def bind_controls(self):
+        super().bind_controls()
+        self.accept("g", self.character.use_graft)

@@ -13,7 +13,13 @@ class Wardrobe:
     def expand_all(self):
         faces = self.options("face") if "face" in self.worn else [""]
         patterns = {pattern for options in self.choices.values() for parts in options.values() for pattern in parts}
-        return {pattern.format(face=face) for pattern in patterns for face in faces}
+        return {name for pattern in patterns for face in faces for name in (pattern.format(face=face), self.fitted(pattern, face))}
+
+    def fitted(self, pattern, face):
+        own = f"{pattern}.{face}"
+        if "{" not in pattern and self.character.has_mesh(own):
+            return own
+        return pattern.format(face=face)
 
     def wear(self, **changes):
         for kind, option in changes.items():
@@ -31,7 +37,7 @@ class Wardrobe:
 
     def apply(self):
         face = self.worn.get("face", "")
-        visible = {pattern.format(face=face) for kind, options in self.choices.items() for pattern in options[self.worn[kind]]}
+        visible = {self.fitted(pattern, face) for kind, options in self.choices.items() for pattern in options[self.worn[kind]]}
         for name in self.managed:
             part = self.character.mesh(name)
             if name in visible:

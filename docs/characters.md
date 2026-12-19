@@ -8,6 +8,7 @@ Design draft. Details marked *(proposal)* are additions that are not in the scen
 - **Ley-iron glows blue, and only ley-iron does.** No other prop or light in the world uses that colour.
 - **Graft quality shows allegiance.** Crown Grafts are fine engraved lines. Old-generation grafts are bolted plates. Black-market grafts are scarred and uneven.
 - **The Greying is ash grey and matte.** It removes colour and shine as it spreads.
+- **The people of Varn have pale or lightly tanned skin.**
 
 | Character | Silhouette | Main colours | Signature detail |
 |---|---|---|---|
@@ -21,11 +22,18 @@ Design draft. Details marked *(proposal)* are additions that are not in the scen
 | Duke of Corvain | Wide ruff, ermine mantle, cape to the ankles | Ivory, gold, crimson | Gilded half-mask |
 | The Fisherwoman | Broad oilskin cape and coat, net over the left shoulder, stoop | Salt-faded teal, rust kerchief | Gutting knife she never draws, tied into its sheath |
 | Dock guard | Short and fat, big belly, wide-brimmed kettle hat | Mustard, brown leather | Pale anchor badge, signal horn |
+| Crown soldier | Round shield on the left arm, helm with a nose guard, knee-length surcoat | Crimson, mail grey, gilt | Gold crown on chest and shield |
+| Lantern Warden | Helm shaped like an eight-sided lantern, full plate, cape to the shins | Bright steel, midnight blue, brass | Small lit lantern at the right hip |
 | Unbound rebel | Thin, torn hems, club raised at his side | Dirty linen, rust neck rag | Broken shackle on his left wrist |
 | Townsman | Knee-length tunic, low boots, felt hat or cap | Plain plant dyes: moss, rust, slate, ochre, undyed | None, so that he blends into a crowd |
 | Synod member | Veiled head, circlet, floor-length robe with wide sleeves | Black, dusky violet, silver | Silver bell, stole in the colour of the office |
 | Gilded Hand envoy | High fan collar, narrow waist, wide sleeves | Dark green, gold, ember | Gilded right hand |
 | Aldren's brother | Aldren's head, knee-length shift, bare limbs | Pale linen | Numbered brass tag |
+| Greying sick | Stooped, bare feet, long shift, cracked stone crust | Ash grey, linen | Skin turning to stone |
+| Masked lord | Plumed hat, short cape, hose | Wine, sea, plum, gold or night | Mask: sun, raven, cat or moon |
+| Masked lady | Tall open collar, wide skirt | The same colours | The same masks |
+| Churchman | Long robe, shoulder cape, stole; mitre for the highest | Black, crimson or bone | Tonsure |
+| Guard dog | Deep chest, narrow waist, folded ears | Fawn, black, brindle or grey coat | Spiked collar or iron-plated harness |
 | The Choir | Seven figures moving as one | Ley-iron | Glowing eyes |
 | Townswoman | Floor-length dress, linen sleeves, cap or kerchief | The same plant dyes | None, so that she blends into a crowd |
 
@@ -176,8 +184,26 @@ Design draft. Details marked *(proposal)* are additions that are not in the scen
 - **Look:** short and fat, a head shorter than Aldren, with a big belly and a double chin. Quilted gambeson under a riveted leather jerkin, shoulder plates, strapped bracers, a steel kettle hat over a linen coif.
 - **Gear:** arming sword on his left hip, signal horn behind his right, belt pouch.
 - **Faces:** a bald, red-cheeked sergeant with a thick moustache, a hook-nosed veteran with a grey beard, and a round-faced young recruit. None may share Aldren's lean face.
-- **Variants:** three faces, three kinds of headgear and three livery colours give 27 looks.
+- **Variants:** five faces, three kinds of headgear and three livery colours give 45 looks.
 - **Model:** [`characters/DockGuard`](../characters/DockGuard)
+
+## Crown soldier
+
+- **Role:** the Crown's ordinary soldier, better armed and trained than a dock guard. The scenario gives him no looks; everything below is a *(proposal)*.
+- **Look:** mail under a surcoat with a gold crown, a round shield with the same badge, an arming sword.
+- **Variants:** five faces; nasal helm, mail coif or bare head; crimson, black or bone livery, on surcoat and shield together.
+- **Fighting:** every longsword move behind the shield, plus a shield bash. See [`combat.md`](combat.md).
+- **General speed:** 0.8. He is slightly shorter than Aldren.
+- **Model:** [`characters/CrownSoldier`](../characters/CrownSoldier)
+
+## Lantern Warden
+
+- **Role:** Aldren's former order, now hunting him. The scenario gives no looks for the others; everything below is a *(proposal)*.
+- **Look:** full plate over mail, a blue tabard with Aldren's lantern emblem, a cape shorter than his, and a closed helm built like a lantern, with brass ribs and slits for panes. The lantern at the hip burns warm, because only ley-iron glows blue.
+- **Variants:** five faces; lantern helm, mail coif or bare head.
+- **Graft:** each Warden carries one, and the engraved lines show which. Ironhand has straight lines and studs on the left forearm and fist. Wardweave has a woven net on the left forearm and rings on the hand. Stormstride has lines down both legs.
+- **General speed:** 0.9. He is slightly taller than Aldren.
+- **Model:** [`characters/LanternWarden`](../characters/LanternWarden)
 
 ## Unbound rebel
 
@@ -187,17 +213,29 @@ Design draft. Details marked *(proposal)* are additions that are not in the scen
 - **Signature** *(proposal)*: a broken shackle with a snapped chain, and a neck rag in Caelan's rust colour, which marks the Unbound.
 - **Weapon:** a nailed club. It cannot be sheathed, so he always carries it: raised at his right side, whether he is calm or ready to fight.
 - **Faces:** a starved man with a ragged beard, a freckled red-haired runaway and a scarred old hand with short grey hair.
-- **Variants:** three faces, bare head, hood or headscarf, and three colours of rags give 27 looks.
+- **Variants:** five faces, bare head, hood or headscarf, and three colours of rags give 45 looks.
 - **Model:** [`characters/UnboundRebel`](../characters/UnboundRebel)
+
+## Faces of the ordinary people
+
+Dock guards, rebels, Crown soldiers, Lantern Wardens, townsmen and townswomen each have five faces: three of their own and two from a shared set of five head shapes. The same shape gets other skin, hair and beard each time. Every face has its own cheekbones.
+
+| Head shape | What you notice | Worn by |
+|---|---|---|
+| Long nose | Large hooked nose, small close eyes, weak chin | Rebel 4, Warden 5, townsman 4, Greying sick 1, churchman 3, masked lord 2 |
+| Big eyes | Very large round eyes, small nose and mouth | Rebel 5, townswoman 4, Greying sick 2, masked lady 1 |
+| Long face | Long jaw and upper lip, sharp high cheekbones, tired eyes | Crown soldier 5, townsman 5, townswoman 5, Greying sick 4, churchman 1, masked lady 2 |
+| Square head | Flat crown, jaw as wide as the skull, broken nose, heavy brow | Dock guard 4, Crown soldier 4, Greying sick 3, masked lord 1 |
+| Egg head | Tall bald dome, narrow jaw, large ears | Dock guard 5, Warden 4 |
 
 ## Townsfolk
 
 - **Role:** ordinary people of Varn for streets, markets and the slums. They do not fight. Their details below are a *(proposal)*.
 - **Look:** two body types, a man of 1.78 m and a woman of 1.69 m. He wears a belted wool tunic over a linen shirt, trousers and folded boots. She wears a laced dress with linen sleeves over a chemise.
-- **Men's faces:** a bearded porter with brown skin, a fair-haired apprentice and an old mason with a white beard.
-- **Women's faces:** a freckled seamstress with a long braid, a round-faced baker with dark skin and a topknot, and a white-haired grandmother.
-- **Men's variants:** bare head, felt hat, cap or coif; tunic alone, leather apron or hood; five colours. With three faces that gives 180 looks.
-- **Women's variants:** bare head, kerchief or linen cap; dress alone, linen apron or fringed shawl; five colours. With three faces that gives 135 looks.
+- **Men's faces:** a bearded, dark-haired porter, a fair-haired apprentice and an old mason with a white beard.
+- **Women's faces:** a freckled seamstress with a long braid, a round-faced baker with dark hair in a topknot, and a white-haired grandmother.
+- **Men's variants:** bare head, felt hat, cap or coif; tunic alone, leather apron or hood; five colours. With five faces that gives 300 looks.
+- **Women's variants:** bare head, kerchief or linen cap; dress alone, linen apron or fringed shawl; five colours. With five faces that gives 225 looks.
 - **General speed** *(proposal)*: 0.85. The man walks at 0.9 m/s and runs at 2.4 m/s, the woman at 0.7 and 1.9 m/s.
 - **No combat:** both have the same five gestures:
 
@@ -210,6 +248,40 @@ Design draft. Details marked *(proposal)* are additions that are not in the scen
 | Cower | `cower` | Ducks and covers the head when swords are drawn |
 
 - **Models:** [`characters/Townsman`](../characters/Townsman), [`characters/Townswoman`](../characters/Townswoman)
+
+## People sick with the Greying
+
+- **Role:** victims of the plague in the slums, the infirmary and the mines. Everything below is a *(proposal)*.
+- **Look:** a stained linen shift, bare feet and hollow eyes. Four faces: two men and two women.
+- **Stages:** grey patches on the skin; a stone crust; a half-stone body and face; a statue, which is fully matte and never moves again.
+- **General speed:** 0.7. They do not fight.
+- **Gestures:** `talk`, `cough`, `beg`, `look_at_hands`, `petrify` (slowly freezes and thaws again), `cower`.
+- **Model:** [`characters/GreyingSick`](../characters/GreyingSick)
+
+## Masked nobles
+
+- **Role:** guests at the Night of Masks. Everything below is a *(proposal)*.
+- **Look:** he wears a brocade doublet, a short cape and hose; she wears a damask dress with a tall collar. Two faces each.
+- **Masks:** sun, raven, cat or full moon face, or none. Five colours.
+- **General speed:** 0.85. They do not fight.
+- **Gestures:** `bow` for him and `curtsey` for her, then `talk`, `whisper`, `titter`, `dance`, `cower`.
+- **Models:** [`characters/MaskedLord`](../characters/MaskedLord), [`characters/MaskedLady`](../characters/MaskedLady)
+
+## Churchmen
+
+- **Role:** priests, canons and inquisitors of the Church. One model in three heights: short 0.88, middle 0.97 and tall 1.07 of Aldren's height. Everything else is a *(proposal)*.
+- **Look:** a long robe, a shoulder cape and a stole in the colours of the rank. Three tonsured faces; skullcap, bare tonsure or mitre.
+- **General speed:** 0.75. They do not fight.
+- **Gestures:** `bless`, `preach`, `pray`, `give_mercy`, `cower`.
+- **Model:** [`characters/Churchman`](../characters/Churchman)
+
+## Guard dogs
+
+- **Role:** they patrol with guards, and bark when they notice someone. Looks and numbers are a *(proposal)*.
+- **Look:** a large mastiff with folded ears. Four coats; spiked collar, harness or both.
+- **General speed:** 1. It walks at about 0.7 m/s and runs at 2.9 m/s.
+- **Moves:** `bark`, `bite`, `maul` (bites and shakes), `pounce`, `dodge_back`.
+- **Model:** [`characters/GuardDog`](../characters/GuardDog)
 
 ## Synod of the Veil
 
@@ -290,5 +362,7 @@ Both use the Townsman model with a fixed look. Looks and speeds are a *(proposal
 10. Rebel informant and philosophical drunk, reusing the Townsman (done: first versions)
 11. Synod member, envoy of the Gilded Hand, Aldren's brothers (done: first versions)
 12. The Choir, reusing a brother and the townsfolk (done: first version)
+13. Crown soldier and Lantern Warden, with swappable parts (done: first versions)
+14. People sick with the Greying, masked nobles, churchmen, guard dogs (done: first versions)
 
 Every humanoid should use the shared 27-bone `HumanoidSkeleton`, so that idle, walk, run, draw and sheathe work for all of them. Capes and sheaths add their own bones. Face bones are not in it yet. See [`characters/README.md`](../characters/README.md).
