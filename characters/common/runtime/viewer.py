@@ -286,7 +286,7 @@ class HeavyFighterViewer(FighterViewer):
 
 class WardrobeControls:
     def wardrobe_keys(self):
-        return dict(zip("vhn", self.character.wardrobe.worn))
+        return dict(zip("vhnj", self.character.wardrobe.worn))
 
     def help_lines(self):
         looks = "     ".join(f"{key.upper()} next {kind}" for key, kind in self.wardrobe_keys().items())
@@ -300,6 +300,10 @@ class WardrobeControls:
 
     def status_line(self):
         return f"{self.character.wardrobe.describe()}\n{super().status_line()}"
+
+
+class WardrobeVillagerViewer(WardrobeControls, VillagerViewer):
+    pass
 
 
 class WardrobeSwordsmanViewer(WardrobeControls, SwordsmanViewer):

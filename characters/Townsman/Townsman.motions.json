@@ -1,0 +1,50 @@
+{
+  "idle": {
+    "frames": 120,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
+  "walk": {
+    "frames": 31,
+    "loops": true,
+    "speed": 1.077,
+    "events": {}
+  },
+  "run": {
+    "frames": 20,
+    "loops": true,
+    "speed": 2.9517,
+    "events": {}
+  },
+  "talk": {
+    "frames": 122,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "give_directions": {
+    "frames": 98,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "cough": {
+    "frames": 114,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "beg": {
+    "frames": 126,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "cower": {
+    "frames": 120,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  }
+}

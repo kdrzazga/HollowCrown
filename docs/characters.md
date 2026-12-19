@@ -22,6 +22,8 @@ Design draft. Details marked *(proposal)* are additions that are not in the scen
 | The Fisherwoman | Broad oilskin cape and coat, net over the left shoulder, stoop | Salt-faded teal, rust kerchief | Gutting knife she never draws, tied into its sheath |
 | Dock guard | Short and fat, big belly, wide-brimmed kettle hat | Mustard, brown leather | Pale anchor badge, signal horn |
 | Unbound rebel | Thin, torn hems, club raised at his side | Dirty linen, rust neck rag | Broken shackle on his left wrist |
+| Townsman | Knee-length tunic, low boots, felt hat or cap | Plain plant dyes: moss, rust, slate, ochre, undyed | None, so that he blends into a crowd |
+| Townswoman | Floor-length dress, linen sleeves, cap or kerchief | The same plant dyes | None, so that she blends into a crowd |
 
 ## Ser Aldren Vey (protagonist)
 
@@ -184,6 +186,34 @@ Design draft. Details marked *(proposal)* are additions that are not in the scen
 - **Variants:** three faces, bare head, hood or headscarf, and three colours of rags give 27 looks.
 - **Model:** [`characters/UnboundRebel`](../characters/UnboundRebel)
 
+## Townsfolk
+
+- **Role:** ordinary people of Varn for streets, markets and the slums. They do not fight. Their details below are a *(proposal)*.
+- **Look:** two body types, a man of 1.78 m and a woman of 1.69 m. He wears a belted wool tunic over a linen shirt, trousers and folded boots. She wears a laced dress with linen sleeves over a chemise.
+- **Men's faces:** a bearded porter with brown skin, a fair-haired apprentice and an old mason with a white beard.
+- **Women's faces:** a freckled seamstress with a long braid, a round-faced baker with dark skin and a topknot, and a white-haired grandmother.
+- **Men's variants:** bare head, felt hat, cap or coif; tunic alone, leather apron or hood; five colours. With three faces that gives 180 looks.
+- **Women's variants:** bare head, kerchief or linen cap; dress alone, linen apron or fringed shawl; five colours. With three faces that gives 135 looks.
+- **General speed** *(proposal)*: 0.85. The man walks at 0.9 m/s and runs at 2.4 m/s, the woman at 0.7 and 1.9 m/s.
+- **No combat:** both have the same five gestures:
+
+| Gesture | Clip | Scene use *(proposal)* |
+|---|---|---|
+| Talk | `talk` | Street conversations |
+| Give directions | `give_directions` | Points out a way for Aldren, or where a fugitive went |
+| Cough | `cough` | Early sign of the Greying; looks into the hand afterwards |
+| Beg | `beg` | Pleads for Mercy |
+| Cower | `cower` | Ducks and covers the head when swords are drawn |
+
+- **Models:** [`characters/Townsman`](../characters/Townsman), [`characters/Townswoman`](../characters/Townswoman)
+
+## Roles played by the Townsman
+
+Both use the Townsman model with a fixed look. Looks and speeds are a *(proposal)*.
+
+- **Rebel informant** (the Tollhouse): the fair-haired apprentice in a coif, hood and slate tunic. General speed 0.95. Model: [`characters/RebelInformant`](../characters/RebelInformant)
+- **Philosophical drunk** (tavern argument): the white-bearded old mason in a cap and ochre tunic, always swaying. General speed 0.65. Model: [`characters/PhilosophicalDrunk`](../characters/PhilosophicalDrunk)
+
 ## Production order
 
 1. Aldren (done: first version)
@@ -194,5 +224,6 @@ Design draft. Details marked *(proposal)* are additions that are not in the scen
 6. Ilsen (done: first version)
 7. Tessaly and Oduvar (done: first versions)
 8. Duke of Corvain (done: first version)
+9. Townsfolk, two body types with swappable parts (done: first versions)
 
 Every humanoid should use the shared 27-bone `HumanoidSkeleton`, so that idle, walk, run, draw and sheathe work for all of them. Capes and sheaths add their own bones. Face bones are not in it yet. See [`characters/README.md`](../characters/README.md).

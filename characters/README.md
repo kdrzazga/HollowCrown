@@ -16,6 +16,8 @@ BrotherIlsen
 TessalyRuhn
 MasterOduvar
 DukeOfCorvain
+Townsman
+Townswoman
 ```
 
 ## Build-time classes
@@ -38,6 +40,7 @@ DukeOfCorvain
 | `BrotherIlsenBuilder` | Robe, map tubes, blindfold and a staff that is part of the model |
 | `TessalyRuhnBuilder` | Short cape, pouches, a ring of seals and a pass she can draw |
 | `MasterOduvarBuilder` | Apron, lens rig and the tool arm, which has its own file, `tool_arm.py` |
+| `TownsfolkBuilder` → `TownsmanBuilder`, `TownswomanBuilder` | Three heads, headgear and a layer over the clothes; shared parts are in `townsfolk.py` |
 | `HeadSculpt` → `AldrenHead` | Face, hair, eyes and ears |
 | `HeadSculpt` → `VariedHead` → `GuardHead`, `RebelHead`, `OldBerrinHead`, `MaraHead`, `GunnarHead`, `IlsenHead`, `TessalyHead`, `OduvarHead`, `DukeHead` | Heads with their own bone structure: skull size, jowls, eyes, nose, mouth, brow, beard, moustache |
 | `AldrenHead` + `VariedHead` → `CaelanHead` | Aldren's face with a beard, age lines and torn-out graft lines |
@@ -67,6 +70,8 @@ DukeOfCorvain
 | `SmithAttitude`, `SmithWalk`, `Inspect`, `TestTools`, `Operate`, `NamePrice`, `Laugh` | Oduvar's gaits and gestures, in `graftplay.py` |
 | `ToolHead` | Follower: opens the clamp, spins the saw, slides the needle and lowers the lenses |
 | `Salute` | The Duke's salute, in `courtplay.py` |
+| `FolkAttitude`, `FolkWalk`, `FolkRun`, `Talk`, `GiveDirections`, `Cough`, `Beg`, `Cower` | The townsfolk's gaits and gestures, in `crowdplay.py`; `FolkAttitude` can also crouch |
+| `DrapeBones` | Follower: two bones that follow the upper arms but not their twist, so shawls and hoods do not wring |
 | `SheathedWeapon` → `Longsword` → `ArmingSword`, `Dagger` | Weapon and sheath geometry |
 | `Club` | Club geometry, modelled in the right hand |
 | `Crossbow`, `Bolt` | Crossbow geometry, with separate parts for the drawn string, the loose string and the loaded bolt |
@@ -90,6 +95,7 @@ DukeOfCorvain
 | `ArmedFighter` + `StanceFighter` → `Clubman` | Always holds his club; holds it raised at his side, with or without the fighting stance |
 | `Wardrobe` | Shows the chosen face and headgear, and tints the livery |
 | `AldrenVey`, `DockGuard`, `UnboundRebel`, `Fisherwoman`, `CaelanVey`, `MaraVenn`, `BrotherIlsen`, `TessalyRuhn`, `MasterOduvar` | Point to their files; the guard and the rebel also list their wardrobes |
+| `Villager` → `Townsfolk` → `Townsman`, `Townswoman` | Villagers with a wardrobe and five shared dye colours |
 | `StanceFighter` → `GunnarHollis` | Stays on one knee after an overload until he gets a new gait |
 | `CharacterViewer` → `FighterViewer` → `SwordsmanViewer`, `KnifeFighterViewer`, `ClubmanViewer`, `CrossbowHunterViewer`, `HeavyFighterViewer` | Test application for any character |
 | `CharacterViewer` → `VillagerViewer` | Test application for a character with gestures |
