@@ -1,0 +1,73 @@
+name: Character viewers
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run-viewers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      RUN_SECONDS: 30
+      LIBGL_ALWAYS_SOFTWARE: 1
+      PYTHONUNBUFFERED: 1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: characters/AldrenVey/requirements.txt
+
+      - name: Install virtual display and software OpenGL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth libx11-6 libxcursor1 libxrandr2 libgl1 libgl1-mesa-dri libglx-mesa0
+
+      - name: Install Python packages
+        run: pip install -r characters/AldrenVey/requirements.txt
+
+      - name: Run every viewer.py
+        shell: bash
+        run: |
+          set +e -uo pipefail
+          mapfile -t viewers < <(git ls-files 'viewer.py' '**/viewer.py')
+          if [ "${#viewers[@]}" -eq 0 ]; then
+            echo "::error::No viewer.py files found"
+            exit 1
+          fi
+
+          failed=()
+          log="$(mktemp)"
+          for viewer in "${viewers[@]}"; do
+            echo "::group::$viewer"
+            xvfb-run -a -s "-screen 0 1920x1080x24 +extension GLX" \
+              timeout --kill-after=10 "$RUN_SECONDS" python "$viewer" 2>&1 | tee "$log"
+            status=${PIPESTATUS[0]}
+            echo "::endgroup::"
+
+            if grep -q "Traceback (most recent call last)" "$log"; then
+              result="raised an exception"
+            elif [ "$status" -eq 124 ]; then
+              result=""
+              echo "PASS $viewer: still running after $RUN_SECONDS s, terminated"
+            elif [ "$status" -eq 0 ]; then
+              result=""
+              echo "PASS $viewer: finished without an exception"
+            else
+              result="exited with code $status"
+            fi
+
+            if [ -n "$result" ]; then
+              echo "::error file=$viewer::$viewer $result"
+              failed+=("$viewer")
+            fi
+          done
+
+          echo "${#viewers[@]} run, ${#failed[@]} failed"
+          [ "${#failed[@]}" -eq 0 ]

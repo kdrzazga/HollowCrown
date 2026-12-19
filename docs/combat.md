@@ -142,7 +142,7 @@ Caelan has 1.15: he walks at 1.4 m/s and runs at 3.7 m/s. His slash and stab lan
 
 Mara has 0.95: she walks at 1.2 m/s and runs at 3.2 m/s, because her longer legs make up for it. Her thrust lands after 0.28 s and her cut after 0.35 s. A reload takes her 2.6 s.
 
-Gunnar has 0.65: he walks at 0.6 m/s and runs at 1.6 m/s. His slam lands after 1.08 s and his weak point then stays open for 1.6 s. His sweep lands after 0.77 s. At his size the charge covers 1.73 m.
+Gunnar has 0.45: he walks at 0.4 m/s and runs at 1.1 m/s. His slam lands after 1.56 s and his weak point then stays open for 2.4 s. His sweep lands after 1.11 s. At his size the charge covers 1.73 m.
 
 Ilsen has 0.7: he walks at 0.3 m/s and hurries at 0.8 m/s. He has no fight moves.
 

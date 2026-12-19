@@ -53,7 +53,7 @@ Design draft. Details marked *(proposal)* are additions that are not in the scen
 - **Outfit:** hammered black plate over an oxblood gambeson and skirt, gorget, tassets, greaves.
 - **Weapon:** none. The arm is the weapon.
 - **Combat:** heavy armour, breaks cover and doors. Slow turn rate, 70° per second *(proposal)*. The shutters on his arm open after each slam: that is the weak point. See the iron arm moves in [`combat.md`](combat.md).
-- **General speed** *(proposal)*: 0.65, the slowest fighter. His size is 1.15 times Aldren's.
+- **General speed:** 0.45, the slowest fighter. His size is 1.15 times Aldren's.
 - **Other solutions:** avoid him through the tunnels, trap him with a rope bolt, or overload the arm for a non-lethal defeat. When it is overloaded he ends on one knee with the arm dead on the ground.
 - **Model:** [`characters/GunnarHollis`](../characters/GunnarHollis)
 

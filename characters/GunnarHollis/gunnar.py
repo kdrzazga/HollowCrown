@@ -8,7 +8,7 @@ class GunnarHollis(StanceFighter):
         super().__init__(loader, parent, Path(__file__).resolve().parent, "GunnarHollis")
         self.title = "Ser Gunnar Hollis"
         self.set_stature(1.15)
-        self.set_general_speed(0.65)
+        self.set_general_speed(0.45)
         self.defeated = False
 
     def gait_clip(self):
