@@ -219,21 +219,38 @@ class FighterViewer(CharacterViewer):
     def toggle_weapon(self):
         raise NotImplementedError
 
+    def falls_both_ways(self):
+        return len({fall["direction"] for fall in self.character.falls.values()}) > 1
+
+    def fall_help(self):
+        if self.falls_both_ways():
+            return "\n6 / 7 knock down from the front / from behind     8 / 9 kill from the front / from behind     0 bring back to life"
+        return "\n6 knock down     8 kill     0 bring back to life"
+
+    def bind_falls(self):
+        self.accept("6", self.character.knock_down)
+        self.accept("8", self.character.die)
+        self.accept("0", self.character.revive)
+        if self.falls_both_ways():
+            self.accept("7", self.character.knock_down, [True])
+            self.accept("9", self.character.die, [True])
+
     def can_dodge(self):
         return set(self.dodge_keys.values()) <= set(self.character.fight_moves)
 
     def help_lines(self):
         dodges = "\nLeft / right / down arrow  dodge (own left, own right, back)" if self.can_dodge() else ""
-        return super().help_lines().replace("R run", f"R run     {self.weapon_help}\n{self.fight_help}{dodges}")
+        return super().help_lines().replace("R run", f"R run     {self.weapon_help}\n{self.fight_help}{dodges}{self.fall_help()}")
 
     def bind_controls(self):
         super().bind_controls()
         self.accept("d", self.toggle_weapon)
+        self.bind_falls()
         for key, move in (self.move_keys | (self.dodge_keys if self.can_dodge() else {})).items():
             self.accept(key, self.character.perform, [move])
 
     def status_line(self):
-        windows = " + ".join(self.character.open_windows).upper()
+        windows = "DEAD" if self.character.dead else " + ".join(self.character.open_windows).upper()
         return f"{super().status_line()}     {windows}"
 
 

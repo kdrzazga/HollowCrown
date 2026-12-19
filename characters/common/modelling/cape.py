@@ -18,6 +18,7 @@ class Cape:
         self.stiffness = 11.0
         self.drag = 1.15
         self.damping = 1.6
+        self.weight = 5.0
         self.warmup_cycles = 4
         self.settling_frames = 25
         self.limbs = [
@@ -129,7 +130,18 @@ class Cape:
             margins.append(0.0)
         return np.array(centres), np.array(radii), np.array(margins)
 
+    def collide_tumbling(self, points, obstacles, turn):
+        centres, radii, margins = obstacles
+        points[...] = points @ turn
+        self.push_off(points, (centres @ turn, radii, margins))
+        points[...] = points @ turn.T
+        points[..., 2] = np.maximum(points[..., 2], self.floor_height)
+
     def collide(self, points, obstacles):
+        self.push_off(points, obstacles)
+        points[..., 2] = np.maximum(points[..., 2], self.floor_height)
+
+    def push_off(self, points, obstacles):
         centres, radii, margins = obstacles
         dx = np.maximum(np.abs(points[..., 0, None] - centres[:, 0]) - margins, 0)
         dz = points[..., 2, None] - centres[:, 2]
@@ -137,7 +149,6 @@ class Cape:
         behind = np.where(inside > 0, centres[:, 1] + np.sqrt(np.clip(inside, 0, None)), -9.0).max(-1)
         push = np.clip(behind - points[..., 1], 0, None) * (1 - self.contact)
         points[..., 1] += np.minimum(push, 0.05)
-        points[..., 2] = np.maximum(points[..., 2], self.floor_height)
 
     def links(self):
         rows, columns = self.rest.shape[:2]
@@ -167,6 +178,7 @@ class Cape:
     def simulate(self, motion, poses):
         step = 1 / motion.fps / self.substeps
         prepared = [(self.targets(pose), self.obstacles(pose)) for pose in poses]
+        turns = [np.array(pose.delta["chest"].to_3x3()) for pose in poses] if motion.tumbles else None
         links = self.links()
         free = np.ones(self.rest.shape[:2])
         free[0] = 0
@@ -189,12 +201,17 @@ class Cape:
                     held = held0 + (held1 - held0) * share
                     pull = self.stiffness * (target - points) + self.drag * (wind - velocity) - self.damping * velocity
                     velocity += pull * step
+                    if motion.tumbles:
+                        velocity[..., 2] -= self.weight * (1 - turns[following][2, 2]) * step
                     previous = points.copy()
                     points = points + velocity * step
                     for _ in range(self.iterations):
                         self.satisfy_links(points, links, free)
                         points += (held - points) * self.contact[..., None]
-                        self.collide(points, obstacles)
+                        if motion.tumbles:
+                            self.collide_tumbling(points, obstacles, turns[following])
+                        else:
+                            self.collide(points, obstacles)
                         points[0] = top0 + (top1 - top0) * share
                     velocity = (points - previous) / step
                 recorded.append(points.copy())

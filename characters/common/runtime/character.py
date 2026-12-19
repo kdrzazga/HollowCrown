@@ -1,8 +1,9 @@
 import json
+import math
 from pathlib import Path
 
 from direct.actor.Actor import Actor
-from panda3d.core import Filename, LMatrix4, Vec3
+from panda3d.core import Filename, LMatrix4, Quat, Vec3
 
 
 class Character:
@@ -159,8 +160,11 @@ class Weapon:
         self.model = model
         self.offset = LMatrix4(rest_matrix)
         self.offset.invertInPlace()
+        self.holder = None
+        self.flat_side = Vec3(1, 0, 0)
 
     def attach(self, socket):
+        self.holder = socket
         self.model.reparentTo(socket)
         self.model.setMat(self.offset)
 
@@ -183,6 +187,10 @@ class Projectile:
         self.flown = None
         self.weapon.attach(self.hand)
         self.weapon.model.hide()
+
+    def let_go(self):
+        if self.flown is None:
+            self.put_away()
 
     def hold(self):
         self.put_away()
@@ -210,6 +218,53 @@ class Projectile:
             self.put_away()
 
 
+class DroppedWeapon:
+    def __init__(self, weapon, ground, aside):
+        self.weapon = weapon
+        self.gravity = 9.8
+        self.slide = aside
+        self.time = 0.0
+        hand = weapon.holder
+        self.node = ground.attachNewNode("dropped-weapon")
+        self.node.setMat(hand.getMat(ground))
+        self.start, self.start_turn = self.node.getPos(), self.node.getQuat()
+        weapon.attach(self.node)
+        self.finish_turn = self.lying_turn()
+        self.resting_height = self.lying_height(ground)
+        self.fall_time = math.sqrt(2 * max(0.0, self.start.z - self.resting_height) / self.gravity) + 0.05
+
+    def lying_height(self, ground):
+        self.node.setQuat(self.finish_turn)
+        lowest, _ = self.weapon.model.getTightBounds(ground)
+        self.node.setQuat(self.start_turn)
+        return self.start.z - lowest.z
+
+    def lying_turn(self):
+        flat_side = Vec3(self.start_turn.xform(self.weapon.flat_side))
+        flat_side.normalize()
+        vertical = Vec3(0, 0, 1 if flat_side.z >= 0 else -1)
+        axis = flat_side.cross(vertical)
+        if axis.length() < 1e-4:
+            return Quat(self.start_turn)
+        axis.normalize()
+        tip_over = Quat()
+        tip_over.setFromAxisAngle(flat_side.angleDeg(vertical), axis)
+        return self.start_turn * tip_over
+
+    def advance(self, dt):
+        self.time = min(self.fall_time, self.time + dt)
+        share = self.time / self.fall_time
+        height = max(self.resting_height, self.start.z - 0.5 * self.gravity * self.time**2)
+        self.node.setPos(self.start.x + self.slide.x * share, self.start.y + self.slide.y * share, self.resting_height if share == 1.0 else height)
+        turn = self.start_turn * (1 - share) + self.finish_turn * share
+        turn.normalize()
+        self.node.setQuat(turn)
+
+    def pick_up(self, socket):
+        self.weapon.attach(socket)
+        self.node.removeNode()
+
+
 class Fighter(Humanoid):
     def __init__(self, loader, parent, folder, name):
         super().__init__(loader, parent, folder, name)
@@ -220,6 +275,55 @@ class Fighter(Humanoid):
         self.queued_move = None
         self.pending_events = {}
         self.travelled = 0.0
+        self.falls = {clip: details["fall"] for clip, details in self.clips.items() if "fall" in details}
+        self.dead = False
+
+    @property
+    def falling(self):
+        return self.action in self.falls
+
+    def fall_clip(self, kind, from_behind):
+        clips = {details["direction"]: clip for clip, details in self.falls.items() if details["kind"] == kind}
+        if not clips:
+            raise ValueError(f"{self.name} has no {kind} motion; rebuild the character")
+        return clips.get("forward" if from_behind else "back") or next(iter(clips.values()))
+
+    def knock_down(self, from_behind=False):
+        if not self.falling:
+            self.start_fall(self.fall_clip("knockdown", from_behind))
+
+    def die(self, from_behind=False):
+        if self.dead:
+            return
+        self.dead = True
+        if not self.falling:
+            self.start_fall(self.fall_clip("death", from_behind))
+            return
+        fall, frame = self.falls[self.action], self.control(self.action).getFrame()
+        sinking = fall["lands"] // 2 if frame > fall["rests"] else min(frame, fall["lands"])
+        self.start_fall(self.fall_clip("death", fall["direction"] == "forward"), sinking)
+
+    def start_fall(self, clip, first_frame=0):
+        self.interrupt()
+        self.start_action(clip)
+        self.travelled = self.travel_share(first_frame)
+        self.control(clip).setPlayRate(1.0)
+        if first_frame:
+            self.control(clip).play(first_frame, self.last_frame(clip))
+
+    def interrupt(self):
+        self.queued_move = None
+        self.pending_events = {}
+
+    def revive(self):
+        self.dead = False
+        self.interrupt()
+        self.action = None
+        self.gait = "idle"
+        self.fade_time = self.gait_fade
+
+    def drop_weapon(self):
+        return
 
     def gait_clip(self):
         armed_gait = f"{self.gait}_armed"
@@ -237,10 +341,12 @@ class Fighter(Humanoid):
             self.start_action(move)
 
     def start_action(self, action):
+        if (self.falling or self.dead) and action not in self.falls:
+            return
         self.action = action
         self.pending_events = dict(self.clips[action]["events"])
         self.travelled = 0.0
-        self.fade_time = self.fight_fade if action in self.fight_moves else self.gait_fade
+        self.fade_time = self.fight_fade if action in self.fight_moves or action in self.falls else self.gait_fade
         self.start_clip(action, restart=True)
 
     @property
@@ -250,14 +356,16 @@ class Fighter(Humanoid):
         frame = self.control(self.action).getFrame()
         return [window for window, (first, last) in self.clips[self.action]["windows"].items() if first <= frame <= last]
 
+    def travel_share(self, frame):
+        first, last = self.clips[self.action].get("travel_frames", (0, 1))
+        progress = min(1.0, max(0.0, (frame - first) / (last - first)))
+        return progress * progress * (3 - 2 * progress)
+
     def travel_step(self, finished):
         details = self.clips[self.action]
         if "travel" not in details:
             return Vec3(0)
-        first, last = details["travel_frames"]
-        progress = 1.0 if finished else (self.control(self.action).getFullFframe() - first) / (last - first)
-        progress = min(1.0, max(0.0, progress))
-        travelled = progress * progress * (3 - 2 * progress)
+        travelled = 1.0 if finished else self.travel_share(self.control(self.action).getFullFframe())
         step = Vec3(*details["travel"], 0) * self.stature * (travelled - self.travelled)
         self.travelled = travelled
         return step
@@ -274,13 +382,21 @@ class Fighter(Humanoid):
             if finished or control.getFrame() >= frame:
                 self.handle_event(event)
                 del self.pending_events[event]
+        if self.falling and control.getFrame() >= self.clips[self.action]["fall"]["rests"]:
+            control.setPlayRate(self.general_speed)
         if finished:
             self.finish_action()
 
     def handle_event(self, event):
-        raise ValueError(f"{self.name} cannot handle the event {event!r}")
+        if event != "weapon_dropped":
+            raise ValueError(f"{self.name} cannot handle the event {event!r}")
+        self.drop_weapon()
 
     def finish_action(self):
+        if self.dead:
+            return
+        if self.falling:
+            self.queued_move = None
         self.action = None
         self.start_queued()
 
@@ -292,11 +408,12 @@ class Fighter(Humanoid):
 
 class StanceFighter(Fighter):
     def toggle_stance(self):
-        self.armed = not self.armed
+        if not self.falling:
+            self.armed = not self.armed
 
     def perform(self, move):
         super().perform(move)
-        self.armed = True
+        self.armed = self.armed or not self.falling
 
 
 class ArmedFighter(Fighter):
@@ -304,6 +421,29 @@ class ArmedFighter(Fighter):
         super().__init__(loader, parent, folder, name)
         self.weapon = Weapon(self.load_model(weapon_name), self.joint_rest_matrix(weapon_joint))
         self.sockets = {}
+        self.hand = self.socket("grip.R")
+        self.dropped = {}
+
+    def held_weapons(self):
+        return [self.weapon] if self.weapon.holder == self.hand else []
+
+    def drop_weapon(self):
+        ground = self.actor.getParent()
+        aside = self.actor.getQuat(ground).xform(Vec3(-0.35, -0.10, 0)) * self.stature
+        self.actor.update()
+        for weapon in self.held_weapons():
+            self.dropped[weapon] = DroppedWeapon(weapon, ground, aside)
+
+    def revive(self):
+        super().revive()
+        for dropped in self.dropped.values():
+            dropped.pick_up(self.hand)
+        self.dropped = {}
+
+    def advance(self, dt):
+        super().advance(dt)
+        for dropped in self.dropped.values():
+            dropped.advance(dt)
 
     def handle_event(self, event):
         if event in self.sockets:
@@ -315,8 +455,12 @@ class ArmedFighter(Fighter):
 class BladeFighter(ArmedFighter):
     def __init__(self, loader, parent, folder, name, weapon_name):
         super().__init__(loader, parent, folder, name, weapon_name, "scabbard")
-        self.sockets = {"sword_to_hand": self.socket("grip.R"), "sword_to_sheath": self.socket("scabbard")}
+        self.sockets = {"sword_to_hand": self.hand, "sword_to_sheath": self.socket("scabbard")}
         self.weapon.attach(self.sockets["sword_to_sheath"])
+
+    def interrupt(self):
+        super().interrupt()
+        self.armed = self.weapon.holder != self.sockets["sword_to_sheath"]
 
     def toggle_sword(self):
         if not self.action:
@@ -349,6 +493,10 @@ class KnifeFighter(BladeFighter):
         self.throwing_knife = Projectile(self, parent, "ThrowingKnife", "grip.L")
         self.throwing_knife.spin = 1500.0
 
+    def interrupt(self):
+        super().interrupt()
+        self.throwing_knife.let_go()
+
     def handle_event(self, event):
         if event == "knife_to_hand":
             self.throwing_knife.hold()
@@ -367,6 +515,7 @@ class CrossbowHunter(Swordsman):
         super().__init__(loader, parent, folder, name)
         self.crossbow = Weapon(self.load_model("Crossbow"), self.joint_rest_matrix("crossbow"))
         self.crossbow_sockets = {"crossbow_to_hand": self.sockets["sword_to_hand"], "crossbow_to_back": self.socket("crossbow")}
+        self.crossbow.flat_side = Vec3(0, 0.62, 0.79)
         self.crossbow.attach(self.crossbow_sockets["crossbow_to_back"])
         self.crossbow_parts = {part: self.crossbow.model.find(f"**/Crossbow_{part}") for part in ("Spanned", "Loose", "Bolt")}
         self.bolt = Projectile(self, parent, "Bolt", "grip.L")
@@ -390,6 +539,14 @@ class CrossbowHunter(Swordsman):
     def toggle_sword(self):
         self.request("sheathe" if self.armed else "draw")
 
+    def held_weapons(self):
+        return [*super().held_weapons(), *([self.crossbow] if self.crossbow.holder == self.hand else [])]
+
+    def interrupt(self):
+        super().interrupt()
+        self.crossbow_in_hand = self.crossbow.holder != self.crossbow_sockets["crossbow_to_back"]
+        self.bolt.let_go()
+
     def toggle_crossbow(self):
         self.request("stow_crossbow" if self.crossbow_in_hand else "take_crossbow")
 
@@ -398,6 +555,8 @@ class CrossbowHunter(Swordsman):
         self.request(move)
 
     def request(self, action):
+        if self.falling:
+            return
         self.queued_move = action
         if not self.action:
             self.start_queued()
@@ -468,4 +627,4 @@ class CrossbowHunter(Swordsman):
 class Clubman(ArmedFighter, StanceFighter):
     def __init__(self, loader, parent, folder, name):
         super().__init__(loader, parent, folder, name, "Club", "grip.R")
-        self.weapon.attach(self.socket("grip.R"))
+        self.weapon.attach(self.hand)

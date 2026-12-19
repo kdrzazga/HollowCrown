@@ -56,12 +56,6 @@
     "loops": false,
     "speed": 0.0,
     "events": {},
-    "windows": {
-      "break": [
-        27,
-        34
-      ]
-    },
     "travel": [
       0.0,
       -1.5
@@ -69,7 +63,13 @@
     "travel_frames": [
       14,
       32
-    ]
+    ],
+    "windows": {
+      "break": [
+        27,
+        34
+      ]
+    }
   },
   "block": {
     "frames": 38,
@@ -100,5 +100,89 @@
     "loops": true,
     "speed": 0.0,
     "events": {}
+  },
+  "knockdown_back": {
+    "frames": 78,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "travel": [
+      0.0,
+      0.42
+    ],
+    "travel_frames": [
+      2,
+      21
+    ],
+    "fall": {
+      "kind": "knockdown",
+      "direction": "back",
+      "lands": 17,
+      "rests": 34
+    }
+  },
+  "knockdown_forward": {
+    "frames": 84,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "travel": [
+      0.0,
+      -0.42
+    ],
+    "travel_frames": [
+      2,
+      26
+    ],
+    "fall": {
+      "kind": "knockdown",
+      "direction": "forward",
+      "lands": 22,
+      "rests": 38
+    }
+  },
+  "death_back": {
+    "frames": 38,
+    "loops": false,
+    "speed": 0.0,
+    "events": {
+      "weapon_dropped": 7
+    },
+    "travel": [
+      0.0,
+      0.42
+    ],
+    "travel_frames": [
+      2,
+      21
+    ],
+    "fall": {
+      "kind": "death",
+      "direction": "back",
+      "lands": 17,
+      "rests": 38
+    }
+  },
+  "death_forward": {
+    "frames": 42,
+    "loops": false,
+    "speed": 0.0,
+    "events": {
+      "weapon_dropped": 7
+    },
+    "travel": [
+      0.0,
+      -0.42
+    ],
+    "travel_frames": [
+      2,
+      26
+    ],
+    "fall": {
+      "kind": "death",
+      "direction": "forward",
+      "lands": 22,
+      "rests": 42
+    }
   }
 }

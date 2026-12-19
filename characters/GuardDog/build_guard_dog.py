@@ -7,6 +7,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from common.modelling.character import HumanoidBuilder
+from common.modelling.houndfall import hound_falls
 from common.modelling.houndplay import hound_motions
 from common.modelling.sculpting import MaterialLibrary, fractal_noise, smoothstep, value_noise
 from GuardDog.hound import HoundBody, HoundSkeleton
@@ -76,6 +77,9 @@ class GuardDogBuilder(HumanoidBuilder):
 
     def create_motions(self):
         return hound_motions()
+
+    def create_falls(self):
+        return hound_falls(self.fighting_guard())
 
 
 if __name__ == "__main__":

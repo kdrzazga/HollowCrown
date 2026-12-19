@@ -2,10 +2,24 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+from common.modelling.ground import BodyShape
+
+
+class Limb:
+    def __init__(self, upper, lower, end, rest_pole, planted):
+        self.upper, self.lower, self.end = upper, lower, end
+        self.bones = (upper, lower, end)
+        self.rest_pole = rest_pole
+        self.planted = planted
+
 
 class Skeleton:
     def __init__(self, name):
         self.name = name
+        self.root = "hips"
+        self.weapon_hand, self.weapon_grip = None, None
+        self.loose_parts = ("neck",)
+        self.measured_shape = None
         self.bones = {}
         self.armature = None
 
@@ -28,6 +42,22 @@ class Skeleton:
         bpy.ops.object.mode_set(mode="OBJECT")
         for bone in self.armature.pose.bones:
             bone.rotation_mode = "QUATERNION"
+
+    def limbs(self):
+        raise NotImplementedError
+
+    def skull(self):
+        raise NotImplementedError
+
+    def ellipsoid(self, centre, radii):
+        turn, rise = np.meshgrid(np.linspace(0, 2 * np.pi, 16, endpoint=False), np.linspace(-np.pi / 2, np.pi / 2, 9))
+        directions = np.stack([np.cos(rise) * np.cos(turn), np.cos(rise) * np.sin(turn), np.sin(rise)], -1).reshape(-1, 3)
+        return np.array(centre) + directions * np.array(radii)
+
+    def body_shape(self):
+        if self.measured_shape is None:
+            self.measured_shape = BodyShape(self)
+        return self.measured_shape
 
     def rest_matrices(self):
         return {name: self.armature.data.bones[name].matrix_local.copy() for name in self.bones}
@@ -70,6 +100,8 @@ class HumanoidSkeleton(Skeleton):
         super().__init__(name)
         self.shoulder_shift = shoulder_shift
         self.forearm_twist = 0.0
+        self.weapon_hand, self.weapon_grip = "hand.R", "grip.R"
+        self.loose_parts = ("neck", "sheath")
         self.add_bone("hips", (0, 0, 0.98), (0, 0, 1.10))
         self.add_bone("spine", (0, 0, 1.10), (0, 0, 1.28), "hips")
         self.add_bone("chest", (0, 0, 1.28), (0, 0.01, 1.52), "spine")
@@ -78,6 +110,13 @@ class HumanoidSkeleton(Skeleton):
         for side, sign in (("L", 1), ("R", -1)):
             self.add_arm(side, sign)
             self.add_leg(side, sign)
+
+    def limbs(self):
+        legs = [Limb(f"thigh.{side}", f"shin.{side}", f"foot.{side}", (0, -1, 0), True) for side in "LR"]
+        return [*legs, *(Limb(f"upper_arm.{side}", f"forearm.{side}", f"hand.{side}", (0, 1, 0), False) for side in "LR")]
+
+    def skull(self):
+        return self.ellipsoid((0, -0.008, 1.758), (0.078, 0.100, 0.118))
 
     def add_arm(self, side, sign):
         self.add_arm_bone(sign, f"clavicle.{side}", (sign * 0.03, 0.01, 1.50), (sign * 0.19, 0.01, 1.485), "chest")

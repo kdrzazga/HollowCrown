@@ -7,6 +7,7 @@ import numpy as np
 
 from common.modelling.clubplay import ClubInFist, ClubRaised, club_guard, club_moves
 from common.modelling.crossbowplay import crossbow_motions
+from common.modelling.fallplay import fall_motions
 from common.modelling.knifeplay import DrawDagger, KnifeHold, knife_guard, knife_moves
 from common.modelling.motions import Idle, Run, Walk
 from common.modelling.sculpting import MaterialLibrary, MeshBuilder
@@ -113,6 +114,16 @@ class HumanoidBuilder:
     def create_motions(self):
         return [Idle(), Walk(), Run()]
 
+    def create_falls(self):
+        guard = self.fighting_guard()
+        return fall_motions(guard, self.held_length()) if guard else []
+
+    def fighting_guard(self):
+        return next((motion for motion in self.motions if motion.name == "idle_armed"), None)
+
+    def held_length(self):
+        return 0.0
+
     def build(self):
         self.sculpt()
         self.skeleton.create()
@@ -121,6 +132,7 @@ class HumanoidBuilder:
             OcclusionBaker().bake(meshes, hidden)
         self.weather()
         self.motions = self.create_motions()
+        self.motions += self.create_falls()
         for motion in self.motions:
             self.record(motion)
         self.skeleton.armature.animation_data.action = None
@@ -214,6 +226,9 @@ class FighterBuilder(HumanoidBuilder):
     def create_weapon(self):
         raise NotImplementedError
 
+    def held_length(self):
+        return self.weapon.blade_length
+
     def build(self):
         self.weapon.build_weapon(self.weapon_mesh)
         super().build()
@@ -274,6 +289,9 @@ class KnifeFighterBuilder(SwordsmanBuilder):
 class ClubmanBuilder(FighterBuilder):
     def create_weapon(self):
         return Club(*self.skeleton.bones["grip.R"][:2])
+
+    def held_length(self):
+        return self.weapon.reach
 
     def create_motions(self):
         calm = [Armed(Idle(), ClubRaised(), "idle"), Armed(Walk(), ClubRaised(), "walk"), Armed(Run(), ClubInFist(), "run")]

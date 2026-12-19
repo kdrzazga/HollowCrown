@@ -2,12 +2,13 @@ import bpy
 import numpy as np
 
 from common.modelling.sculpting import bump, fractal_noise, smoothstep
-from common.modelling.skeleton import Skeleton
+from common.modelling.skeleton import Limb, Skeleton
 
 
 class HoundSkeleton(Skeleton):
     def __init__(self, name):
         super().__init__(name)
+        self.loose_parts = ("neck", "tail1")
         self.add_bone("hips", (0, 0.290, 0.640), (0, 0.110, 0.650))
         self.add_bone("spine", (0, 0.110, 0.650), (0, -0.090, 0.640), "hips")
         self.add_bone("chest", (0, -0.090, 0.640), (0, -0.330, 0.660), "spine")
@@ -26,6 +27,14 @@ class HoundSkeleton(Skeleton):
             self.add_bone(f"shin.{label}", (sign * 0.118, 0.205, 0.385), (sign * 0.112, 0.390, 0.215), f"thigh.{label}")
             self.add_bone(f"hock.{label}", (sign * 0.112, 0.390, 0.215), (sign * 0.112, 0.365, 0.060), f"shin.{label}")
             self.add_bone(f"paw_hind.{label}", (sign * 0.112, 0.365, 0.060), (sign * 0.114, 0.280, 0.022), f"hock.{label}")
+
+
+    def limbs(self):
+        front = [Limb(f"upper_front.{label}", f"lower_front.{label}", f"paw_front.{label}", (0, 1, 0), True) for label in "LR"]
+        return [*front, *(Limb(f"thigh.{label}", f"shin.{label}", f"hock.{label}", (0, -1, 0), True) for label in "LR")]
+
+    def skull(self):
+        return self.ellipsoid((0, -0.620, 0.835), (0.070, 0.150, 0.075))
 
 
 class HoundBody:

@@ -152,6 +152,19 @@ Used by Ser Gunnar Hollis. Times are for `general_speed` 1.
 
 He has no dodge.
 
+### Falls
+
+Every fighter can be knocked down or killed. He falls away from the blow: backwards when hit from the front, forwards when hit from behind. The guard dog always falls on its side. These are a *(proposal)*.
+
+| Motion | What happens | Time |
+|---|---|---|
+| Knockdown | Falls, lies winded, gets up into his guard and keeps his weapon | On the ground after 0.6–0.7 s, up again after 2.1–2.8 s at general speed 1 |
+| Death | The weapon drops from his hand, he falls and stays down | Still after 1.1–1.4 s |
+
+- Everyone falls at the same speed, because gravity ignores general speed. Only getting up is slower for slow characters.
+- A falling character cannot attack, block, dodge or walk, and cannot be knocked down again before he stands up.
+- Someone killed on the ground dies where he lies.
+
 ### General speed
 
 Every character has a `general_speed`. It scales everything he does: walking, running, drawing, fighting and dodging. Divide a time in the table by it to get his own time. Active windows stretch too, so a slow enemy is easier to read and parry. Dodge distance does not change with it.

@@ -98,5 +98,47 @@
       1,
       10
     ]
+  },
+  "knockdown_aside": {
+    "frames": 62,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "travel": [
+      0.16,
+      0.0
+    ],
+    "travel_frames": [
+      2,
+      18
+    ],
+    "fall": {
+      "kind": "knockdown",
+      "direction": "aside",
+      "lands": 14,
+      "rests": 30
+    }
+  },
+  "death_aside": {
+    "frames": 34,
+    "loops": false,
+    "speed": 0.0,
+    "events": {
+      "weapon_dropped": 7
+    },
+    "travel": [
+      0.16,
+      0.0
+    ],
+    "travel_frames": [
+      2,
+      18
+    ],
+    "fall": {
+      "kind": "death",
+      "direction": "aside",
+      "lands": 14,
+      "rests": 34
+    }
   }
 }

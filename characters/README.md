@@ -98,6 +98,10 @@ GuardDog
 | `sickplay.py`, `churchplay.py`, `masqueplay.py` | Gestures of the sick, the churchmen and the nobles |
 | `HoundStance`, `HoundGait`, `HoundMove` | The dog's poses, gaits and moves, in `houndplay.py` |
 | `DrapeBones` | Follower: two bones that follow the upper arms but not their twist, so shawls and hoods do not wring |
+| `TravellingMotion` → `FightMove`, `Fall` | Motions that move the character from his place |
+| `Fall` → `Knockdown`, `Death` | Falls, in `fallplay.py`. They start from the character's own guard and follow a `Course` |
+| `Course` → `Backward`, `Forward`; `Sideways` | The key poses of one direction: falling, winded, lifeless, rising. `EmptyHandedBackward` and the two `Shielded…` courses change only the arms; `Sideways` is the dog's, in `houndfall.py` |
+| `BodyState`, `BodyShape`, `Ground` | In `ground.py`: one complete pose that can be blended, the body measured from its own mesh, and the rule that nothing sinks into the floor |
 | `SheathedWeapon` → `Longsword` → `ArmingSword`, `Dagger` | Weapon and sheath geometry |
 | `Club` | Club geometry, modelled in the right hand |
 | `Crossbow`, `Bolt` | Crossbow geometry, with separate parts for the drawn string, the loose string and the loaded bolt |
@@ -114,6 +118,7 @@ GuardDog
 | `Fighter` | Performs fight moves, reports open hit windows; needs no weapon |
 | `Fighter` → `ArmedFighter` | Holds a weapon and moves it between sockets |
 | `Fighter` → `StanceFighter` | Switches a fighting stance on and off |
+| `DroppedWeapon` | A weapon that falls from the hand and comes to lie flat on the ground |
 | `Projectile` | Something thrown or shot: held in a hand, released, flies, disappears |
 | `ArmedFighter` → `BladeFighter` → `Swordsman` | Draws and sheathes; moves the blade between sockets |
 | `BladeFighter` → `KnifeFighter` | Uses a dagger; takes a throwing knife in the left hand and lets it fly |
@@ -147,6 +152,18 @@ The cape is simulated once per clip during the build, against the legs, arms and
 Each move lists its windows in `.motions.json`, as frames at 30 per second. `swordsman.open_windows` returns the ones open now, so combat rules can ask whether a move is hitting, blocking, parrying or evading. Dodges also carry a travel distance: `swordsman.step` is the movement for the current frame, in the character's own space.
 
 To add a move, subclass `FightMove` with a list of `(frame, stance)` pairs and add it to `fight_moves()`, or to `club_moves()` for a club.
+
+## Falls
+
+Every builder adds falls on its own to any character that has an `idle_armed` guard. The game calls three methods:
+
+- `fighter.knock_down(from_behind=False)`: he falls, gets up and returns to his guard.
+- `fighter.die(from_behind=False)`: he drops his weapon and stays down. `fighter.dead` is then true.
+- `fighter.revive()`: he lives again and gets his weapon back, for tests and loading a game.
+
+`fighter.falling` is true from the blow until he stands. `step` carries the movement of the fall, as it does for dodges.
+
+The poses are written once for all humans. Belly, armour, shield and scabbard need no settings, because `Ground` measures the character's mesh and lays him on it. For another kind of body, give its skeleton `limbs()` and `skull()` and write a `Course`, as the dog does.
 
 ## Looks
 

@@ -41,6 +41,7 @@ class Motion:
         self.speed = 0.0
         self.events = {}
         self.fps = 30
+        self.tumbles = False
 
     def apply(self, pose, frame):
         raise NotImplementedError
@@ -59,6 +60,28 @@ class Motion:
 
     def describe(self):
         return {"frames": self.frames, "loops": self.loops, "speed": round(self.speed, 4), "events": self.events}
+
+
+class TravellingMotion(Motion):
+    def __init__(self, name, frames, loops, travel, travel_frames):
+        super().__init__(name, frames, loops)
+        self.travel = travel
+        self.travel_frames = travel_frames
+
+    def describe(self):
+        details = super().describe()
+        if any(self.travel):
+            details |= {"travel": list(self.travel), "travel_frames": list(self.travel_frames)}
+        return details
+
+    def root_offset(self, frame):
+        start, end = self.travel_frames
+        amount = ease((frame - start) / (end - start))
+        return self.travel[0] * amount, self.travel[1] * amount
+
+    def wind(self, frame):
+        before, after = self.root_offset(frame), self.root_offset(frame + 1)
+        return np.array([(before[0] - after[0]) * self.fps, (before[1] - after[1]) * self.fps, 0.0])
 
 
 class Idle(Motion):

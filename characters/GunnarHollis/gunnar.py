@@ -18,6 +18,10 @@ class GunnarHollis(StanceFighter):
         super().set_gait(gait)
         self.defeated = False
 
+    def revive(self):
+        super().revive()
+        self.defeated = False
+
     def toggle_stance(self):
         if not self.defeated:
             super().toggle_stance()

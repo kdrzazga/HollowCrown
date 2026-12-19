@@ -3,7 +3,7 @@ import math
 import numpy as np
 from mathutils import Matrix, Vector
 
-from common.modelling.motions import Idle, Motion, blend_frames, ease, grip_frame, key
+from common.modelling.motions import Idle, Motion, TravellingMotion, blend_frames, ease, grip_frame, key
 from common.modelling.sculpting import monotone_curve
 from common.modelling.skeleton import Pose
 
@@ -137,15 +137,13 @@ class Guard(Motion):
         stance.pose_sword(pose)
 
 
-class FightMove(Motion):
+class FightMove(TravellingMotion):
     def __init__(self, name, keys, windows, travel=(0.0, 0.0), travel_frames=(0, 1)):
         self.guard = self.create_guard()
-        self.travel = travel
-        self.travel_frames = travel_frames
         last = keys[-1][0]
         ending = self.guard.moved(travel)
         self.keys = [(0, self.guard), (1, self.guard), *keys[:-1], (last - 1, ending), (last, ending)]
-        super().__init__(name, last, False)
+        super().__init__(name, last, False, travel, travel_frames)
         self.windows = windows
         self.step_height = 0.30
 
@@ -153,19 +151,7 @@ class FightMove(Motion):
         return Stance()
 
     def describe(self):
-        details = super().describe() | {"windows": self.windows}
-        if any(self.travel):
-            details |= {"travel": list(self.travel), "travel_frames": list(self.travel_frames)}
-        return details
-
-    def root_offset(self, frame):
-        start, end = self.travel_frames
-        amount = ease((frame - start) / (end - start))
-        return self.travel[0] * amount, self.travel[1] * amount
-
-    def wind(self, frame):
-        before, after = self.root_offset(frame), self.root_offset(frame + 1)
-        return np.array([(before[0] - after[0]) * self.fps, (before[1] - after[1]) * self.fps, 0.0])
+        return super().describe() | {"windows": self.windows}
 
     def stance_at(self, frame):
         frames = [at for at, _ in self.keys]

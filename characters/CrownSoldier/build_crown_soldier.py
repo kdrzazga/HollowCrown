@@ -12,6 +12,7 @@ from common.modelling.faces import Cropped, LongFace, SquareHead
 from common.modelling.head import CHIN_HEIGHT, VariedHead
 from common.modelling.outfit import Outfit
 from common.modelling.sculpting import MaterialLibrary, bump, monotone_curve, smoothstep, superellipse
+from common.modelling.fallplay import ShieldedBackward, ShieldedForward, fall_motions
 from common.modelling.shieldplay import shield_motions
 from common.modelling.skeleton import HumanoidSkeleton
 from common.modelling.weapons import ArmingSword
@@ -347,6 +348,9 @@ class CrownSoldierBuilder(SwordsmanBuilder):
 
     def create_motions(self):
         return shield_motions(self.weapon.blade_length, self.girth)
+
+    def create_falls(self):
+        return fall_motions(self.fighting_guard(), self.held_length(), (ShieldedBackward(), ShieldedForward()))
 
     def sculpt(self):
         for head in (CorporalHead, ConscriptHead, OldHandHead, BreacherHead, LancerHead):
