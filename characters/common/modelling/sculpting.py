@@ -66,6 +66,22 @@ def superellipse(theta, width, front, back, power):
     return x, forward
 
 
+def tear_depth(angle, seed):
+    broad = 0.5 + 0.5 * value_noise(np.cos(angle) * 2.5 + 9, np.sin(angle) * 2.5 + 9, seed)
+    sharp = np.clip(value_noise(np.cos(angle) * 8 + 20, np.sin(angle) * 8 + 20, seed + 5), 0, 1)
+    return np.clip(0.55 * broad + 0.75 * sharp, 0, 1)
+
+
+def polyline_distance(x, y, strokes):
+    nearest = np.full(np.broadcast(x, y).shape, 9.0)
+    for stroke in strokes:
+        for (ax, ay), (bx, by) in zip(stroke, stroke[1:]):
+            length = (bx - ax) ** 2 + (by - ay) ** 2
+            t = np.clip(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / length, 0, 1)
+            nearest = np.minimum(nearest, np.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)))
+    return nearest
+
+
 class MaterialLibrary:
     def __init__(self, texture_dir):
         self.texture_dir = Path(texture_dir)

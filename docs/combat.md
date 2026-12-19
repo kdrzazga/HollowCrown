@@ -83,6 +83,20 @@ Used by the Unbound rebels, who have no training: no feint, no riposte and no lu
 | Block | Block | 1.03 s | Blocks 0.20–0.63 s | Club held level in both hands |
 | Dodge | Dodge | 0.63 s | Evades 0.10–0.40 s | As with the longsword |
 
+### Knife moves
+
+Used by Caelan. Times are for `general_speed` 1.
+
+| Move | Action | Length | Active window | Use |
+|---|---|---|---|---|
+| Slash | Light attack | 0.70 s | Hits 0.20–0.33 s | Fastest cut in the game; short reach |
+| Stab | Light attack | 0.63 s | Hits 0.20–0.33 s | Rising thrust with a short step |
+| Flurry | Heavy attack | 1.37 s | Hits 0.20–0.33, 0.40–0.57 and 0.80–0.93 s | Slash, backhand, stab |
+| Throw | Ranged attack | 1.27 s | Leaves his hand at 0.67 s | Throwing knife from the bandolier, with the left hand |
+| Disarm | Parry | 1.03 s | Parries 0.07–0.27 s, disarms 0.43–0.63 s | Turns the blade aside, then shoves with the open left hand |
+| Refuse | None | 2.13 s | Open 0.33–1.67 s | Lowers the dagger and raises an open hand; the moment to stop fighting him |
+| Dodge | Dodge | 0.63 s | Evades 0.10–0.40 s | As with the longsword |
+
 ### General speed
 
 Every character has a `general_speed`. It scales everything he does: walking, running, drawing, fighting and dodging. Divide a time in the table by it to get his own time. Active windows stretch too, so a slow enemy is easier to read and parry. Dodge distance does not change with it.
@@ -95,6 +109,8 @@ Every character has a `general_speed`. It scales everything he does: walking, ru
 The Unbound rebel has 0.8: he walks at 0.9 m/s and runs at 2.5 m/s. His jab lands after 0.42 s, his swing after 0.54 s and his smash after 0.63 s.
 
 The Fisherwoman has 0.7: she walks at 0.5 m/s and hurries at 1.0 m/s. She has no fight moves.
+
+Caelan has 1.15: he walks at 1.4 m/s and runs at 3.7 m/s. His slash and stab land after 0.17 s.
 
 A staggered enemy can be struck for double damage or subdued without killing.
 

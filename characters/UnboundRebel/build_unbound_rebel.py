@@ -11,16 +11,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from common.modelling.character import ClubmanBuilder
 from common.modelling.head import VariedHead
 from common.modelling.outfit import Outfit
-from common.modelling.sculpting import MaterialLibrary, bump, fractal_noise, monotone_curve, smoothstep, superellipse, value_noise
+from common.modelling.sculpting import MaterialLibrary, bump, fractal_noise, monotone_curve, smoothstep, superellipse, tear_depth, value_noise
 from common.modelling.skeleton import HumanoidSkeleton
 
 PALE_SKIN = np.array([0.690, 0.545, 0.450])
-
-
-def tear_depth(angle, seed):
-    broad = 0.5 + 0.5 * value_noise(np.cos(angle) * 2.5 + 9, np.sin(angle) * 2.5 + 9, seed)
-    sharp = np.clip(value_noise(np.cos(angle) * 8 + 20, np.sin(angle) * 8 + 20, seed + 5), 0, 1)
-    return np.clip(0.55 * broad + 0.75 * sharp, 0, 1)
 
 
 class RebelMaterials(MaterialLibrary):
@@ -383,22 +377,6 @@ class RebelOutfit(Outfit):
             start, end = ((along, edge * 0.84), (along + 0.06, edge * 1.16)) if index < 8 else ((edge * 0.84, along), (edge * 1.16, along + 0.06))
             path = [place(np.array(a), np.array(b), 0.0055) for a, b in (start, end)]
             self.builder.add_tube(f"Stitch.{label}.{index}", path, [0.0016] * 2, self.m["rope"], self.torso_bones, 10, rows=4, reference=(0.3, 0.2, 1))
-
-    def add_ragged_tube(self, name, path, radii, material, bones, tatter, seed, segments=26, rows=16, displace=None):
-        points = self.builder.tube_points(path, radii, segments, displace, rows)
-        ends = (1 - tatter * tear_depth(np.linspace(0, 2 * np.pi, segments, endpoint=False), seed)) * (rows - 1)
-        at = np.linspace(0, 1, rows)[:, None] * ends[None, :]
-        low = np.minimum(at.astype(int), rows - 2)
-        share = (at - low)[..., None]
-        columns = np.arange(segments)[None, :]
-        points = points[low, columns] * (1 - share) + points[low + 1, columns] * share
-        obj = self.builder.add_grid(name, points, material, bones, wrap=True)
-        self.builder.recalculate(obj)
-        centres = points.mean(1)
-        score = sum(polygon.normal.dot(polygon.center - Vector(centres[polygon.index // segments])) for polygon in obj.data.polygons)
-        if score < 0:
-            obj.data.flip_normals()
-        self.builder.apply_modifier(obj, "SOLIDIFY", thickness=0.0030, offset=-1)
 
     def build_arm(self, side, label, sleeve_end):
         bones = [f"upper_arm.{label}", f"forearm.{label}"]

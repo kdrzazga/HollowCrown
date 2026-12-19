@@ -27,7 +27,7 @@ class Stance:
         return self.values[name]
 
     def vary(self, **changes):
-        return Stance(**{**self.values, **changes})
+        return type(self)(**{**self.values, **changes})
 
     def moved(self, offset):
         x, y = offset
@@ -35,7 +35,7 @@ class Stance:
         return self.vary(**shifted)
 
     def blend(self, other, amount):
-        return Stance(**{name: np.asarray(value) * (1 - amount) + np.asarray(other[name]) * amount for name, value in self.values.items()})
+        return type(self)(**{name: np.asarray(value) * (1 - amount) + np.asarray(other[name]) * amount for name, value in self.values.items()})
 
     def grip(self):
         return grip_frame(self["sword"], self["blade"], self["edge"])
@@ -166,7 +166,7 @@ class FightMove(Motion):
         for name in self.guard.values:
             table = np.array([stance[name] for _, stance in self.keys])
             blended[name] = [float(monotone_curve(frames, column, np.array(float(frame)))) for column in table.T]
-        return Stance(**blended)
+        return type(self.guard)(**blended)
 
     def swing_sheath(self, pose, frame):
         earlier, stance = self.stance_at(max(0, frame - 3))["hips"], self.stance_at(frame)
@@ -296,12 +296,21 @@ class DrawSword(Motion):
             left_arm=(-0.3, 0, 1.8), slant=0,
         )
         self.marks = [0, self.grab, self.clear, 38, self.frames]
+        self.torso_bend = [0, 5 + 60 * girth, -2, 0, 0]
+        self.torso_twist = [0, 16 + 140 * girth, -6, -4, 0]
+        self.sheath_yaw = [0, -26, -26, -6, 0]
+        self.sheath_pitch = [0, 0, 0, 0, 0]
+        self.sheath_roll = [0, 62, 62, 10, 0]
+        self.sheath_shift = Vector((0.2, -1.0, 0.5)) * girth
+        self.reach_pole = Vector((-0.75, 0.10, -0.60)) + Vector((0.0, -9.0, 5.0)) * girth
+        self.pull_pole = Vector((-0.90, 0.15, -0.35)) + Vector((0.0, -5.0, 2.0)) * girth
+        self.swing = grip_frame((-0.30, -0.50, 1.50), (0.72, -0.62, -0.15), (-0.55, -0.75, 0.30))
 
     def apply(self, pose, frame):
         marks = self.marks
         self.idle.apply(pose, 0)
         stance = self.neutral.blend(self.guard, ease((frame - 30) / 16))
-        torso = (key(marks, [0, 5 + 60 * self.girth, -2, 0, 0], frame), key(marks, [0, 0, 9, 3, 0], frame), key(marks, [0, 16 + 140 * self.girth, -6, -4, 0], frame))
+        torso = (key(marks, self.torso_bend, frame), key(marks, [0, 0, 9, 3, 0], frame), key(marks, self.torso_twist, frame))
         gaze = (key(marks, [0, 10, 4, 0, 0], frame), key(marks, [0, 14, 6, 0, 0], frame))
         lifts = [0.05 * math.sin(math.pi * np.clip((frame - start) / 8, 0, 1)) for start in (38, 30)]
         stance = self.step_feet(stance, frame)
@@ -323,41 +332,40 @@ class DrawSword(Motion):
         marks = self.marks
         rest = pose.rest["scabbard"]
         axis = (rest.to_3x3() @ Vector((0, 1, 0))).normalized()
-        yaw = key(marks, [0, -26, -26, -6, 0], frame)
+        yaw = key(marks, self.sheath_yaw, frame)
         slide = key(marks, [0, 0.0, 0.085, 0.02, 0], frame)
-        pitch = 2.0 * ease((frame - 30) / 16)
+        pitch = 2.0 * ease((frame - 30) / 16) + key(marks, self.sheath_pitch, frame)
         turn = Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Rotation(math.radians(pitch), 4, "X")
-        present = Vector((0.2, -1.0, 0.5)) * self.girth * key(marks, [0, 1, 0.6, 0, 0], frame)
+        present = self.sheath_shift * key(marks, [0, 1, 0.6, 0, 0], frame)
         pose.set_local("sheath", turn, (turn.to_3x3() @ axis) * slide + present)
-        pose.rotate_about("scabbard", axis, key(marks, [0, 62, 62, 10, 0], frame))
+        pose.rotate_about("scabbard", axis, key(marks, self.sheath_roll, frame))
 
     def move_right_hand(self, pose, frame, scabbard):
         blade = (scabbard.to_3x3() @ Vector((0, 1, 0))).normalized()
-        reach_pole, pull_pole = Vector((-0.75, 0.10, -0.60)), Vector((-0.90, 0.15, -0.35))
-        reach_pole += Vector((0.0, -9.0, 5.0)) * self.girth
-        pull_pole += Vector((0.0, -5.0, 2.0)) * self.girth
         grasp = ease((frame - self.grab + 5) / 5)
         pose.curl("R", 10 + 64 * grasp, 14 + 74 * grasp, 4 + 30 * grasp)
         slant = 0.0
         if frame <= self.grab:
-            amount = ease(frame / self.grab)
-            target = blend_frames(pose.matrix("grip.R"), scabbard, amount)
-            target.translation += Vector((-0.02, -0.13 - 1.6 * self.girth, 0.02)) * math.sin(math.pi * amount)
-            pole = self.elbow_direction(pose, "R").lerp(reach_pole, amount)
-        elif frame <= self.clear:
+            self.reach_hilt(pose, scabbard, ease(frame / self.grab))
+            return
+        if frame <= self.clear:
             amount = ease((frame - self.grab) / (self.clear - self.grab))
             target = scabbard.copy()
             target.translation -= blade * self.blade_length * amount
-            pole = reach_pole.lerp(pull_pole, amount)
+            pole = self.reach_pole.lerp(self.pull_pole, amount)
         else:
             amount = ease((frame - self.clear) / (self.frames - self.clear))
             start = self.drawn_frame(pose)
-            middle = grip_frame((-0.30, -0.50, 1.50), (0.72, -0.62, -0.15), (-0.55, -0.75, 0.30))
             finish = self.guard.grip()
-            target = blend_frames(blend_frames(start, middle, amount), blend_frames(middle, finish, amount), amount)
-            pole = pull_pole.lerp(Vector(self.guard["elbow"]), amount)
+            target = blend_frames(blend_frames(start, self.swing, amount), blend_frames(self.swing, finish, amount), amount)
+            pole = self.pull_pole.lerp(Vector(self.guard["elbow"]), amount)
             slant = self.guard["slant"][0] * amount
         pose.place_grip("R", target, pole, slant)
+
+    def reach_hilt(self, pose, scabbard, amount):
+        target = blend_frames(pose.matrix("grip.R"), scabbard, amount)
+        target.translation += Vector((-0.02, -0.13 - 1.6 * self.girth, 0.02)) * math.sin(math.pi * amount)
+        pose.place_grip("R", target, self.elbow_direction(pose, "R").lerp(self.reach_pole, amount))
 
     def elbow_direction(self, pose, side):
         shoulder, elbow, wrist = (pose.point(f"{bone}.{side}") for bone in ("upper_arm", "forearm", "hand"))
@@ -373,15 +381,18 @@ class DrawSword(Motion):
         return self.cleared
 
     def move_left_hand(self, pose, frame, scabbard):
-        axis = (scabbard.to_3x3() @ Vector((0, 1, 0))).normalized()
-        knuckles = (-axis).cross(Vector((-1, 0, 0)))
-        on_sheath = grip_frame(scabbard.translation + axis * 0.055, -axis, knuckles)
         amount = ease(frame / (self.grab - 2)) * (1 - ease((frame - self.clear) / (self.frames - 3 - self.clear)))
         settle = ease((frame - self.clear) / (self.frames - self.clear))
         relaxed = (10 + 16 * settle, 14 + 18 * settle, 4 + 6 * settle)
         pose.curl("L", *(a + (b - a) * amount for a, b in zip(relaxed, (58, 70, 28))))
         if amount <= 0:
             return
+        self.hold_sheath(pose, scabbard, amount)
+
+    def hold_sheath(self, pose, scabbard, amount):
+        axis = (scabbard.to_3x3() @ Vector((0, 1, 0))).normalized()
+        knuckles = (-axis).cross(Vector((-1, 0, 0)))
+        on_sheath = grip_frame(scabbard.translation + axis * 0.055, -axis, knuckles)
         target = blend_frames(pose.matrix("grip.L"), on_sheath, amount)
         pose.place_grip("L", target, self.elbow_direction(pose, "L").lerp(Vector((0.5, 0.85, 0.0)), amount))
 

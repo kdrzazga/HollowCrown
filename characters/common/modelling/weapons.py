@@ -116,6 +116,65 @@ class ArmingSword(Longsword):
         builder.add_plate("SwordPommel", disc, 0.019, self.mouth + up * (self.grip_length + 0.016), self.flat, up, steel, None, bevel=0.005)
 
 
+class Dagger(Longsword):
+    def __init__(self, mouth, direction, flat_hint):
+        super().__init__(mouth, direction, flat_hint, 0.325)
+        self.name = "Dagger"
+        self.blade_length = 0.300
+        self.grip_length = 0.125
+
+    def build_inlay(self, builder):
+        return
+
+    def build_hilt(self, builder):
+        steel, leather = builder.materials["steel"], builder.materials["strap"]
+        up, flat = -self.axis, tuple(self.flat)
+        guard = [self.mouth + self.edge * s * 0.048 + up * (0.010 - 0.016 * abs(s) ** 2) for s in np.linspace(-1, 1, 5)]
+        builder.add_tube("DaggerGuard", guard, [0.0085, 0.0070, 0.0100, 0.0070, 0.0085], steel, None, 12, reference=flat)
+
+        def wrap(t, angle):
+            return 0.0011 * np.sin(t * 2 * np.pi * 11 + angle)
+
+        grip = [self.mouth + up * 0.014, self.mouth + up * 0.070, self.mouth + up * self.grip_length]
+        builder.add_tube("DaggerGrip", grip, [(0.0130, 0.0110), (0.0150, 0.0125), (0.0120, 0.0105)], leather, None, 18, wrap, rows=70, reference=flat)
+        corners = np.radians(np.arange(8) * 45 + 22.5)
+        octagon = np.stack([np.cos(corners), np.sin(corners)], 1) * 0.019
+        builder.add_plate("DaggerPommel", octagon, 0.017, self.mouth + up * (self.grip_length + 0.012), self.flat, up, steel, None, bevel=0.004)
+
+    def build_sheath(self, builder):
+        steel, leather = builder.materials["steel"], builder.materials["strap"]
+        bones, flat = ["scabbard"], tuple(self.flat)
+        mouth, tip, up = self.mouth, self.tip, -self.axis
+        builder.add_tube("Scabbard", [tip, tip + up * 0.035, tip + up * 0.170, mouth], [(0.008, 0.006), (0.0195, 0.0095), (0.0250, 0.0115), (0.0275, 0.0125)], leather, bones, 20, rows=24, reference=flat)
+        builder.add_tube("ScabbardChape", [tip - up * 0.005, tip + up * 0.022, tip + up * 0.055], [(0.009, 0.008), (0.0190, 0.0112), (0.0230, 0.0125)], steel, bones, 20, reference=flat)
+        for index, reach in enumerate(self.band_positions()):
+            builder.add_tube(f"ScabbardBand.{index}", [mouth - up * (reach - 0.011), mouth - up * (reach + 0.011)], [(0.0305, 0.0155)] * 2, steel, bones, 20, rows=4, reference=flat)
+
+    def band_positions(self):
+        return 0.022, 0.120
+
+
+class ThrowingKnife:
+    def __init__(self, hand, forward):
+        self.name = "ThrowingKnife"
+        self.hand = np.asarray(hand, float)
+        self.axis = np.asarray(forward, float) - self.hand
+        self.axis /= np.linalg.norm(self.axis)
+
+    def build_weapon(self, builder):
+        self.build_at(builder, "ThrowingKnife", self.hand - self.axis * 0.030, self.axis, np.array([1.0, 0, 0]), None)
+
+    def build_at(self, builder, name, centre, axis, flat, bones):
+        edge = np.cross(flat, axis)
+        shape = [(-0.095, 0.0060, 0.0022), (-0.085, 0.0085, 0.0024), (-0.030, 0.0060, 0.0024), (0.000, 0.0070, 0.0026), (0.012, 0.0125, 0.0026), (0.065, 0.0105, 0.0022), (0.125, 0.0005, 0.0004)]
+        profile = [(1, 0), (0.35, 1), (-0.35, 1), (-1, 0), (-0.35, -1), (0.35, -1)]
+        points = np.stack([[centre + axis * along + edge * wide * u + flat * thick * v for u, v in profile] for along, wide, thick in shape])
+        knife = builder.add_grid(name, points, builder.materials["steel"], bones, wrap=True, cap_start=True, cap_end=True)
+        builder.recalculate(knife)
+        for polygon in knife.data.polygons:
+            polygon.use_smooth = False
+
+
 class Club:
     def __init__(self, hand, forward):
         self.name = "Club"

@@ -172,7 +172,7 @@ class Pose:
         turn = Matrix.Rotation(np.radians(yaw), 4, "Z") @ Matrix.Rotation(np.radians(pitch), 4, "X")
         self.fixed[f"foot.{side}"] = Matrix.Translation(end) @ turn @ Matrix.Translation(-self.heads[f"foot.{side}"])
 
-    def place_grip(self, side, grip, pole, slant=0.0):
+    def place_grip(self, side, grip, pole, slant=0.0, shares_twist=True):
         axes = grip.to_3x3()
         centre = grip.translation - axes.col[1] * 0.07
         turn = Matrix.Translation(centre) @ Matrix.Rotation(np.radians(-slant), 4, axes.col[0]) @ Matrix.Translation(-centre)
@@ -181,9 +181,31 @@ class Pose:
         wrist = hand @ self.heads[f"hand.{side}"]
         end = self.reach(f"upper_arm.{side}", f"forearm.{side}", f"hand.{side}", wrist, pole, (0, 1, 0))
         self.fixed[f"hand.{side}"] = Matrix.Translation(end - wrist) @ hand
-        if self.skeleton.forearm_twist:
-            self.share_twist(side)
         self.fixed[f"grip.{side}"] = Matrix.Translation(end - wrist) @ grip @ rest
+        if self.skeleton.forearm_twist and shares_twist:
+            self.share_twist(side)
+
+    def approach_grip(self, side, grip, pole, slant, amount, detour=(0, 0, 0)):
+        upper, lower, hand, held = (f"{bone}.{side}" for bone in ("upper_arm", "forearm", "hand", "grip"))
+        shoulder, elbow, start = (self.point(bone) for bone in (upper, lower, hand))
+        along = (start - shoulder).normalized()
+        outward = (elbow - shoulder) - along * (elbow - shoulder).dot(along)
+        resting = self.delta[lower].to_quaternion().inverted() @ self.delta[hand].to_quaternion()
+        earlier_error = self.reach_error
+        self.place_grip(side, grip, pole, slant, shares_twist=False)
+        self.reach_error = earlier_error
+        holding = self.fixed[lower].to_quaternion().inverted() @ self.fixed[hand].to_quaternion()
+        in_hand = self.fixed[hand].inverted() @ self.fixed[held]
+        finish = self.fixed[hand] @ self.heads[hand]
+        for bend in (resting, holding):
+            if bend.w < 0:
+                bend.negate()
+        target = start.lerp(finish, amount) + Vector(detour) * np.sin(np.pi * amount)
+        wrist = self.reach(upper, lower, hand, target, outward.normalized().lerp(Vector(pole).normalized(), amount), (0, 1, 0))
+        turn = self.fixed[lower].to_quaternion() @ resting.slerp(holding, amount)
+        self.fixed[hand] = Matrix.Translation(wrist) @ turn.to_matrix().to_4x4() @ Matrix.Translation(-self.heads[hand])
+        self.share_twist(side)
+        self.fixed[held] = self.fixed[hand] @ in_hand
 
     def place_wrist(self, side, target, pole, turn=0.0, flex=0.0, tilt=0.0):
         self.reach(f"upper_arm.{side}", f"forearm.{side}", f"hand.{side}", Vector(target), pole, (0, 1, 0))

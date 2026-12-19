@@ -35,10 +35,15 @@ Design draft. Details marked *(proposal)* are additions that are not in the scen
 ## Caelan Vey
 
 - **Role:** Unbound leader, earlier prototype of Aldren.
-- **Look:** Aldren's face, older, thinner and bearded. Build him from Aldren's head mesh, because the resemblance is a plot clue.
+- **Look:** Aldren's face, older, thinner and bearded. Built from Aldren's head mesh, because the resemblance is a plot clue. Hair and beard greying, hollow cheeks, forehead lines. His eyes no longer glow.
+- **Scars:** he tore out his own grafts. The open wound on his left temple and neck follows exactly the same lines as Aldren's glowing graft. More lines and empty sockets run down his bare left arm.
+- **Outfit:** what is left of a Warden uniform *(proposal)*. The cuirass, belts, bracer and boots have the same cut as Aldren's, in worn brown leather with half the clasps missing. The cloak brooches are empty where the ley-iron was, and a cord replaces the chain. Torn undyed shirt, ragged rust cloak with its hood down.
+- **Weapons:** dagger on his left hip, four throwing knives on a bandolier.
+- **General speed** *(proposal)*: 1.15, faster than Aldren.
 - **Voice:** warm, quick to joke, deadly serious about the kill-runes.
-- **Combat:** no grafts. Fast dagger and knife fighter who refuses to hurt Aldren.
-- **Variants:** alive or dead after Act I; possible Ninth Bell.
+- **Combat:** no grafts. Fast dagger and knife fighter who refuses to hurt Aldren: against him he should use only dodges, `disarm` and `refuse` *(proposal)*. See the knife moves in [`combat.md`](combat.md).
+- **Variants:** alive or dead after Act I; possible Ninth Bell. The kill-rune death is not animated yet.
+- **Model:** [`characters/CaelanVey`](../characters/CaelanVey)
 
 ## Ser Gunnar Hollis
 
@@ -113,7 +118,7 @@ Design draft. Details marked *(proposal)* are additions that are not in the scen
 1. Aldren (done: first version)
 2. Dock guard and Unbound rebel, two body types with swappable parts (done: first versions)
 3. The Fisherwoman (done: first version)
-4. Caelan, reusing Aldren's head and rig
+4. Caelan, reusing Aldren's head and rig (done: first version)
 5. Mara and Gunnar
 6. Ilsen, Tessaly and Oduvar
 

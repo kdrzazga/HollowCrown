@@ -9,6 +9,7 @@ AldrenVey          one folder per character
 DockGuard
 UnboundRebel
 Fisherwoman
+CaelanVey
 ```
 
 ## Build-time classes
@@ -19,12 +20,16 @@ Fisherwoman
 | `FighterBuilder` | Adds a weapon and exports it as its own model |
 | `SwordsmanBuilder` | A fighter with a sheath, and the armed, draw and sheathe motions |
 | `ClubmanBuilder` | A fighter whose club never leaves his hand: carrying, guard and club moves |
+| `KnifeFighterBuilder` | A swordsman with a dagger, knife moves and a separate throwing knife model |
 | `AldrenVeyBuilder` | Aldren's head, outfit, cape and longsword |
 | `DockGuardBuilder` | Three heads, two kinds of headgear, the guard's outfit and an arming sword |
 | `UnboundRebelBuilder` | Three heads, hood and headscarf, torn clothes, painted grime |
 | `FisherwomanBuilder` | Extends `HumanoidBuilder` directly: no weapon, stooped gaits and gestures |
+| `CaelanVeyBuilder` | Aldren's head and outfit classes, aged, stripped and scarred |
 | `HeadSculpt` → `AldrenHead` | Face, hair, eyes and ears |
 | `HeadSculpt` → `VariedHead` → `GuardHead`, `RebelHead`, `OldBerrinHead` | Heads with their own bone structure: skull size, jowls, eyes, nose, mouth, brow, beard, moustache |
+| `AldrenHead` + `VariedHead` → `CaelanHead` | Aldren's face with a beard, age lines and torn-out graft lines |
+| `AldrenOutfit` → `CaelanOutfit` | Same cut as Aldren's clothes, with one bare arm |
 | `Outfit` → `AldrenOutfit`, `GuardOutfit`, `RebelOutfit`, `FisherOutfit` | Shared hands, legs, boots, belts and sheath hangers |
 | `Skeleton` → `HumanoidSkeleton` | 27 shared bones, including fingers and hand grips |
 | `Pose` | Forward kinematics plus arm and leg reaching |
@@ -39,7 +44,9 @@ Fisherwoman
 | `Attitude` | A calm pose: how the back bends, and where each hand rests relative to the chest |
 | `StoopedWalk`, `StoopedHurry`, `Standing` | Gaits and idle that keep an attitude, in `gestures.py` |
 | `Gesture` → `AskQuestion`, `LeaveKnife`, `OfferWrists`, `GiveThanks` | A list of attitudes on a timeline, starting and ending calm |
-| `SheathedWeapon` → `Longsword` → `ArmingSword` | Weapon and sheath geometry |
+| `WardenStance`, `WardenMove`, `WardenDraw` | Aldren's own grips for the sword moves, in `wardenplay.py`, with natural wrists in both hands |
+| `KnifeMove` → `Slash`, `Stab`, `Flurry`; `LeftHandMove` → `ThrowKnife`, `Disarm`, `Refuse` | Dagger moves, in `knifeplay.py`; the second group also places the left hand |
+| `SheathedWeapon` → `Longsword` → `ArmingSword`, `Dagger` | Weapon and sheath geometry |
 | `Club` | Club geometry, modelled in the right hand |
 | `Cape` | Cape bones and cloth simulation |
 | `MaterialLibrary`, `MeshBuilder` | Shared materials and mesh tools |
@@ -52,11 +59,12 @@ Fisherwoman
 | `Humanoid` | Idle, walk and run |
 | `Humanoid` → `Villager` | Does not fight; `perform("ask")` plays a gesture, then returns to idle |
 | `Fighter` | Holds a weapon, performs fight moves, reports open hit windows |
-| `Fighter` → `Swordsman` | Draws and sheathes; moves the sword between sockets |
+| `Fighter` → `BladeFighter` → `Swordsman` | Draws and sheathes; moves the blade between sockets |
+| `BladeFighter` → `KnifeFighter` | Uses a dagger; takes a throwing knife in the left hand and lets it fly |
 | `Fighter` → `Clubman` | Always holds his club; holds it raised at his side, with or without the fighting stance |
 | `Wardrobe` | Shows the chosen face and headgear, and tints the livery |
-| `AldrenVey`, `DockGuard`, `UnboundRebel`, `Fisherwoman` | Point to their files; the guard and the rebel also list their wardrobes |
-| `CharacterViewer` → `FighterViewer` → `SwordsmanViewer`, `ClubmanViewer` | Test application for any character |
+| `AldrenVey`, `DockGuard`, `UnboundRebel`, `Fisherwoman`, `CaelanVey` | Point to their files; the guard and the rebel also list their wardrobes |
+| `CharacterViewer` → `FighterViewer` → `SwordsmanViewer`, `KnifeFighterViewer`, `ClubmanViewer` | Test application for any character |
 | `CharacterViewer` → `VillagerViewer` | Test application for a character with gestures |
 | `WardrobeControls` | Adds the keys that change a look to either viewer |
 

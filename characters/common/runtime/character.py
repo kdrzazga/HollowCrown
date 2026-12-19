@@ -226,10 +226,13 @@ class Fighter(Humanoid):
         self.step = Vec3(0, -self.ground_speed * dt, 0) + self.travel_step(finished)
         for event, frame in list(self.pending_events.items()):
             if finished or control.getFrame() >= frame:
-                self.weapon.attach(self.sockets[event])
+                self.handle_event(event)
                 del self.pending_events[event]
         if finished:
             self.finish_action()
+
+    def handle_event(self, event):
+        self.weapon.attach(self.sockets[event])
 
     def finish_action(self):
         self.action = None
@@ -238,9 +241,9 @@ class Fighter(Humanoid):
             self.start_action(move)
 
 
-class Swordsman(Fighter):
-    def __init__(self, loader, parent, folder, name):
-        super().__init__(loader, parent, folder, name, "Sword", "scabbard")
+class BladeFighter(Fighter):
+    def __init__(self, loader, parent, folder, name, weapon_name):
+        super().__init__(loader, parent, folder, name, weapon_name, "scabbard")
         self.sockets = {"sword_to_hand": self.socket("grip.R"), "sword_to_sheath": self.socket("scabbard")}
         self.weapon.attach(self.sockets["sword_to_sheath"])
 
@@ -262,6 +265,55 @@ class Swordsman(Fighter):
         if self.action in ("draw", "sheathe"):
             self.armed = self.action == "draw"
         super().finish_action()
+
+
+class Swordsman(BladeFighter):
+    def __init__(self, loader, parent, folder, name):
+        super().__init__(loader, parent, folder, name, "Sword")
+
+
+class KnifeFighter(BladeFighter):
+    def __init__(self, loader, parent, folder, name):
+        super().__init__(loader, parent, folder, name, "Dagger")
+        self.throwing_knife = Weapon(self.load_model("ThrowingKnife"), self.joint_rest_matrix("grip.L"))
+        self.left_hand = self.socket("grip.L")
+        self.throwing_knife.attach(self.left_hand)
+        self.throwing_knife.model.hide()
+        self.flight = parent.attachNewNode("thrown-knife")
+        self.flight_speed = 13.0
+        self.flight_range = 7.0
+        self.flight_spin = 1500.0
+        self.flown = None
+
+    def handle_event(self, event):
+        if event == "knife_to_hand":
+            self.flown = None
+            self.throwing_knife.attach(self.left_hand)
+            self.throwing_knife.model.show()
+        elif event == "knife_released":
+            self.release_knife()
+        else:
+            super().handle_event(event)
+
+    def release_knife(self):
+        self.actor.update()
+        self.flight.setPosHpr(self.left_hand.getPos(self.flight.getParent()), self.actor.getHpr(self.flight.getParent()))
+        self.flight.setScale(self.stature)
+        self.throwing_knife.attach(self.flight)
+        self.flown = 0.0
+
+    def advance(self, dt):
+        super().advance(dt)
+        if self.flown is None:
+            return
+        step = self.flight_speed * dt
+        heading = self.actor.getQuat(self.flight.getParent()).xform(Vec3(0, -1, 0))
+        self.flight.setPos(self.flight.getPos() + heading * step)
+        self.flight.setP(self.flight, -self.flight_spin * dt)
+        self.flown += step
+        if self.flown > self.flight_range:
+            self.throwing_knife.model.hide()
+            self.flown = None
 
 
 class Clubman(Fighter):

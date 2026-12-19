@@ -13,7 +13,8 @@ from common.modelling.cape import Cape
 from common.modelling.character import SwordsmanBuilder
 from common.modelling.head import HeadSculpt
 from common.modelling.outfit import Outfit
-from common.modelling.sculpting import MaterialLibrary, bump, fractal_noise, monotone_curve, smoothstep, superellipse
+from common.modelling.sculpting import MaterialLibrary, bump, fractal_noise, monotone_curve, polyline_distance, smoothstep, superellipse
+from common.modelling.wardenplay import WardenDraw, WardenStance, warden_moves
 from common.modelling.weapons import Longsword
 
 
@@ -42,23 +43,18 @@ class AldrenHead(HeadSculpt):
         tint(lines[0] * 0.85, (0.10, 0.22, 0.42))
         return lines[1][..., None] * np.array([0.10, 0.48, 1.0]) * (1 - scalp)[..., None]
 
-    def rune_lines(self, azimuth, z):
-        wide, core = np.zeros(z.shape), np.zeros(z.shape)
-        px, pz = np.degrees(azimuth) * 0.00125, z
+    def rune_distance(self, azimuth, z):
         strokes = [
             [(56, 0.142), (62, 0.128), (62, 0.104), (70, 0.088), (70, 0.060), (78, 0.040), (78, -0.095)],
             [(62, 0.116), (70, 0.108)], [(70, 0.074), (60, 0.064)], [(78, 0.018), (94, 0.004), (94, -0.095)],
             [(78, -0.010), (62, -0.026), (62, -0.095)],
         ]
-        for stroke in strokes:
-            for (a0, z0), (a1, z1) in zip(stroke, stroke[1:]):
-                ax, bx = a0 * 0.00125, a1 * 0.00125
-                length = (bx - ax) ** 2 + (z1 - z0) ** 2
-                t = np.clip(((px - ax) * (bx - ax) + (pz - z0) * (z1 - z0)) / length, 0, 1)
-                distance = np.hypot(px - ax - t * (bx - ax), pz - z0 - t * (z1 - z0))
-                wide = np.maximum(wide, smoothstep(0.0018, 0.0008, distance))
-                core = np.maximum(core, smoothstep(0.0009, 0.0003, distance))
-        return wide, core
+        along = [[(angle * 0.00125, height) for angle, height in stroke] for stroke in strokes]
+        return polyline_distance(np.degrees(azimuth) * 0.00125, z, along)
+
+    def rune_lines(self, azimuth, z):
+        distance = self.rune_distance(azimuth, z)
+        return smoothstep(0.0018, 0.0008, distance), smoothstep(0.0009, 0.0003, distance)
 
 
 class AldrenOutfit(Outfit):
@@ -67,6 +63,7 @@ class AldrenOutfit(Outfit):
         self.cape_bones = None
         self.sheath_clearance = 0.034
         self.drape_width = 0.46
+        self.cape_heights = [1.545, 1.532, 1.508, 1.478, 1.430, 1.370, 1.250, 1.100, 0.900, 0.600, 0.240]
 
     def build_hand(self, side, label):
         super().build_hand(side, label)
@@ -135,9 +132,8 @@ class AldrenOutfit(Outfit):
                 self.builder.add_stud(f"BeltStud.{index}.{offset}", point, self.normal_at(self.torso_point, angle, height), 0.004, self.m["steel"], self.torso_bones)
 
     def cape_point(self, along, around):
-        heights = [1.545, 1.532, 1.508, 1.478, 1.430, 1.370, 1.250, 1.100, 0.900, 0.600, 0.240]
         keys = np.array([0, 0.04, 0.09, 0.13, 0.17, 0.22, 0.31, 0.43, 0.57, 0.77, 1.0])
-        z = monotone_curve(keys, heights, along)
+        z = monotone_curve(keys, self.cape_heights, along)
         width = monotone_curve(keys, [0.078, 0.118, 0.172, 0.200, 0.226, 0.240, 0.250, 0.262, 0.285, 0.325, 0.375], along)
         front = monotone_curve(keys, [0.066, 0.092, 0.118, 0.130, 0.130, 0.130, 0.130, 0.130, 0.130, 0.130, 0.130], along)
         back = monotone_curve(keys, [0.096, 0.112, 0.130, 0.142, 0.152, 0.156, 0.158, 0.164, 0.182, 0.222, 0.275], along)
@@ -326,6 +322,20 @@ class AldrenVeyBuilder(SwordsmanBuilder):
 
     def create_weapon(self):
         return Longsword(mouth=(0.228, -0.100, 1.050), direction=(0.080, 0.600, -0.796), flat_hint=(1, 0, 0))
+
+    def create_skeleton(self):
+        skeleton = super().create_skeleton()
+        skeleton.forearm_twist = 0.5
+        return skeleton
+
+    def create_draw(self):
+        return WardenDraw(self.weapon.blade_length, self.girth)
+
+    def create_stance(self):
+        return WardenStance()
+
+    def create_fight_moves(self):
+        return warden_moves()
 
     def sculpt(self):
         AldrenHead(self.mesh).build()

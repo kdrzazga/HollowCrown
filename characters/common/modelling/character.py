@@ -6,11 +6,12 @@ import bpy
 import numpy as np
 
 from common.modelling.clubplay import ClubInFist, ClubRaised, club_guard, club_moves
+from common.modelling.knifeplay import DrawDagger, KnifeHold, knife_guard, knife_moves
 from common.modelling.motions import Idle, Run, Walk
 from common.modelling.sculpting import MaterialLibrary, MeshBuilder
 from common.modelling.skeleton import HumanoidSkeleton
 from common.modelling.swordplay import Armed, DrawSword, Guard, SheatheSword, Stance, SwordHold, fight_moves
-from common.modelling.weapons import Club
+from common.modelling.weapons import Club, ThrowingKnife
 
 
 class OcclusionBaker:
@@ -220,13 +221,42 @@ class SwordsmanBuilder(FighterBuilder):
         self.girth = 0.0
 
     def create_motions(self):
-        draw = DrawSword(self.weapon.blade_length, self.girth)
-        armed = [Guard(Stance()), Armed(Walk(), SwordHold(), "walk_armed"), Armed(Run(), SwordHold(), "run_armed")]
-        return [*super().create_motions(), *armed, draw, SheatheSword(draw), *fight_moves()]
+        draw = self.create_draw()
+        armed = [Guard(self.create_stance()), Armed(Walk(), SwordHold(), "walk_armed"), Armed(Run(), SwordHold(), "run_armed")]
+        return [*super().create_motions(), *armed, draw, SheatheSword(draw), *self.create_fight_moves()]
+
+    def create_draw(self):
+        return DrawSword(self.weapon.blade_length, self.girth)
+
+    def create_stance(self):
+        return Stance()
+
+    def create_fight_moves(self):
+        return fight_moves()
 
     def build(self):
         self.weapon.build_sheath(self.mesh)
         super().build()
+
+
+class KnifeFighterBuilder(SwordsmanBuilder):
+    def __init__(self, name, output_dir):
+        super().__init__(name, output_dir)
+        self.throwing_mesh = MeshBuilder(self.materials)
+        self.throwing_knife = ThrowingKnife(*self.skeleton.bones["grip.L"][:2])
+
+    def create_motions(self):
+        draw = DrawDagger(self.weapon.blade_length, self.girth)
+        armed = [Guard(knife_guard()), Armed(Walk(), KnifeHold(), "walk_armed"), Armed(Run(), KnifeHold(), "run_armed")]
+        return [Idle(), Walk(), Run(), *armed, draw, SheatheSword(draw), *knife_moves()]
+
+    def save(self):
+        self.throwing_knife.build_weapon(self.throwing_mesh)
+        knife = self.assemble(self.throwing_mesh.parts, self.throwing_knife.name, skinned=False)[0]
+        OcclusionBaker().bake([knife], hidden=self.meshes)
+        self.export_glb(self.throwing_knife.name, [knife], animated=False)
+        knife.hide_render = True
+        super().save()
 
 
 class ClubmanBuilder(FighterBuilder):

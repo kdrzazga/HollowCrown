@@ -235,6 +235,15 @@ class SwordsmanViewer(FighterViewer):
         self.character.toggle_sword()
 
 
+class KnifeFighterViewer(FighterViewer):
+    def __init__(self, character_class):
+        moves = {"c": "slash", "t": "stab", "f": "flurry", "k": "throw", "p": "disarm", "g": "refuse"}
+        super().__init__(character_class, moves, "D draw / sheathe dagger", "C slash   T stab   F flurry   K throw knife   P parry and disarm   G refuse to fight")
+
+    def toggle_weapon(self):
+        self.character.toggle_sword()
+
+
 class ClubmanViewer(FighterViewer):
     def __init__(self, character_class):
         moves = {"c": "swing", "s": "smash", "j": "jab", "b": "block"}

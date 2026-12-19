@@ -4,7 +4,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
-from common.modelling.sculpting import fractal_noise, smoothstep
+from common.modelling.sculpting import fractal_noise, smoothstep, tear_depth
 
 
 class Outfit:
@@ -67,6 +67,22 @@ class Outfit:
         self.builder.recalculate(obj)
         self.face_outward(obj)
         self.builder.apply_modifier(obj, "SOLIDIFY", thickness=thickness, offset=-1)
+
+    def add_ragged_tube(self, name, path, radii, material, bones, tatter, seed, segments=26, rows=16, displace=None):
+        points = self.builder.tube_points(path, radii, segments, displace, rows)
+        ends = (1 - tatter * tear_depth(np.linspace(0, 2 * np.pi, segments, endpoint=False), seed)) * (rows - 1)
+        at = np.linspace(0, 1, rows)[:, None] * ends[None, :]
+        low = np.minimum(at.astype(int), rows - 2)
+        share = (at - low)[..., None]
+        columns = np.arange(segments)[None, :]
+        points = points[low, columns] * (1 - share) + points[low + 1, columns] * share
+        obj = self.builder.add_grid(name, points, material, bones, wrap=True)
+        self.builder.recalculate(obj)
+        centres = points.mean(1)
+        score = sum(polygon.normal.dot(polygon.center - Vector(centres[polygon.index // segments])) for polygon in obj.data.polygons)
+        if score < 0:
+            obj.data.flip_normals()
+        self.builder.apply_modifier(obj, "SOLIDIFY", thickness=0.0030, offset=-1)
 
     def arm_path(self, side):
         path = np.array([(side * 0.165, 0.008, 1.478), (side * 0.205, 0.012, 1.440), (side * 0.243, 0.020, 1.330), (side * 0.274, 0.024, 1.215), (side * 0.306, 0.000, 1.090), (side * 0.330, -0.024, 0.985)])
