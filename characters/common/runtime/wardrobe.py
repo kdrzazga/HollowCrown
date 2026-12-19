@@ -11,7 +11,7 @@ class Wardrobe:
         return list((self.choices | self.tints)[kind])
 
     def expand_all(self):
-        faces = self.options("face")
+        faces = self.options("face") if "face" in self.worn else [""]
         patterns = {pattern for options in self.choices.values() for parts in options.values() for pattern in parts}
         return {pattern.format(face=face) for pattern in patterns for face in faces}
 
@@ -30,7 +30,7 @@ class Wardrobe:
         self.wear(**{kind: random.choice(self.options(kind)) for kind in self.worn})
 
     def apply(self):
-        face = self.worn["face"]
+        face = self.worn.get("face", "")
         visible = {pattern.format(face=face) for kind, options in self.choices.items() for pattern in options[self.worn[kind]]}
         for name in self.managed:
             part = self.character.mesh(name)

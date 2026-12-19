@@ -7,11 +7,10 @@ class RobedOutfit(TownsfolkOutfit):
     def add_wide_sleeve(self, name, side, label, reaches, radii, material):
         path = self.arm_path(side)
         keys = np.linspace(0, 1, len(path))
+        path[0] += (0, 0, -0.009)
         along = np.stack([np.interp(reaches, keys, path[:, axis]) for axis in range(3)], 1)
-        joint = np.array([side * (0.19 + self.arm_shift), 0.010, 1.485])
-        dome = [joint + np.array([-side * lean, 0, rise]) for lean, rise in ((0.008, 0.020), (0.006, 0.016), (0.003, 0.008), (0.0, -0.004))]
-        wide = np.concatenate([dome, along])
-        shoulder = [(0.0008, 0.0008), (0.018, 0.021), (0.033, 0.037), (0.042, 0.047)]
+        wide = np.concatenate([[path[0] - (side * reach, 0, 0.005) for reach in (0.046, 0.044, 0.034)], path[:1], along])
+        shoulder = [(0.0008, 0.0008), (0.026, 0.032), (0.041, 0.050), (0.046, 0.054)]
 
         def creases(t, angle):
             elbow = np.exp(-0.5 * ((t - 0.56) / 0.13) ** 2)

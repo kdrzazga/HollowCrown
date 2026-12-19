@@ -113,13 +113,16 @@ class CharacterViewer(ShowBase):
         self.accept("m", self.toggle_wire)
         self.accept("wheel_up", self.zoom, [0.9])
         self.accept("wheel_down", self.zoom, [1.1])
-        for key, gait in (("i", "idle"), ("w", "walk"), ("r", "run")):
-            self.accept(key, self.character.set_gait, [gait])
+        self.bind_gaits()
         for button in ("mouse1", "mouse3"):
             self.accept(button, self.start_drag, [button])
             self.accept(f"{button}-up", self.stop_drag)
         for key in self.presets:
             self.accept(key, self.apply_preset, [key])
+
+    def bind_gaits(self):
+        for key, gait in (("i", "idle"), ("w", "walk"), ("r", "run")):
+            self.accept(key, self.character.set_gait, [gait])
 
     def toggle_spin(self):
         self.spinning = not self.spinning

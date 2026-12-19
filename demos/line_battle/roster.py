@@ -1,13 +1,27 @@
 from AldrenVey.aldren import AldrenVey
 from BrotherIlsen.ilsen import BrotherIlsen
 from CaelanVey.caelan import CaelanVey
+from CrucibleBrother.brother import CrucibleBrother
 from DockGuard.dock_guard import DockGuard
 from DukeOfCorvain.duke import DukeOfCorvain
 from Fisherwoman.fisherwoman import Fisherwoman
+from GildedHandEnvoy.envoy import GildedHandEnvoy
 from GunnarHollis.gunnar import GunnarHollis
 from MaraVenn.mara import MaraVenn
 from MasterOduvar.oduvar import MasterOduvar
+from PhilosophicalDrunk.drunk import PhilosophicalDrunk
+from RebelInformant.informant import RebelInformant
+from SynodMember.synod import SynodMember
 from TessalyRuhn.tessaly import TessalyRuhn
+from Townsman.townsman import Townsman
+from Townswoman.townswoman import Townswoman
+from walking_choir import WalkingChoir
+
+
+class FreedBrother(CrucibleBrother):
+    def __init__(self, loader, parent):
+        super().__init__(loader, parent)
+        self.stand_free()
 
 
 class Step:
@@ -82,4 +96,12 @@ def create_roster():
         (BrotherIlsen, gesture_steps(0.70, {"read_runes": {}, "touch_graft": {}, "listen": {}, "offer_map": {}, "warn": {18: 8}})),
         (GunnarHollis, iron_arm_steps()),
         (MasterOduvar, gesture_steps(0.72, {"inspect": {}, "test_tools": {82: 12}, "operate": {60: 10, 84: 10}, "name_price": {}, "laugh": {}})),
+        (Townsman, gesture_steps(0.80, {"talk": {}, "give_directions": {}, "cough": {}, "beg": {}, "cower": {}})),
+        (SynodMember, gesture_steps(0.85, {"decree": {54: 10}, "speak_rune": {52: 40}, "bless": {}, "whisper": {}, "cower": {}})),
+        (RebelInformant, gesture_steps(0.80, {"give_directions": {}, "talk": {}, "cough": {}, "cower": {}, "beg": {}})),
+        (GildedHandEnvoy, gesture_steps(0.85, {"bow": {}, "talk": {}, "offer_bargain": {}, "weigh_price": {}, "refuse": {14: 5}})),
+        (Townswoman, gesture_steps(0.80, {"talk": {}, "cower": {}, "give_directions": {}, "beg": {}, "cough": {}})),
+        (FreedBrother, gesture_steps(0.85, {"look_at_hands": {}, "see_own_face": {}, "talk": {}, "beg": {}, "cower": {}})),
+        (PhilosophicalDrunk, gesture_steps(0.80, {"talk": {}, "give_directions": {}, "cough": {}, "beg": {}, "cower": {}})),
+        (WalkingChoir, gesture_steps(1.10, {"talk": {38: 15, 76: 25}, "beg": {}, "cower": {}})),
     ]

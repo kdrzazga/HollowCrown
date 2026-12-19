@@ -23,6 +23,10 @@ Design draft. Details marked *(proposal)* are additions that are not in the scen
 | Dock guard | Short and fat, big belly, wide-brimmed kettle hat | Mustard, brown leather | Pale anchor badge, signal horn |
 | Unbound rebel | Thin, torn hems, club raised at his side | Dirty linen, rust neck rag | Broken shackle on his left wrist |
 | Townsman | Knee-length tunic, low boots, felt hat or cap | Plain plant dyes: moss, rust, slate, ochre, undyed | None, so that he blends into a crowd |
+| Synod member | Veiled head, circlet, floor-length robe with wide sleeves | Black, dusky violet, silver | Silver bell, stole in the colour of the office |
+| Gilded Hand envoy | High fan collar, narrow waist, wide sleeves | Dark green, gold, ember | Gilded right hand |
+| Aldren's brother | Aldren's head, knee-length shift, bare limbs | Pale linen | Numbered brass tag |
+| The Choir | Seven figures moving as one | Ley-iron | Glowing eyes |
 | Townswoman | Floor-length dress, linen sleeves, cap or kerchief | The same plant dyes | None, so that she blends into a crowd |
 
 ## Ser Aldren Vey (protagonist)
@@ -207,6 +211,64 @@ Design draft. Details marked *(proposal)* are additions that are not in the scen
 
 - **Models:** [`characters/Townsman`](../characters/Townsman), [`characters/Townswoman`](../characters/Townswoman)
 
+## Synod of the Veil
+
+- **Role:** the secret council behind the Crown, the Church and the mines. Everything below is a *(proposal)*; the scenario describes only what the Synod does.
+- **Look:** a floor-length black robe, wide sleeves, black gloves, and a dusky veil over the whole face under a silver circlet with nine points. Nobody can tell the members apart, so Aldren needs the roster to learn their names.
+- **Signature** *(proposal)*: a small silver bell on the cord. There are nine members and nine bells, which fits the traitor's name, the Ninth Bell.
+- **Variants:** the stole shows the office: crimson for the Crown, gold for the Church, slate blue for the mines.
+- **General speed** *(proposal)*: 0.75. They do not fight.
+
+| Gesture | Clip | Scene use *(proposal)* |
+|---|---|---|
+| Decree | `decree` | Raises a hand, then brings it down on a verdict |
+| Speak a kill-rune | `speak_rune` | Reaches out and closes the fist |
+| Bless | `bless` | Public ceremonies |
+| Whisper | `whisper` | Intrigue at the Night of Masks |
+| Cower | `cower` | When Aldren corners one |
+
+- **Model:** [`characters/SynodMember`](../characters/SynodMember)
+
+## Envoy of the Gilded Hand
+
+- **Role:** speaks for the old banking families and offers Aldren the Gilded Throne ending. Look and speed are a *(proposal)*.
+- **Look:** an elegant woman in dark green damask woven with coins, a high fan collar lined in ember silk, hair in a braid and bun.
+- **Signature** *(proposal)*: her right hand is covered in gold leaf. A chained ledger hangs at her left hip.
+- **General speed** *(proposal)*: 0.9. She does not fight.
+
+| Gesture | Clip | Scene use *(proposal)* |
+|---|---|---|
+| Talk | `talk` | Negotiation |
+| Bow | `bow` | Greeting |
+| Offer a bargain | `offer_bargain` | Holds out the gilded hand, then closes it |
+| Weigh the price | `weigh_price` | Balances two choices in her palms |
+| Refuse | `refuse` | Turns an offer down |
+
+- **Model:** [`characters/GildedHandEnvoy`](../characters/GildedHandEnvoy)
+
+## Aldren's brothers
+
+- **Role:** the identical young men in the vats of the Crucible. Freeing at least three is needed for the secret ending.
+- **Look:** Aldren's own face, without his scar or the glow of his graft, which is only a pale outline. Linen shift, bare feet, a numbered brass tag on a cord.
+- **Vat:** a glass cylinder on an iron stand with a ring of ley-iron. It is a separate model, `Vat.glb`.
+- **General speed** *(proposal)*: 0.7, because he has never walked before. He does not fight.
+
+| Gesture | Clip | Scene use *(proposal)* |
+|---|---|---|
+| Float | `float` | Asleep in the vat |
+| Break free | `break_free` | Wakes, falls, gasps and stands up |
+| Look at his hands | `look_at_hands` | First moments of freedom |
+| See his own face | `see_own_face` | Meets Aldren |
+| Talk, beg, cower | `talk`, `beg`, `cower` | Dialogue and fear |
+
+- **Model:** [`characters/CrucibleBrother`](../characters/CrucibleBrother)
+
+## The Choir
+
+- **Role:** everyone ever grafted with ley-iron, absorbed into one mind under Deepvault.
+- **Look** *(proposal)*: no model of its own. One of Aldren's brothers stands in the middle with six townsfolk behind him, all turned to dark ley-iron with glowing eyes. They make every gesture at the same moment, and the light runs outwards through them when they speak.
+- **Scene:** [`characters/TheChoir`](../characters/TheChoir)
+
 ## Roles played by the Townsman
 
 Both use the Townsman model with a fixed look. Looks and speeds are a *(proposal)*.
@@ -225,5 +287,8 @@ Both use the Townsman model with a fixed look. Looks and speeds are a *(proposal
 7. Tessaly and Oduvar (done: first versions)
 8. Duke of Corvain (done: first version)
 9. Townsfolk, two body types with swappable parts (done: first versions)
+10. Rebel informant and philosophical drunk, reusing the Townsman (done: first versions)
+11. Synod member, envoy of the Gilded Hand, Aldren's brothers (done: first versions)
+12. The Choir, reusing a brother and the townsfolk (done: first version)
 
 Every humanoid should use the shared 27-bone `HumanoidSkeleton`, so that idle, walk, run, draw and sheathe work for all of them. Capes and sheaths add their own bones. Face bones are not in it yet. See [`characters/README.md`](../characters/README.md).

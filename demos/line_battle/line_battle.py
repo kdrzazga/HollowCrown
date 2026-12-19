@@ -9,30 +9,36 @@ from direct.gui.DirectGui import DirectFrame
 from direct.gui.OnscreenText import OnscreenText
 from panda3d.core import AmbientLight, CardMaker, DirectionalLight, Point2, Point3, TextNode, Vec3
 
-from common.runtime.character import Villager
+from common.runtime.character import Fighter
+from common.runtime.low_detail import LowDetailLoader
 from common.runtime.viewer import CharacterViewer
 from duel import ArmedCombatant, Duel, ImmortalRebel, UnarmedCombatant
-from low_detail import LowDetailLoader
 from roster import create_roster
 from UnboundRebel.unbound_rebel import UnboundRebel
+from walking_choir import WalkingChoir
 
 
 class LineBattle:
     def __init__(self, loader, parent):
         self.title = "Line battle"
         loader = LowDetailLoader(loader)
-        self.spacing = 2.8
+        self.spacing = 2.4
+        self.choir_width = 5.0
         self.start_distance = 4.5
         self.line_gap = 1.75
         self.looks = random.Random(7)
         roster = create_roster()
-        middle = (len(roster) - 1) / 2
-        self.duels = [self.create_duel(loader, parent, entry, (index - middle) * self.spacing) for index, entry in enumerate(roster)]
+        self.duels = [self.create_duel(loader, parent, entry, x) for entry, x in zip(roster, self.places(roster))]
+
+    def places(self, roster):
+        widths = [self.choir_width if character_class is WalkingChoir else self.spacing for character_class, _ in roster]
+        left = -sum(widths) / 2
+        return [left + sum(widths[:index]) + width / 2 for index, width in enumerate(widths)]
 
     def create_duel(self, loader, parent, entry, x):
         character_class, steps = entry
         character = character_class(loader, parent)
-        combatant = UnarmedCombatant if isinstance(character, Villager) else ArmedCombatant
+        combatant = ArmedCombatant if isinstance(character, Fighter) else UnarmedCombatant
         fighter = combatant(character, Vec3(x, self.line_gap, 0), 0)
         rebel_character = UnboundRebel(loader, parent)
         rebel_character.wardrobe.wear_random(self.looks)
@@ -95,9 +101,10 @@ class LineBattleDemo(CharacterViewer):
         self.touring = False
         self.tour_time, self.tour_length = 0.0, 8.0
         self.paused = False
-        self.farthest = 40.0
+        self.farthest = 60.0
         super().__init__(LineBattle)
         self.camLens.setFov(50)
+        self.camLens.setNearFar(0.1, 130)
         self.longest_step = 0.25
         self.duels = self.character.duels
         self.focus = self.render.attachNewNode("focus")
@@ -126,7 +133,7 @@ class LineBattleDemo(CharacterViewer):
     def help_lines(self):
         return (
             "HOLLOW CROWN - LINE BATTLE\n"
-            "1 ... 9, 0 watch one duel     Left / right arrow  previous / next duel     A  everyone\n"
+            "1 ... 9, 0 watch one of the first ten duels     Left / right arrow  previous / next duel     A  everyone\n"
             "T tour of all duels     Space turntable     P pause     M wireframe     Esc quit\n"
             "Left drag rotate     Right drag raise / lower     Wheel zoom"
         )
@@ -136,7 +143,7 @@ class LineBattleDemo(CharacterViewer):
         card = CardMaker("tile")
         card.setFrame(0, 1, 0, 1)
         card.setHasNormals(True)
-        for column in range(-22, 22):
+        for column in range(-34, 34):
             for row in range(-14, 16):
                 tile = ground.attachNewNode(card.generate())
                 tile.setPosHpr(column, row, 0, 0, -90, 0)
@@ -199,7 +206,7 @@ class LineBattleDemo(CharacterViewer):
         self.touring = self.spinning = False
         self.focused = None
         self.focus.setPos(0, 0.9, 0)
-        self.heading, self.pitch, self.distance, self.focus_height = 65.0, 15.0, 28.0, 0.8
+        self.heading, self.pitch, self.distance, self.focus_height = 65.0, 15.0, 42.0, 0.8
 
     def show_duel(self, index):
         self.touring = False

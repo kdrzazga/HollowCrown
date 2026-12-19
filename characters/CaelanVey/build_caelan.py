@@ -317,6 +317,13 @@ class CaelanOutfit(AldrenOutfit):
         paint_wound(tint, self.wound_distance(t, angle), fractal_noise(around * 14, across * 14 + t * 120, 3, 23), 0.0036)
         return self.m.make("ScarredArm", (0.4, 0.25, 0.18), 0.54, colour_map=self.m.save_image("scarred_arm_colour", colour))
 
+    def muscle_relief(self, t, angle):
+        biceps = 0.0065 * np.exp(-0.5 * ((t - 0.37) / 0.085) ** 2) * np.exp(-((np.angle(np.exp(1j * (angle - 4.55))) / 0.8) ** 2))
+        triceps = 0.0055 * np.exp(-0.5 * ((t - 0.32) / 0.10) ** 2) * np.exp(-((np.angle(np.exp(1j * (angle - 1.75))) / 0.8) ** 2))
+        forearm = 0.0050 * np.exp(-0.5 * ((t - 0.70) / 0.08) ** 2) * np.exp(-((np.angle(np.exp(1j * (angle - 3.4))) / 0.9) ** 2))
+        elbow = 0.0040 * np.exp(-0.5 * ((t - 0.565) / 0.025) ** 2) * np.exp(-((np.angle(np.exp(1j * (angle - 1.6))) / 0.5) ** 2))
+        return biceps + triceps + forearm + elbow
+
     def build_bare_arm(self):
         bones = ["upper_arm.L", "forearm.L"]
         joint = np.array([0.19, 0.010, 1.485])
@@ -325,13 +332,9 @@ class CaelanOutfit(AldrenOutfit):
         radii = [(0.0008, 0.0008), (0.020, 0.024), (0.039, 0.044), (0.049, 0.053), (0.0525, 0.0560), (0.0450, 0.0490), (0.0385, 0.0410), (0.0405, 0.0420), (0.0270, 0.0320)]
 
         def muscle(t, angle):
-            biceps = 0.0065 * np.exp(-0.5 * ((t - 0.37) / 0.085) ** 2) * np.exp(-((np.angle(np.exp(1j * (angle - 4.55))) / 0.8) ** 2))
-            triceps = 0.0055 * np.exp(-0.5 * ((t - 0.32) / 0.10) ** 2) * np.exp(-((np.angle(np.exp(1j * (angle - 1.75))) / 0.8) ** 2))
-            forearm = 0.0050 * np.exp(-0.5 * ((t - 0.70) / 0.08) ** 2) * np.exp(-((np.angle(np.exp(1j * (angle - 3.4))) / 0.9) ** 2))
-            elbow = 0.0040 * np.exp(-0.5 * ((t - 0.565) / 0.025) ** 2) * np.exp(-((np.angle(np.exp(1j * (angle - 1.6))) / 0.5) ** 2))
             distance = self.wound_distance(t, angle)
             welt = 0.0016 * np.exp(-(((distance - 0.0055) / 0.0030) ** 2)) - 0.0024 * np.exp(-((distance / 0.0030) ** 2))
-            return biceps + triceps + forearm + elbow + welt
+            return self.muscle_relief(t, angle) + welt
 
         rows, segments = 150, 72
         points = self.builder.tube_points(path, radii, segments, muscle, rows)

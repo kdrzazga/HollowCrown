@@ -30,7 +30,7 @@ class Bless(Gesture):
 
 class Whisper(Gesture):
     def __init__(self, calm):
-        leaning = calm.vary(right_wrist=(-0.165, -0.255, 1.520), right_elbow=(-0.80, 0.10, -0.80), right_hand=(-30, 8, 0), right_curl=(10, 14, 4), chest=(10, 0, 8), neck=(6, 0, 6), head=(6, 0, 14))
+        leaning = calm.vary(right_wrist=(-0.180, -0.285, 1.510), right_elbow=(-0.80, 0.10, -0.80), right_hand=(-30, 8, 0), right_curl=(10, 14, 4), chest=(10, 0, 8), neck=(6, 0, 6), head=(6, 0, 14))
         closer = leaning.vary(chest=(13, 0, 9), head=(8, 6, 17))
         super().__init__("whisper", calm, [(20, leaning), (38, closer), (54, leaning), (70, closer), (82, leaning), (106, calm)])
 
