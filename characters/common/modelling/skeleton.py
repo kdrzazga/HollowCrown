@@ -1,0 +1,183 @@
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+
+
+class Skeleton:
+    def __init__(self, name):
+        self.name = name
+        self.bones = {}
+        self.armature = None
+
+    def add_bone(self, name, head, tail, parent=None, roll_axis=None):
+        self.bones[name] = (tuple(map(float, head)), tuple(map(float, tail)), parent, roll_axis)
+
+    def create(self):
+        data = bpy.data.armatures.new(f"{self.name}Rig")
+        self.armature = bpy.data.objects.new(self.name, data)
+        bpy.context.collection.objects.link(self.armature)
+        bpy.context.view_layer.objects.active = self.armature
+        bpy.ops.object.mode_set(mode="EDIT")
+        for name, (head, tail, parent, roll_axis) in self.bones.items():
+            bone = data.edit_bones.new(name)
+            bone.head, bone.tail = head, tail
+            if parent:
+                bone.parent = data.edit_bones[parent]
+            if roll_axis is not None:
+                bone.align_roll(Vector(roll_axis))
+        bpy.ops.object.mode_set(mode="OBJECT")
+        for bone in self.armature.pose.bones:
+            bone.rotation_mode = "QUATERNION"
+
+    def rest_matrices(self):
+        return {name: self.armature.data.bones[name].matrix_local.copy() for name in self.bones}
+
+    def segment_distance(self, points, name):
+        head, tail = (np.array(p, float) for p in self.bones[name][:2])
+        axis = tail - head
+        t = np.clip((points - head) @ axis / (axis @ axis), 0, 1)
+        return np.linalg.norm(points - head - t[:, None] * axis, axis=1)
+
+    def proximity_weights(self, points, names):
+        influence = np.stack([1 / (self.segment_distance(points, n) + 0.004) ** 5 for n in names])
+        return dict(zip(names, influence / influence.sum(0)))
+
+    def strongest_four(self, weights):
+        names = list(weights)
+        table = np.stack([np.broadcast_to(weights[n], np.shape(weights[names[0]])) for n in names])
+        if len(names) > 4:
+            threshold = np.sort(table, axis=0)[-4]
+            table = np.where(table < threshold, 0, table)
+        table = np.where(table < 0.01, 0, table)
+        return names, table / table.sum(0)
+
+    def bind(self, obj, bones):
+        points = np.array([v.co for v in obj.data.vertices])
+        weights = bones(points) if callable(bones) else self.proximity_weights(points, bones)
+        names, table = self.strongest_four(weights)
+        for name, values in zip(names, table):
+            if not values.any():
+                continue
+            group = obj.vertex_groups.new(name=name)
+            for index in np.nonzero(values)[0]:
+                group.add([int(index)], float(values[index]), "REPLACE")
+        obj.parent = self.armature
+        obj.modifiers.new("Rig", "ARMATURE").object = self.armature
+
+
+class HumanoidSkeleton(Skeleton):
+    def __init__(self, name):
+        super().__init__(name)
+        self.add_bone("hips", (0, 0, 0.98), (0, 0, 1.10))
+        self.add_bone("spine", (0, 0, 1.10), (0, 0, 1.28), "hips")
+        self.add_bone("chest", (0, 0, 1.28), (0, 0.01, 1.52), "spine")
+        self.add_bone("neck", (0, 0.01, 1.52), (0, 0, 1.64), "chest")
+        self.add_bone("head", (0, 0, 1.64), (0, 0, 1.86), "neck")
+        for side, sign in (("L", 1), ("R", -1)):
+            self.add_arm(side, sign)
+            self.add_leg(side, sign)
+
+    def add_arm(self, side, sign):
+        self.add_bone(f"clavicle.{side}", (sign * 0.03, 0.01, 1.50), (sign * 0.19, 0.01, 1.485), "chest")
+        self.add_bone(f"upper_arm.{side}", (sign * 0.19, 0.01, 1.485), (sign * 0.272, 0.022, 1.215), f"clavicle.{side}")
+        self.add_bone(f"forearm.{side}", (sign * 0.272, 0.022, 1.215), (sign * 0.335, -0.030, 0.965), f"upper_arm.{side}")
+        self.add_bone(f"hand.{side}", (sign * 0.335, -0.030, 0.965), (sign * 0.345, -0.045, 0.872), f"forearm.{side}")
+        self.add_bone(f"fingers.{side}", (sign * 0.345, -0.045, 0.872), (sign * 0.342, -0.050, 0.828), f"hand.{side}")
+        self.add_bone(f"fingertips.{side}", (sign * 0.342, -0.050, 0.828), (sign * 0.326, -0.052, 0.788), f"fingers.{side}")
+        self.add_bone(f"thumb.{side}", (sign * 0.334, -0.062, 0.925), (sign * 0.319, -0.101, 0.855), f"hand.{side}")
+        self.add_bone(f"grip.{side}", (sign * 0.312, -0.115, 0.868), (sign * 0.312, -0.215, 0.868), f"hand.{side}", (0, 0, -1))
+
+    def add_leg(self, side, sign):
+        self.add_bone(f"thigh.{side}", (sign * 0.095, 0, 0.94), (sign * 0.115, -0.005, 0.52), "hips")
+        self.add_bone(f"shin.{side}", (sign * 0.115, -0.005, 0.52), (sign * 0.130, 0.025, 0.09), f"thigh.{side}")
+        self.add_bone(f"foot.{side}", (sign * 0.130, 0.025, 0.09), (sign * 0.145, -0.15, 0.03), f"shin.{side}")
+
+
+class Pose:
+    def __init__(self, skeleton):
+        self.skeleton = skeleton
+        self.rest = skeleton.rest_matrices()
+        self.parents = {name: bone[2] for name, bone in skeleton.bones.items()}
+        self.heads = {name: Vector(bone[0]) for name, bone in skeleton.bones.items()}
+        self.local = {}
+        self.fixed = {}
+        self.delta = {}
+        self.reach_error = 0.0
+
+    def rotate(self, name, pitch=0.0, roll=0.0, yaw=0.0, shift=(0, 0, 0)):
+        turn = Matrix.Rotation(np.radians(yaw), 4, "Z") @ Matrix.Rotation(np.radians(roll), 4, "Y") @ Matrix.Rotation(np.radians(pitch), 4, "X")
+        self.set_local(name, turn, shift)
+
+    def rotate_about(self, name, axis, angle):
+        self.set_local(name, Matrix.Rotation(np.radians(angle), 4, Vector(axis)))
+
+    def set_local(self, name, turn, shift=(0, 0, 0)):
+        head = self.heads[name]
+        self.local[name] = Matrix.Translation(head + Vector(shift)) @ turn @ Matrix.Translation(-head)
+
+    def solve(self):
+        for name, parent in self.parents.items():
+            if name in self.fixed:
+                self.delta[name] = self.fixed[name]
+                continue
+            base = self.delta[parent] if parent else Matrix.Identity(4)
+            self.delta[name] = base @ self.local[name] if name in self.local else base.copy()
+
+    def matrix(self, name):
+        return self.delta[name] @ self.rest[name]
+
+    def point(self, name, rest_point=None):
+        return self.delta[name] @ (self.heads[name] if rest_point is None else Vector(rest_point))
+
+    def basis(self, name):
+        parent = self.parents[name]
+        base = self.delta[parent] if parent else Matrix.Identity(4)
+        rest = self.rest[name]
+        return rest.inverted() @ base.inverted() @ self.delta[name] @ rest
+
+    def limb_frame(self, along, normal):
+        along = along.normalized()
+        normal = (normal - along * normal.dot(along)).normalized()
+        return Matrix((along, normal.cross(along), normal)).transposed()
+
+    def reach(self, upper, lower, end, target, pole, rest_pole):
+        root, joint, tip = self.heads[upper], self.heads[lower], self.heads[end]
+        origin = self.delta[self.parents[upper]] @ root
+        first, second = (joint - root).length, (tip - joint).length
+        gap = target - origin
+        distance = min(max(gap.length, abs(first - second) + 0.001), (first + second) * 0.9995)
+        self.reach_error = max(self.reach_error, abs(gap.length - distance))
+        direction = gap.normalized()
+        pole = Vector(pole)
+        side = (pole - direction * pole.dot(direction)).normalized()
+        cosine = (first**2 + distance**2 - second**2) / (2 * first * distance)
+        bend = origin + direction * first * cosine + side * first * max(0.0, 1 - cosine**2) ** 0.5
+        end_point = origin + direction * distance
+        normal = direction.cross(side)
+        rest_normal = (tip - root).cross(Vector(rest_pole))
+        for name, start, finish, rest_start, rest_finish in ((upper, origin, bend, root, joint), (lower, bend, end_point, joint, tip)):
+            turn = self.limb_frame(finish - start, normal) @ self.limb_frame(rest_finish - rest_start, rest_normal).transposed()
+            self.fixed[name] = Matrix.Translation(start) @ turn.to_4x4() @ Matrix.Translation(-rest_start)
+        return end_point
+
+    def place_foot(self, side, ankle, pitch, pole, yaw=0.0):
+        end = self.reach(f"thigh.{side}", f"shin.{side}", f"foot.{side}", ankle, pole, (0, -1, 0))
+        turn = Matrix.Rotation(np.radians(yaw), 4, "Z") @ Matrix.Rotation(np.radians(pitch), 4, "X")
+        self.fixed[f"foot.{side}"] = Matrix.Translation(end) @ turn @ Matrix.Translation(-self.heads[f"foot.{side}"])
+
+    def place_grip(self, side, grip, pole, slant=0.0):
+        axes = grip.to_3x3()
+        centre = grip.translation - axes.col[1] * 0.07
+        turn = Matrix.Translation(centre) @ Matrix.Rotation(np.radians(-slant), 4, axes.col[0]) @ Matrix.Translation(-centre)
+        rest = self.rest[f"grip.{side}"].inverted()
+        hand = turn @ grip @ rest
+        wrist = hand @ self.heads[f"hand.{side}"]
+        end = self.reach(f"upper_arm.{side}", f"forearm.{side}", f"hand.{side}", wrist, pole, (0, 1, 0))
+        self.fixed[f"hand.{side}"] = Matrix.Translation(end - wrist) @ hand
+        self.fixed[f"grip.{side}"] = Matrix.Translation(end - wrist) @ grip @ rest
+
+    def curl(self, side, fingers, tips, thumb):
+        sign = 1 if side == "L" else -1
+        self.rotate(f"fingers.{side}", roll=sign * fingers)
+        self.rotate(f"fingertips.{side}", roll=sign * tips)
+        self.rotate(f"thumb.{side}", roll=sign * thumb, yaw=-sign * thumb * 0.6)

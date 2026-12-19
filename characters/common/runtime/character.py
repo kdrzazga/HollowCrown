@@ -1,0 +1,200 @@
+import json
+from pathlib import Path
+
+from direct.actor.Actor import Actor
+from panda3d.core import Filename, LMatrix4, Vec3
+
+
+class Character:
+    def __init__(self, loader, parent, folder, name):
+        self.loader = loader
+        self.folder = Path(folder)
+        self.part = "modelRoot"
+        self.fade_time = 0.22
+        self.clips = json.loads((self.folder / f"{name}.motions.json").read_text(encoding="utf-8"))
+        self.actor = self.load_actor(name)
+        self.actor.reparentTo(parent)
+        self.actor.setBlend(animBlend=True, frameBlend=True)
+        self.weights = {clip: 0.0 for clip in self.clips}
+        self.current_clip = None
+        self.step = Vec3(0)
+
+    def load_model(self, name):
+        path = self.folder / f"{name}.glb"
+        if not path.exists():
+            raise FileNotFoundError(f"{path} is missing; run the character's build script in Blender")
+        return self.loader.loadModel(Filename.fromOsSpecific(str(path)))
+
+    def load_actor(self, name):
+        model = self.load_model(name)
+        bundles = {node.node().getBundle().getName(): node for node in model.findAllMatches("**/+AnimBundleNode")}
+        missing = set(self.clips) - set(bundles)
+        if missing:
+            raise ValueError(f"{name}.glb has no clips named {sorted(missing)}; rebuild the character")
+        actor = Actor()
+        actor.loadModel(model, copy=False, autoBindAnims=False)
+        actor.loadAnims({clip: bundles[clip] for clip in self.clips})
+        return actor
+
+    def control(self, clip):
+        return self.actor.getAnimControl(clip)
+
+    def last_frame(self, clip):
+        return self.clips[clip]["frames"] - 1
+
+    def start_clip(self, clip, keep_phase=False, restart=False):
+        if clip == self.current_clip and not restart:
+            return
+        control, last = self.control(clip), self.last_frame(clip)
+        if not self.clips[clip]["loops"]:
+            control.play(0, last)
+        elif keep_phase and self.current_clip:
+            phase = self.control(self.current_clip).getFrame() / self.clips[self.current_clip]["frames"]
+            control.pose(int(phase * self.clips[clip]["frames"]) % (last + 1))
+            control.loop(False, 0, last)
+        else:
+            control.loop(True, 0, last)
+        self.current_clip = clip
+
+    def blend_clips(self, dt):
+        step = dt / self.fade_time
+        for clip, weight in self.weights.items():
+            goal = 1.0 if clip == self.current_clip else 0.0
+            self.weights[clip] = min(goal, weight + step) if weight < goal else max(goal, weight - step)
+        if not any(self.weights.values()):
+            self.weights[self.current_clip] = 1.0
+        for clip, weight in self.weights.items():
+            self.actor.setControlEffect(clip, weight)
+            if weight == 0.0 and clip != self.current_clip:
+                self.control(clip).stop()
+
+    def advance(self, dt):
+        self.blend_clips(dt)
+        self.step = Vec3(0, -self.ground_speed * dt, 0)
+
+    @property
+    def ground_speed(self):
+        total = sum(self.weights.values()) or 1.0
+        return sum(weight * self.clips[clip]["speed"] for clip, weight in self.weights.items()) / total
+
+    def joint_rest_matrix(self, joint_name):
+        matrix = LMatrix4()
+        self.actor.getPartBundle(self.part).findChild(joint_name).getNetTransform(matrix)
+        return matrix
+
+    def socket(self, joint_name):
+        return self.actor.exposeJoint(None, self.part, joint_name)
+
+
+class Humanoid(Character):
+    def __init__(self, loader, parent, folder, name):
+        super().__init__(loader, parent, folder, name)
+        self.gaits = ("idle", "walk", "run")
+        self.gait = "idle"
+
+    def set_gait(self, gait):
+        if gait not in self.gaits:
+            raise ValueError(f"Unknown gait {gait!r}; expected one of {self.gaits}")
+        self.gait = gait
+
+    def gait_clip(self):
+        return self.gait
+
+    def advance(self, dt):
+        self.start_clip(self.gait_clip(), keep_phase=self.gait != "idle")
+        super().advance(dt)
+
+
+class Weapon:
+    def __init__(self, model, rest_matrix):
+        self.model = model
+        self.offset = LMatrix4(rest_matrix)
+        self.offset.invertInPlace()
+
+    def attach(self, socket):
+        self.model.reparentTo(socket)
+        self.model.setMat(self.offset)
+
+
+class Swordsman(Humanoid):
+    def __init__(self, loader, parent, folder, name, weapon_name="Sword"):
+        super().__init__(loader, parent, folder, name)
+        self.weapon = Weapon(self.load_model(weapon_name), self.joint_rest_matrix("scabbard"))
+        self.sockets = {"sword_to_hand": self.socket("grip.R"), "sword_to_sheath": self.socket("scabbard")}
+        self.weapon.attach(self.sockets["sword_to_sheath"])
+        self.fight_moves = [clip for clip, details in self.clips.items() if "windows" in details]
+        self.gait_fade, self.fight_fade = self.fade_time, 0.12
+        self.armed = False
+        self.action = None
+        self.queued_move = None
+        self.pending_events = {}
+        self.travelled = 0.0
+
+    def gait_clip(self):
+        return f"{self.gait}_armed" if self.armed else self.gait
+
+    def toggle_sword(self):
+        if not self.action:
+            self.start_action("sheathe" if self.armed else "draw")
+
+    def perform(self, move):
+        if move not in self.fight_moves:
+            raise ValueError(f"Unknown fight move {move!r}; expected one of {self.fight_moves}")
+        if self.action == "sheathe":
+            return
+        if self.action:
+            self.queued_move = move
+        elif self.armed:
+            self.start_action(move)
+        else:
+            self.queued_move = move
+            self.start_action("draw")
+
+    def start_action(self, action):
+        self.action = action
+        self.pending_events = dict(self.clips[action]["events"])
+        self.travelled = 0.0
+        self.fade_time = self.fight_fade if action in self.fight_moves else self.gait_fade
+        self.start_clip(action, restart=True)
+
+    @property
+    def open_windows(self):
+        if self.action not in self.fight_moves:
+            return []
+        frame = self.control(self.action).getFrame()
+        return [window for window, (first, last) in self.clips[self.action]["windows"].items() if first <= frame <= last]
+
+    def travel_step(self, finished):
+        details = self.clips[self.action]
+        if "travel" not in details:
+            return Vec3(0)
+        first, last = details["travel_frames"]
+        progress = 1.0 if finished else (self.control(self.action).getFullFframe() - first) / (last - first)
+        progress = min(1.0, max(0.0, progress))
+        travelled = progress * progress * (3 - 2 * progress)
+        step = Vec3(*details["travel"], 0) * (travelled - self.travelled)
+        self.travelled = travelled
+        return step
+
+    def advance(self, dt):
+        if not self.action:
+            super().advance(dt)
+            return
+        self.blend_clips(dt)
+        control = self.control(self.action)
+        finished = not control.isPlaying()
+        self.step = Vec3(0, -self.ground_speed * dt, 0) + self.travel_step(finished)
+        for event, frame in list(self.pending_events.items()):
+            if finished or control.getFrame() >= frame:
+                self.weapon.attach(self.sockets[event])
+                del self.pending_events[event]
+        if finished:
+            self.finish_action()
+
+    def finish_action(self):
+        if self.action in ("draw", "sheathe"):
+            self.armed = self.action == "draw"
+        self.action = None
+        if self.queued_move:
+            move, self.queued_move = self.queued_move, None
+            self.start_action(move)

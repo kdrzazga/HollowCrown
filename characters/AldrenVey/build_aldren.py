@@ -1,346 +1,33 @@
 import math
 import sys
+import traceback
 from pathlib import Path
 
-import bmesh
 import bpy
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Vector
 
-OUTPUT_DIR = Path(__file__).resolve().parent
-TEXTURE_DIR = OUTPUT_DIR / "textures"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from common.modelling.cape import Cape
+from common.modelling.character import SwordsmanBuilder
+from common.modelling.sculpting import MaterialLibrary, bump, fractal_noise, monotone_curve, smoothstep, superellipse, value_noise
+from common.modelling.weapons import Longsword
+
 CHIN_HEIGHT = 1.625
 EYE_X, EYE_Z, EYE_RADIUS = 0.0320, 0.1175, 0.0122
 
 
-def smoothstep(low, high, value):
-    t = np.clip((value - low) / (high - low), 0.0, 1.0)
-    return t * t * (3 - 2 * t)
-
-
-def bump(dx, dz, width, height):
-    return np.exp(-0.5 * ((dx / width) ** 2 + (dz / height) ** 2))
-
-
-def monotone_curve(keys, values, at):
-    keys, values = np.asarray(keys, float), np.asarray(values, float)
-    steps = np.diff(keys)
-    slopes = np.diff(values) / steps
-    tangents = np.zeros_like(values)
-    tangents[0], tangents[-1] = slopes[0], slopes[-1]
-    same_sign = slopes[:-1] * slopes[1:] > 0
-    with np.errstate(divide="ignore", invalid="ignore"):
-        harmonic = 2 * slopes[:-1] * slopes[1:] / (slopes[:-1] + slopes[1:])
-    tangents[1:-1] = np.where(same_sign, harmonic, 0)
-    at = np.clip(at, keys[0], keys[-1])
-    i = np.clip(np.searchsorted(keys, at, side="right") - 1, 0, len(steps) - 1)
-    t = (at - keys[i]) / steps[i]
-    return (
-        (2 * t**3 - 3 * t**2 + 1) * values[i]
-        + (t**3 - 2 * t**2 + t) * steps[i] * tangents[i]
-        + (-2 * t**3 + 3 * t**2) * values[i + 1]
-        + (t**3 - t**2) * steps[i] * tangents[i + 1]
-    )
-
-
-def value_noise(x, y, seed=0):
-    def lattice(ix, iy):
-        h = np.sin(ix * 127.1 + iy * 311.7 + seed * 74.7) * 43758.5453
-        return h - np.floor(h)
-
-    ix, iy = np.floor(x), np.floor(y)
-    fx, fy = x - ix, y - iy
-    fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
-    bottom = lattice(ix, iy) * (1 - fx) + lattice(ix + 1, iy) * fx
-    top = lattice(ix, iy + 1) * (1 - fx) + lattice(ix + 1, iy + 1) * fx
-    return (bottom * (1 - fy) + top * fy) * 2 - 1
-
-
-def fractal_noise(x, y, octaves=4, seed=0):
-    total, amplitude = np.zeros(np.broadcast(x, y).shape), 0.5
-    for octave in range(octaves):
-        total += amplitude * value_noise(x * 2**octave, y * 2**octave, seed + octave)
-        amplitude *= 0.5
-    return total
-
-
-def superellipse(theta, width, front, back, power):
-    sine, cosine = np.sin(theta), np.cos(theta)
-    x = width * np.sign(sine) * np.abs(sine) ** (2 / power)
-    reach = np.where(cosine > 0, front, back)
-    forward = reach * np.sign(cosine) * np.abs(cosine) ** (2 / power)
-    return x, forward
-
-
-class MaterialLibrary:
-    def __init__(self):
-        self.leather_normal = self.make_leather_normal()
-        self.cloth_normal = self.make_cloth_normal()
-        self.items = {
+class AldrenMaterials(MaterialLibrary):
+    def define(self):
+        return super().define() | {
             "jacket": self.make("JacketLeather", (0.011, 0.017, 0.028), 0.42, normal=self.leather_normal),
             "cape": self.make("CapeWool", (0.010, 0.017, 0.032), 0.78, normal=self.cloth_normal),
             "lining": self.make("CapeLining", (0.035, 0.014, 0.018), 0.85, normal=self.cloth_normal),
             "cuirass": self.make("CuirassLeather", (0.026, 0.052, 0.086), 0.40, normal=self.leather_normal),
-            "strap": self.make("StrapLeather", (0.026, 0.020, 0.017), 0.50, normal=self.leather_normal),
-            "cloth": self.make("WoolCloth", (0.014, 0.015, 0.018), 0.92, normal=self.cloth_normal),
             "trousers": self.make("TrouserWool", (0.024, 0.026, 0.032), 0.88, normal=self.cloth_normal),
             "boots": self.make("BootLeather", (0.018, 0.016, 0.015), 0.42, normal=self.leather_normal),
-            "steel": self.make("WornSteel", (0.46, 0.47, 0.49), 0.34, metallic=1.0),
-            "leyiron": self.make("LeyIron", (0.06, 0.22, 0.60), 0.25, metallic=0.6, emission=(0.04, 0.25, 1.0)),
         }
-
-    def __getitem__(self, key):
-        return self.items[key]
-
-    def save_image(self, name, pixels, colour=True):
-        height, width = pixels.shape[:2]
-        rgba = np.ones((height, width, 4), np.float32)
-        rgba[..., : pixels.shape[2]] = pixels
-        image = bpy.data.images.new(name, width, height, alpha=pixels.shape[2] == 4)
-        image.colorspace_settings.name = "sRGB" if colour else "Non-Color"
-        image.pixels.foreach_set(np.clip(rgba, 0, 1).ravel())
-        image.filepath_raw = str(TEXTURE_DIR / f"{name}.png")
-        image.file_format = "PNG"
-        image.save()
-        return image
-
-    def normal_from_height(self, name, height, strength):
-        dx = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) * strength
-        dy = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) * strength
-        length = np.sqrt(dx**2 + dy**2 + 1)
-        normal = np.stack([-dx / length, -dy / length, 1 / length], -1) * 0.5 + 0.5
-        return self.save_image(name, normal, colour=False)
-
-    def make_leather_normal(self):
-        size, cells = 512, 26
-        rng = np.random.default_rng(7)
-        points = rng.random((cells, cells, 2))
-        ys, xs = np.mgrid[0:size, 0:size] / size * cells
-        nearest = np.full((size, size), 9.0)
-        second = np.full((size, size), 9.0)
-        for oy in (-1, 0, 1):
-            for ox in (-1, 0, 1):
-                cx, cy = np.floor(xs).astype(int) + ox, np.floor(ys).astype(int) + oy
-                point = points[cy % cells, cx % cells]
-                distance = np.hypot(cx + point[..., 0] - xs, cy + point[..., 1] - ys)
-                second = np.where(distance < nearest, nearest, np.minimum(second, distance))
-                nearest = np.minimum(nearest, distance)
-        return self.normal_from_height("leather_normal", smoothstep(0.0, 0.28, second - nearest), 0.30)
-
-    def make_cloth_normal(self):
-        ys, xs = np.mgrid[0:256, 0:256] / 256 * 2 * np.pi * 32
-        weave = np.sin(xs) * np.sin(ys) + 0.4 * np.sin(xs + ys)
-        return self.normal_from_height("cloth_normal", weave, 0.35)
-
-    def make(self, name, colour, roughness, metallic=0.0, emission=None, normal=None, colour_map=None, emission_map=None, alpha=False):
-        material = bpy.data.materials.new(name)
-        material.use_nodes = True
-        nodes, links = material.node_tree.nodes, material.node_tree.links
-        shader = next(node for node in nodes if node.type == "BSDF_PRINCIPLED")
-        shader.inputs["Base Color"].default_value = (*colour, 1)
-        shader.inputs["Roughness"].default_value = roughness
-        shader.inputs["Metallic"].default_value = metallic
-        if emission:
-            shader.inputs["Emission Color"].default_value = (*emission, 1)
-            shader.inputs["Emission Strength"].default_value = 1.0
-        if colour_map:
-            node = nodes.new("ShaderNodeTexImage")
-            node.image = colour_map
-            links.new(node.outputs["Color"], shader.inputs["Base Color"])
-            if alpha:
-                links.new(node.outputs["Alpha"], shader.inputs["Alpha"])
-        if emission_map:
-            node = nodes.new("ShaderNodeTexImage")
-            node.image = emission_map
-            links.new(node.outputs["Color"], shader.inputs["Emission Color"])
-            shader.inputs["Emission Strength"].default_value = 1.0
-        if normal:
-            node = nodes.new("ShaderNodeTexImage")
-            node.image = normal
-            bend = nodes.new("ShaderNodeNormalMap")
-            links.new(node.outputs["Color"], bend.inputs["Color"])
-            links.new(bend.outputs["Normal"], shader.inputs["Normal"])
-        return material
-
-
-class Skeleton:
-    def __init__(self):
-        self.bones = {
-            "hips": ((0, 0, 0.98), (0, 0, 1.10), None),
-            "spine": ((0, 0, 1.10), (0, 0, 1.28), "hips"),
-            "chest": ((0, 0, 1.28), (0, 0.01, 1.52), "spine"),
-            "neck": ((0, 0.01, 1.52), (0, 0, 1.64), "chest"),
-            "head": ((0, 0, 1.64), (0, 0, 1.86), "neck"),
-        }
-        for side, sign in (("L", 1), ("R", -1)):
-            self.bones |= {
-                f"clavicle.{side}": ((sign * 0.03, 0.01, 1.50), (sign * 0.19, 0.01, 1.485), "chest"),
-                f"upper_arm.{side}": ((sign * 0.19, 0.01, 1.485), (sign * 0.272, 0.022, 1.215), f"clavicle.{side}"),
-                f"forearm.{side}": ((sign * 0.272, 0.022, 1.215), (sign * 0.335, -0.030, 0.965), f"upper_arm.{side}"),
-                f"hand.{side}": ((sign * 0.335, -0.030, 0.965), (sign * 0.352, -0.055, 0.80), f"forearm.{side}"),
-                f"thigh.{side}": ((sign * 0.095, 0, 0.94), (sign * 0.115, -0.005, 0.52), "hips"),
-                f"shin.{side}": ((sign * 0.115, -0.005, 0.52), (sign * 0.130, 0.025, 0.09), f"thigh.{side}"),
-                f"foot.{side}": ((sign * 0.130, 0.025, 0.09), (sign * 0.145, -0.15, 0.03), f"shin.{side}"),
-            }
-        self.armature = self.create()
-
-    def create(self):
-        data = bpy.data.armatures.new("AldrenRig")
-        rig = bpy.data.objects.new("AldrenVey", data)
-        bpy.context.collection.objects.link(rig)
-        bpy.context.view_layer.objects.active = rig
-        bpy.ops.object.mode_set(mode="EDIT")
-        for name, (head, tail, parent) in self.bones.items():
-            bone = data.edit_bones.new(name)
-            bone.head, bone.tail = head, tail
-            if parent:
-                bone.parent = data.edit_bones[parent]
-        bpy.ops.object.mode_set(mode="OBJECT")
-        return rig
-
-    def segment_distance(self, points, name):
-        head, tail = (np.array(p, float) for p in self.bones[name][:2])
-        axis = tail - head
-        t = np.clip((points - head) @ axis / (axis @ axis), 0, 1)
-        return np.linalg.norm(points - head - t[:, None] * axis, axis=1)
-
-    def bind(self, obj, bone_names):
-        points = np.array([obj.matrix_world @ v.co for v in obj.data.vertices])
-        influence = np.stack([1 / (self.segment_distance(points, n) + 0.004) ** 5 for n in bone_names])
-        influence /= influence.sum(0)
-        influence[influence < 0.02] = 0
-        influence /= influence.sum(0)
-        for name, weights in zip(bone_names, influence):
-            group = obj.vertex_groups.new(name=name)
-            for index in np.nonzero(weights)[0]:
-                group.add([int(index)], float(weights[index]), "REPLACE")
-        obj.parent = self.armature
-        obj.modifiers.new("Rig", "ARMATURE").object = self.armature
-
-
-class CharacterBuilder:
-    def __init__(self):
-        TEXTURE_DIR.mkdir(parents=True, exist_ok=True)
-        bpy.ops.wm.read_factory_settings(use_empty=True)
-        self.materials = MaterialLibrary()
-        self.skeleton = Skeleton()
-        self.parts = []
-
-    def add_mesh(self, name, vertices, faces, material, bones, uvs=None, smooth=True):
-        mesh = bpy.data.meshes.new(name)
-        mesh.from_pydata([tuple(map(float, v)) for v in vertices], [], faces)
-        obj = bpy.data.objects.new(name, mesh)
-        bpy.context.collection.objects.link(obj)
-        mesh.materials.append(material)
-        layer = mesh.uv_layers.new(name="UVMap")
-        for polygon in mesh.polygons:
-            polygon.use_smooth = smooth
-            for loop_index in polygon.loop_indices:
-                vertex = mesh.loops[loop_index].vertex_index
-                if uvs is not None:
-                    layer.data[loop_index].uv = uvs[vertex]
-                else:
-                    co, normal = mesh.vertices[vertex].co, polygon.normal
-                    axis = max(range(3), key=lambda i: abs(normal[i]))
-                    layer.data[loop_index].uv = [co[i] * 6 for i in range(3) if i != axis]
-        self.parts.append((obj, bones))
-        return obj
-
-    def add_grid(self, name, points, material, bones, uv=None, wrap=False, cap_start=False, cap_end=False, flip=False):
-        rows, columns = points.shape[:2]
-        vertices = points.reshape(-1, 3)
-        faces = []
-        for r in range(rows - 1):
-            for c in range(columns if wrap else columns - 1):
-                d = (c + 1) % columns
-                quad = (r * columns + c, r * columns + d, (r + 1) * columns + d, (r + 1) * columns + c)
-                faces.append(quad[::-1] if flip else quad)
-        if cap_start:
-            faces.append(tuple(range(columns)) if flip else tuple(range(columns))[::-1])
-        if cap_end:
-            ring = tuple((rows - 1) * columns + c for c in range(columns))
-            faces.append(ring[::-1] if flip else ring)
-        if uv is None:
-            along = np.cumsum(np.r_[0, np.linalg.norm(np.diff(points, axis=0), axis=2).mean(1)])
-            closed = np.concatenate([points, points[:, :1]], 1) if wrap else points
-            around = np.cumsum(np.r_[0, np.linalg.norm(np.diff(closed, axis=1), axis=2).mean(0)])[:columns]
-            uv = np.stack(np.meshgrid(around * 13, along * 13), -1)
-        return self.add_mesh(name, vertices, faces, material, bones, uv.reshape(-1, 2))
-
-    def recalculate(self, obj):
-        edit = bmesh.new()
-        edit.from_mesh(obj.data)
-        bmesh.ops.recalc_face_normals(edit, faces=edit.faces)
-        edit.to_mesh(obj.data)
-        edit.free()
-
-    def apply_modifier(self, obj, kind, **settings):
-        modifier = obj.modifiers.new(kind, kind)
-        for key, value in settings.items():
-            setattr(modifier, key, value)
-        bpy.context.view_layer.objects.active = obj
-        bpy.ops.object.modifier_apply(modifier=modifier.name)
-
-    def tube_points(self, path, radii, segments, displace=None, rows=None, reference=(0, 1, 0)):
-        path, radii = np.asarray(path, float), np.asarray(radii, float)
-        if radii.ndim == 1:
-            radii = np.stack([radii, radii], 1)
-        keys = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
-        at = np.linspace(0, keys[-1], rows or len(path) * 6)
-        centre = np.stack([monotone_curve(keys, path[:, i], at) for i in range(3)], 1)
-        size = np.stack([monotone_curve(keys, radii[:, i], at) for i in range(2)], 1)
-        tangent = np.gradient(centre, at, axis=0)
-        tangent /= np.linalg.norm(tangent, axis=1)[:, None]
-        side = np.cross(np.broadcast_to(reference, tangent.shape), tangent)
-        side /= np.linalg.norm(side, axis=1)[:, None]
-        front = np.cross(tangent, side)
-        angle = np.linspace(0, 2 * np.pi, segments, endpoint=False)
-        grow = np.zeros((len(at), segments))
-        if displace:
-            grow = displace(at[:, None] / keys[-1], angle[None, :])
-        wide, deep = size[:, :1] + grow, size[:, 1:] + grow
-        return centre[:, None] + side[:, None] * (np.cos(angle) * wide)[..., None] + front[:, None] * (np.sin(angle) * deep)[..., None]
-
-    def add_tube(self, name, path, radii, material, bones, segments=24, displace=None, rows=None, caps=True, reference=(0, 1, 0)):
-        points = self.tube_points(path, radii, segments, displace, rows, reference)
-        obj = self.add_grid(name, points, material, bones, wrap=True, cap_start=caps, cap_end=caps)
-        self.recalculate(obj)
-        return obj
-
-    def add_plate(self, name, outline, depth, position, normal, up, material, bones, hole=None, bevel=0.0015):
-        normal, up = Vector(normal).normalized(), Vector(up)
-        right = up.cross(normal).normalized()
-        up = normal.cross(right)
-        frame = Matrix((right, up, normal)).transposed()
-        outline = np.asarray(outline, float)
-        loops = [(outline, -depth / 2), (outline, depth / 2 - bevel), (outline * (1 - bevel / np.abs(outline).max()), depth / 2)]
-        if hole is not None:
-            hole = np.asarray(hole, float)
-            loops += [(hole * (1 + bevel / np.abs(hole).max()), depth / 2), (hole, depth / 2 - bevel), (hole, -depth / 2)]
-        count = len(outline)
-        vertices = [Vector(position) + frame @ Vector((x, y, z)) for loop, z in loops for x, y in loop]
-        faces = []
-        for r in range(len(loops) - 1):
-            for c in range(count):
-                d = (c + 1) % count
-                faces.append((r * count + c, r * count + d, (r + 1) * count + d, (r + 1) * count + c))
-        if hole is None:
-            faces += [tuple(range(count))[::-1], tuple((len(loops) - 1) * count + c for c in range(count))]
-        else:
-            last = (len(loops) - 1) * count
-            faces += [(c, last + c, last + (c + 1) % count, (c + 1) % count) for c in range(count)]
-        obj = self.add_mesh(name, vertices, faces, material, bones, smooth=False)
-        self.recalculate(obj)
-        return obj
-
-    def add_stud(self, name, position, normal, radius, material, bones):
-        normal = Vector(normal).normalized()
-        turn = normal.to_track_quat("Z", "Y").to_matrix()
-        angles = np.linspace(0, 2 * np.pi, 8, endpoint=False)
-        rings = [(1.0, -0.2), (0.95, 0.2), (0.5, 0.62)]
-        points = np.array([[Vector(position) + turn @ Vector((math.cos(a) * r * radius, math.sin(a) * r * radius, h * radius)) for a in angles] for r, h in rings])
-        obj = self.add_grid(name, points, material, bones, wrap=True, cap_end=True)
-        self.recalculate(obj)
 
 
 class HeadSculpt:
@@ -454,11 +141,15 @@ class HeadSculpt:
         rows, columns = theta.shape
         uv = np.stack(np.meshgrid(np.linspace(0, 1, columns), np.linspace(0, 1, rows)), -1)
         self.paint_skin(x, skin_forward, z)
-        self.builder.add_grid("Head", self.to_world(x, skin_forward, z), self.skin, ["head", "neck"], uv)
+        self.builder.add_grid("Head", self.to_world(x, skin_forward, z), self.skin, self.skin_weights, uv)
         self.build_hair(x, forward, z, uv)
         self.build_eyes()
         for side in (1, -1):
             self.build_ear(side)
+
+    def skin_weights(self, points):
+        head = smoothstep(1.565, 1.635, points[:, 2] + 0.5 * np.clip(-points[:, 1] - 0.03, 0, 0.1))
+        return {"head": head, "neck": 1 - head}
 
     def build_hair(self, x, forward, z, uv):
         azimuth = np.arctan2(x, forward)
@@ -631,12 +322,12 @@ class HeadSculpt:
 
 
 class OutfitBuilder:
-    def __init__(self, builder):
+    def __init__(self, builder, weapon):
         self.builder = builder
+        self.weapon = weapon
+        self.cape_bones = None
         self.m = builder.materials
         self.torso_bones = ["hips", "spine", "chest"]
-        self.sheath_mouth = np.array([0.228, -0.100, 1.050])
-        self.sheath_tip = self.sheath_mouth + 0.90 * np.array([0.080, 0.600, -0.796])
         self.sheath_clearance = 0.034
         self.drape_width = 0.46
         self.arm_sets = {s: [f"clavicle.{s}", f"upper_arm.{s}", f"forearm.{s}"] for s in "LR"}
@@ -679,7 +370,7 @@ class OutfitBuilder:
             self.build_arm(side, label)
             self.build_hand(side, label)
             self.build_leg(side, label)
-        self.build_sword()
+        self.build_hangers()
 
     def build_torso(self):
         theta, z = np.meshgrid(np.linspace(-np.pi, np.pi, 112, endpoint=False), np.linspace(0.985, 1.56, 80))
@@ -748,7 +439,7 @@ class OutfitBuilder:
         return self.rest_on_sheath(x * scale, -forward * scale, z + hem)
 
     def rest_on_sheath(self, x, y, z):
-        mouth, tip = self.sheath_mouth, self.sheath_tip
+        mouth, tip = self.weapon.mouth, self.weapon.tip
         t = np.clip((mouth[2] - z) / (mouth[2] - tip[2]), 0, 1)
         sheath_x = mouth[0] + t * (tip[0] - mouth[0])
         sheath_y = mouth[1] + t * (tip[1] - mouth[1])
@@ -764,7 +455,7 @@ class OutfitBuilder:
         return np.stack([x * stretch, y * stretch, z + 0.20 * push], -1)
 
     def build_cape(self):
-        bones = ["chest", "spine", "hips"]
+        bones = self.cape_bones
         along = np.r_[np.linspace(0, 0.22, 24, endpoint=False), np.linspace(0.22, 1, 46)]
         grid_around, grid_along = np.meshgrid(np.linspace(-1, 1, 121), along)
         points = self.cape_point(grid_along, grid_around)
@@ -799,7 +490,7 @@ class OutfitBuilder:
             self.builder.add_stud(f"CapeBroochGem.{sign}", point + normal * 0.003, normal, 0.0095, self.m["leyiron"], ["chest"])
 
     def build_skirt(self):
-        bones = ["hips", "thigh.L", "thigh.R"]
+        bones = self.skirt_weights
         theta, drop = np.meshgrid(np.linspace(-np.pi, np.pi, 128, endpoint=False), np.linspace(0, 1, 22))
         width = 0.170 + 0.056 * drop**0.8
         front = 0.112 + 0.052 * drop**0.8
@@ -933,7 +624,7 @@ class OutfitBuilder:
         def place(points):
             return [(side * x, y, z) for x, y, z in points]
 
-        bones = [f"hand.{label}"]
+        bones = [f"hand.{label}", f"fingers.{label}", f"fingertips.{label}", f"thumb.{label}"]
         pieces = [
             self.builder.add_tube("palm", place([(0.326, -0.020, 1.010), (0.334, -0.030, 0.965), (0.340, -0.038, 0.925), (0.344, -0.043, 0.880), (0.345, -0.045, 0.862)]), [(0.029, 0.034), (0.024, 0.031), (0.019, 0.042), (0.017, 0.044), (0.012, 0.038)], self.m["strap"], bones, 24)
         ]
@@ -945,8 +636,8 @@ class OutfitBuilder:
         pieces.append(self.builder.add_tube("thumb", place(thumb), [0.0150, 0.0135, 0.0115, 0.0070], self.m["strap"], bones, 14))
         self.fuse(f"Glove.{label}", pieces, self.m["strap"], bones, 0.0028, 4)
         for index, (y, *_rest) in enumerate(fingers):
-            self.builder.add_stud(f"Knuckle.{label}.{index}", (side * 0.3555, y, 0.876), (side, 0, 0.2), 0.0065, self.m["steel"], bones)
-        self.builder.add_stud(f"GraftNode.{label}", (side * 0.3590, -0.040, 0.912), (side, 0, 0.1), 0.0095, self.m["leyiron"], bones)
+            self.builder.add_stud(f"Knuckle.{label}.{index}", (side * 0.3555, y, 0.876), (side, 0, 0.2), 0.0065, self.m["steel"], bones[:1])
+        self.builder.add_stud(f"GraftNode.{label}", (side * 0.3590, -0.040, 0.912), (side, 0, 0.1), 0.0095, self.m["leyiron"], bones[:1])
 
     def build_leg(self, side, label):
         bones = ["hips", f"thigh.{label}", f"shin.{label}"]
@@ -976,35 +667,26 @@ class OutfitBuilder:
             self.builder.add_tube(f"BootStrap.{label}.{index}", [(x, y, height - 0.013), (x, y, height + 0.013)], [(wide, deep)] * 2, self.m["strap"], boot_bones, 36, rows=4)
             self.builder.add_plate(f"BootBuckle.{label}.{index}", [(-0.014, -0.016), (0.014, -0.016), (0.014, 0.016), (-0.014, 0.016)], 0.006, (x, y - deep - 0.002, height), (0, -1, 0), (0, 0, 1), self.m["steel"], boot_bones, hole=[(-0.008, -0.010), (0.008, -0.010), (0.008, 0.010), (-0.008, 0.010)])
 
-    def build_sword(self):
-        bones = ["hips"]
-        hilt, tip = self.sheath_mouth, self.sheath_tip
-        axis = (hilt - tip) / np.linalg.norm(hilt - tip)
-        back = np.array([1.0, 0.0, 0.0])
-        back = back - axis * (back @ axis)
-        back /= np.linalg.norm(back)
-        flat = tuple(back)
-        self.builder.add_tube("Scabbard", [tip, tip + axis * 0.05, tip + axis * 0.5, hilt], [(0.010, 0.006), (0.022, 0.010), (0.026, 0.012), (0.028, 0.013)], self.m["strap"], bones, 20, rows=40, reference=flat)
-        self.builder.add_tube("ScabbardChape", [tip - axis * 0.006, tip + axis * 0.03, tip + axis * 0.10], [(0.010, 0.008), (0.022, 0.012), (0.026, 0.0135)], self.m["steel"], bones, 20, reference=flat)
-        for index, reach in enumerate((0.03, 0.22)):
-            self.builder.add_tube(f"ScabbardBand.{index}", [hilt - axis * reach, hilt - axis * (reach + 0.035)], [(0.031, 0.016)] * 2, self.m["steel"], bones, 20, rows=4, reference=flat)
-            self.build_hanger(index, hilt - axis * (reach + 0.0175), back)
-        across = np.cross(axis, back)
-        across /= np.linalg.norm(across)
-        guard = [hilt + across * s * 0.092 + axis * (0.012 + 0.018 * abs(s) ** 2) for s in np.linspace(-1, 1, 7)]
-        self.builder.add_tube("SwordGuard", guard, [0.0095, 0.0080, 0.0085, 0.0120, 0.0085, 0.0080, 0.0095], self.m["steel"], bones, 12, reference=flat)
+    def build_hangers(self):
+        for index, reach in enumerate(self.weapon.band_positions()):
+            self.build_hanger(index, self.weapon.mouth + self.weapon.axis * reach, self.weapon.flat)
 
-        def wrap(t, angle):
-            return 0.0011 * np.sin(t * 2 * np.pi * 15 + angle)
+    def hanger_weights(self, points):
+        share = smoothstep(0.188, 0.222, points[:, 0])
+        return {"hips": 1 - share, "sheath": share}
 
-        self.builder.add_tube("SwordGrip", [hilt + axis * 0.015, hilt + axis * 0.11, hilt + axis * 0.205], [(0.0135, 0.0115), (0.0150, 0.0125), (0.0120, 0.0105)], self.m["strap"], bones, 18, wrap, rows=90, reference=flat)
-        pommel = hilt + axis * 0.222
-        corners = np.radians(np.arange(8) * 45 + 22.5)
-        octagon = np.stack([np.cos(corners), np.sin(corners)], 1) * 0.025
-        self.builder.add_plate("SwordPommel", octagon, 0.020, pommel, back, axis, self.m["steel"], bones, bevel=0.004)
-        for sign in (1, -1):
-            self.builder.add_stud(f"PommelGem.{sign}", pommel + back * sign * 0.010, back * sign, 0.011, self.m["leyiron"], bones)
+    def skirt_weights(self, points):
+        legs = 0.97 * smoothstep(1.0, 0.90, points[:, 2])
+        left = smoothstep(-0.07, 0.07, points[:, 0])
+        return {"hips": 1 - legs, "thigh.L": legs * left, "thigh.R": legs * (1 - left)}
 
+    def sheath_contact(self, points):
+        x, y, z = points[..., 0], points[..., 1], points[..., 2]
+        mouth, tip = self.weapon.mouth, self.weapon.tip
+        t = np.clip((mouth[2] - z) / (mouth[2] - tip[2]), 0, 1)
+        bearing = np.arctan2(mouth[1] + t * (tip[1] - mouth[1]), mouth[0] + t * (tip[0] - mouth[0]))
+        near = np.exp(-np.abs((np.arctan2(y, x) - bearing) / 0.30) ** 2.6)
+        return near * smoothstep(0.90, 0.76, z)
 
     def build_hanger(self, index, band, outward):
         angle = (1.25, 1.95)[index]
@@ -1013,116 +695,31 @@ class OutfitBuilder:
         anchor = band - outward * 0.014
         middle = (belt + anchor) / 2 + normal * 0.012 - np.array([0, 0, 0.008])
         path = [belt + np.array([0, 0, 0.020]), belt + normal * 0.004, middle, anchor]
-        self.builder.add_tube(f"Hanger.{index}", path, [(0.0110, 0.0030)] * 4, self.m["strap"], ["hips"], 12, rows=24, reference=tuple(normal))
+        self.builder.add_tube(f"Hanger.{index}", path, [(0.0110, 0.0030)] * 4, self.m["strap"], self.hanger_weights, 12, rows=24, reference=tuple(normal))
         self.builder.add_stud(f"HangerStud.{index}", belt + normal * 0.006, normal, 0.0065, self.m["steel"], ["hips"])
 
 
-class Exporter:
-    def __init__(self, builder):
-        self.builder = builder
-        self.rig = builder.skeleton.armature
-        self.idle_frames = 120
+class AldrenVeyBuilder(SwordsmanBuilder):
+    def __init__(self):
+        super().__init__("AldrenVey", Path(__file__).resolve().parent)
 
-    def join_by_material(self):
-        groups = {}
-        for obj, bones in self.builder.parts:
-            self.builder.skeleton.bind(obj, bones)
-            key = "Sword" if obj.name.startswith(("Sword", "Scabbard", "Pommel")) else obj.data.materials[0].name
-            groups.setdefault(key, []).append(obj)
-        self.meshes = []
-        for name, objects in groups.items():
-            bpy.ops.object.select_all(action="DESELECT")
-            for obj in objects:
-                obj.select_set(True)
-            bpy.context.view_layer.objects.active = objects[0]
-            if len(objects) > 1:
-                bpy.ops.object.join()
-            objects[0].name = objects[0].data.name = f"Aldren_{name}"
-            self.meshes.append(objects[0])
+    def create_materials(self):
+        return AldrenMaterials(self.output_dir / "textures")
 
-    def triangulate_caps(self):
-        for mesh in self.meshes:
-            edit = bmesh.new()
-            edit.from_mesh(mesh.data)
-            bmesh.ops.triangulate(edit, faces=[f for f in edit.faces if len(f.verts) > 4])
-            edit.to_mesh(mesh.data)
-            edit.free()
+    def create_weapon(self):
+        return Longsword(mouth=(0.228, -0.100, 1.050), direction=(0.080, 0.600, -0.796), flat_hint=(1, 0, 0))
 
-    def bake_occlusion(self):
-        scene = bpy.context.scene
-        scene.render.engine = "CYCLES"
-        scene.cycles.device = "CPU"
-        scene.cycles.samples = 48
-        scene.world = scene.world or bpy.data.worlds.new("World")
-        scene.world.light_settings.distance = 0.12
-        scene.render.bake.target = "VERTEX_COLORS"
-        for mesh in self.meshes:
-            attribute = mesh.data.color_attributes.new("Occlusion", "FLOAT_COLOR", "POINT")
-            mesh.data.color_attributes.active_color = attribute
-            mesh.data.color_attributes.render_color_index = 0
-        bpy.ops.object.select_all(action="DESELECT")
-        for mesh in self.meshes:
-            mesh.select_set(True)
-        bpy.context.view_layer.objects.active = self.meshes[0]
-        bpy.ops.object.bake(type="AO")
-        for mesh in self.meshes:
-            data = mesh.data.color_attributes["Occlusion"].data
-            values = np.empty(len(data) * 4, np.float32)
-            data.foreach_get("color", values)
-            values = values.reshape(-1, 4)
-            floor = 0.55 if "Skin" in mesh.name else 0.22
-            values[:, :3] = floor + (1 - floor) * np.clip(values[:, :1] * 1.15, 0, 1)
-            values[:, 3] = 1
-            if "Eyes" in mesh.name or "Emblem" in mesh.name:
-                values[:, :3] = 1
-            data.foreach_set("color", values.ravel())
-
-    def animate_idle(self):
-        scene = bpy.context.scene
-        scene.render.fps = 30
-        scene.frame_start, scene.frame_end = 1, self.idle_frames + 1
-        poses = {
-            "spine": ((1.0, 0, 0), 0.0), "chest": ((-1.4, 0, 0), 0.6), "neck": ((0.7, 0, 0), 0.9), "head": ((0.6, 1.8, 0), 1.4),
-            "upper_arm.L": ((0.5, 0, 0.9), 0.5), "upper_arm.R": ((0.5, 0, -0.9), 0.5),
-            "forearm.L": ((1.0, 0, 0), 0.9), "forearm.R": ((1.0, 0, 0), 1.2),
-        }
-        for frame in range(1, self.idle_frames + 2, 10):
-            phase = (frame - 1) / self.idle_frames * 2 * math.pi
-            for name, (angles, delay) in poses.items():
-                bone = self.rig.pose.bones[name]
-                bone.rotation_mode = "XYZ"
-                bone.rotation_euler = [math.radians(a) * math.sin(phase - delay) for a in angles]
-                bone.keyframe_insert("rotation_euler", frame=frame)
-        self.rig.animation_data.action.name = "idle"
-        scene.frame_set(1)
-
-    def export(self):
-        self.join_by_material()
-        self.triangulate_caps()
-        self.bake_occlusion()
-        self.animate_idle()
-        triangles = sum(len(p.vertices) - 2 for mesh in self.meshes for p in mesh.data.polygons)
-        for mesh in self.meshes:
-            print("ALDREN", mesh.name, sum(len(p.vertices) - 2 for p in mesh.data.polygons))
-        print(f"ALDREN meshes={len(self.meshes)} triangles={triangles} bones={len(self.rig.data.bones)}")
-        bpy.ops.file.pack_all()
-        bpy.context.preferences.filepaths.save_version = 0
-        bpy.ops.wm.save_as_mainfile(filepath=str(OUTPUT_DIR / "AldrenVey.blend"))
-        bpy.ops.export_scene.gltf(filepath=str(OUTPUT_DIR / "AldrenVey.glb"), export_format="GLB", export_tangents=True, export_vertex_color="ACTIVE", export_animations=True, export_yup=True)
-
-
-def main():
-    builder = CharacterBuilder()
-    HeadSculpt(builder).build()
-    OutfitBuilder(builder).build()
-    Exporter(builder).export()
+    def sculpt(self):
+        HeadSculpt(self.mesh).build()
+        outfit = OutfitBuilder(self.mesh, self.weapon)
+        self.cape = Cape(outfit.cape_point, self.skeleton, outfit.sheath_contact)
+        outfit.cape_bones = self.cape.weights
+        outfit.build()
 
 
 if __name__ == "__main__":
     try:
-        main()
+        AldrenVeyBuilder().build()
     except Exception:
-        import traceback
-
         traceback.print_exc()
         sys.exit(1)

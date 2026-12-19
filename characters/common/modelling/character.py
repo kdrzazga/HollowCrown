@@ -1,0 +1,192 @@
+import json
+from pathlib import Path
+
+import bmesh
+import bpy
+import numpy as np
+
+from common.modelling.motions import Idle, Run, Walk
+from common.modelling.sculpting import MaterialLibrary, MeshBuilder
+from common.modelling.skeleton import HumanoidSkeleton
+from common.modelling.swordplay import Armed, DrawSword, Guard, SheatheSword, fight_moves
+
+
+class OcclusionBaker:
+    def __init__(self):
+        self.samples = 48
+        self.distance = 0.12
+        self.default_floor = 0.22
+        self.floors = {"Skin": 0.55, "Eyes": 1.0, "Emblem": 1.0}
+
+    def bake(self, meshes, hidden=()):
+        scene = bpy.context.scene
+        scene.render.engine = "CYCLES"
+        scene.cycles.device = "CPU"
+        scene.cycles.samples = self.samples
+        scene.world = scene.world or bpy.data.worlds.new("World")
+        scene.world.light_settings.distance = self.distance
+        scene.render.bake.target = "VERTEX_COLORS"
+        for obj in hidden:
+            obj.hide_render = True
+        bpy.ops.object.select_all(action="DESELECT")
+        for mesh in meshes:
+            colours = mesh.data.color_attributes
+            colours.active_color = colours.new("Occlusion", "FLOAT_COLOR", "POINT")
+            colours.render_color_index = 0
+            mesh.select_set(True)
+        bpy.context.view_layer.objects.active = meshes[0]
+        bpy.ops.object.bake(type="AO")
+        for obj in hidden:
+            obj.hide_render = False
+        for mesh in meshes:
+            self.tone(mesh)
+
+    def tone(self, mesh):
+        data = mesh.data.color_attributes["Occlusion"].data
+        values = np.empty(len(data) * 4, np.float32)
+        data.foreach_get("color", values)
+        values = values.reshape(-1, 4)
+        floor = next((value for key, value in self.floors.items() if key in mesh.name), self.default_floor)
+        values[:, :3] = floor + (1 - floor) * np.clip(values[:, :1] * 1.15, 0, 1)
+        values[:, 3] = 1
+        data.foreach_set("color", values.ravel())
+
+
+class HumanoidBuilder:
+    def __init__(self, name, output_dir):
+        self.name = name
+        self.output_dir = Path(output_dir)
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        self.materials = self.create_materials()
+        self.mesh = MeshBuilder(self.materials)
+        self.skeleton = HumanoidSkeleton(name)
+        self.cape = None
+        self.separate_groups = ()
+        self.meshes = []
+        self.motions = []
+
+    def create_materials(self):
+        return MaterialLibrary(self.output_dir / "textures")
+
+    def sculpt(self):
+        raise NotImplementedError
+
+    def create_motions(self):
+        return [Idle(), Walk(), Run()]
+
+    def build(self):
+        self.sculpt()
+        self.skeleton.create()
+        self.meshes = self.assemble(self.mesh.parts, self.name)
+        OcclusionBaker().bake(self.meshes)
+        self.motions = self.create_motions()
+        for motion in self.motions:
+            self.record(motion)
+        self.skeleton.armature.animation_data.action = None
+        self.reset_pose()
+        self.report()
+        self.save()
+
+    def assemble(self, parts, prefix, skinned=True):
+        groups = {}
+        for obj, bones in parts:
+            if skinned:
+                self.skeleton.bind(obj, bones)
+            key = next((group for group in self.separate_groups if obj.name.startswith(group)), obj.data.materials[0].name)
+            groups.setdefault(key if skinned else "", []).append(obj)
+        return [self.join(f"{prefix}_{key}" if key else prefix, objects) for key, objects in groups.items()]
+
+    def join(self, name, objects):
+        bpy.ops.object.select_all(action="DESELECT")
+        for obj in objects:
+            obj.select_set(True)
+        joined = objects[0]
+        bpy.context.view_layer.objects.active = joined
+        if len(objects) > 1:
+            bpy.ops.object.join()
+        joined.name = joined.data.name = name
+        edit = bmesh.new()
+        edit.from_mesh(joined.data)
+        bmesh.ops.triangulate(edit, faces=[f for f in edit.faces if len(f.verts) > 4])
+        edit.to_mesh(joined.data)
+        edit.free()
+        return joined
+
+    def record(self, motion):
+        rig = self.skeleton.armature
+        poses = motion.sample(self.skeleton)
+        if self.cape:
+            self.cape.apply(motion, poses)
+        rig.animation_data_create()
+        action = bpy.data.actions.new(motion.name)
+        action.use_fake_user = True
+        rig.animation_data.action = action
+        previous = {}
+        for frame, pose in enumerate(poses):
+            for bone in rig.pose.bones:
+                location, rotation, _ = pose.basis(bone.name).decompose()
+                if bone.name in previous and previous[bone.name].dot(rotation) < 0:
+                    rotation.negate()
+                previous[bone.name] = rotation
+                bone.location, bone.rotation_quaternion = location, rotation
+                bone.keyframe_insert("location", frame=frame)
+                bone.keyframe_insert("rotation_quaternion", frame=frame)
+        print(f"MOTION {motion.name} frames={motion.frames} speed={motion.speed:.2f} reach_error_mm={max(p.reach_error for p in poses) * 1000:.1f}")
+
+    def reset_pose(self):
+        for bone in self.skeleton.armature.pose.bones:
+            bone.location = (0, 0, 0)
+            bone.rotation_quaternion = (1, 0, 0, 0)
+
+    def report(self):
+        triangles = sum(len(p.vertices) - 2 for mesh in self.meshes for p in mesh.data.polygons)
+        print(f"CHARACTER {self.name} meshes={len(self.meshes)} triangles={triangles} bones={len(self.skeleton.bones)}")
+
+    def save(self):
+        scene = bpy.context.scene
+        scene.render.fps = 30
+        scene.frame_start, scene.frame_end = 0, max(m.frames for m in self.motions)
+        bpy.ops.file.pack_all()
+        bpy.context.preferences.filepaths.save_version = 0
+        bpy.ops.wm.save_as_mainfile(filepath=str(self.output_dir / f"{self.name}.blend"))
+        self.export_glb(self.name, [self.skeleton.armature, *self.meshes], animated=True)
+        details = {motion.name: motion.describe() for motion in self.motions}
+        (self.output_dir / f"{self.name}.motions.json").write_text(json.dumps(details, indent=2) + "\n", encoding="utf-8")
+
+    def export_glb(self, name, objects, animated):
+        bpy.ops.object.select_all(action="DESELECT")
+        for obj in objects:
+            obj.select_set(True)
+        bpy.ops.export_scene.gltf(
+            filepath=str(self.output_dir / f"{name}.glb"), export_format="GLB", use_selection=True, export_yup=True, export_tangents=True,
+            export_vertex_color="ACTIVE", export_animations=animated, export_animation_mode="ACTIONS", export_frame_range=False,
+        )
+
+
+class SwordsmanBuilder(HumanoidBuilder):
+    def __init__(self, name, output_dir):
+        super().__init__(name, output_dir)
+        self.weapon_mesh = MeshBuilder(self.materials)
+        self.weapon = self.create_weapon()
+        self.weapon.add_bones(self.skeleton)
+        self.separate_groups = ("Scabbard",)
+        self.weapon_object = None
+
+    def create_weapon(self):
+        raise NotImplementedError
+
+    def create_motions(self):
+        draw = DrawSword(self.weapon.blade_length)
+        armed = [Guard(), Armed(Walk()), Armed(Run())]
+        return [*super().create_motions(), *armed, draw, SheatheSword(draw), *fight_moves()]
+
+    def build(self):
+        self.weapon.build_weapon(self.weapon_mesh)
+        self.weapon.build_sheath(self.mesh)
+        super().build()
+
+    def save(self):
+        self.weapon_object = self.assemble(self.weapon_mesh.parts, self.weapon.name, skinned=False)[0]
+        OcclusionBaker().bake([self.weapon_object], hidden=self.meshes)
+        super().save()
+        self.export_glb(self.weapon.name, [self.weapon_object], animated=False)

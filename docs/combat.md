@@ -57,6 +57,20 @@ Armour covers zones separately. A mailed guard without a helmet has an unarmoure
 | Dodge | 18 | Short sidestep |
 | Shove | 15 | Pushes; can knock enemies off ledges or into hazards |
 
+### Longsword moves
+
+Times come from the finished animations, at 30 frames per second.
+
+| Move | Action | Length | Active window | Use |
+|---|---|---|---|---|
+| Thrust | Light attack | 0.73 s | Hits 0.27–0.40 s | Fastest attack; pierce damage |
+| Cut | Light attack | 1.03 s | Hits 0.33–0.47 s | 120° diagonal arc from high right to low left; cut damage |
+| Lunge | Heavy attack | 1.13 s | Hits 0.37–0.60 s | Longest reach; slow to recover |
+| Feint | Light attack | 1.07 s | Baits 0.13–0.30 s, hits 0.53–0.67 s | High threat, then a low thrust under the block |
+| Block | Block | 0.90 s | Blocks 0.17–0.57 s | Two hands on the blade, stops the blow |
+| Riposte | Parry | 0.97 s | Parries 0.07–0.27 s, hits 0.43–0.57 s | Turns the blade aside, then thrusts |
+| Dodge | Dodge | 0.63 s | Evades 0.10–0.40 s | 0.70 m left or right, 0.75 m back |
+
 A staggered enemy can be struck for double damage or subdued without killing.
 
 ## Weapons

@@ -80,4 +80,4 @@ Design draft. Details marked *(proposal)* are additions that are not in the scen
 5. Mara and Gunnar
 6. Ilsen, Tessaly and Oduvar
 
-Every humanoid should use Aldren's 19-bone skeleton, so that animations can be shared. Finger and face bones are not in it yet.
+Every humanoid should use the shared 27-bone `HumanoidSkeleton`, so that idle, walk, run, draw and sheathe work for all of them. Capes and sheaths add their own bones. Face bones are not in it yet. See [`characters/README.md`](../characters/README.md).
