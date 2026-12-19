@@ -1,0 +1,83 @@
+# Hollow Crown: main characters
+
+Design draft. Details marked *(proposal)* are additions that are not in the scenario document.
+
+## Shared visual rules
+
+- **Silhouette first.** Each character must be recognisable as a black shape at 20 metres.
+- **Ley-iron glows blue, and only ley-iron does.** No other prop or light in the world uses that colour.
+- **Graft quality shows allegiance.** Crown Grafts are fine engraved lines. Old-generation grafts are bolted plates. Black-market grafts are scarred and uneven.
+- **The Greying is ash grey and matte.** It removes colour and shine as it spreads.
+
+| Character | Silhouette | Main colours | Signature detail |
+|---|---|---|---|
+| Aldren Vey | Calf-length cape lifted by the sword at his left hip, high collar | Midnight blue, black, steel | Engraved graft from temple to neck |
+| Caelan Vey | Aldren's frame, ragged cloak, one bare arm | Rust, undyed linen | Open scars where grafts were torn out |
+| Ser Gunnar Hollis | Huge, hunched, one oversized arm | Iron, oxblood | Piston-driven iron arm |
+| Ser Mara Venn | Tall, narrow, half-cape | Grey-green, brass | Brass jaw and throat plate |
+| Brother Ilsen | Small, stooped, covered in map tubes | Brown, parchment | Linen blindfold, ink-stained fingers |
+| Tessaly Ruhn | Compact, short cape, many pouches | Plum, charcoal | Ring of stolen seals |
+| Master Oduvar | Wide apron, lens rig on the head | Ochre, soot | Tool arm grafted by his own hand |
+| The Fisherwoman | Broad oilskin, net over the shoulder | Salt-faded teal | Gutting knife she never draws |
+
+## Ser Aldren Vey (protagonist)
+
+- **Role:** Lantern Warden, later fugitive, finally the Choir's perfect vessel.
+- **Look:** apparent age late twenties *(proposal)*, 1.86 m, slicked black hair with a widow's peak, stubble, a thin scar on the right cheek. His irises glow blue.
+- **Outfit:** midnight-blue wool cape with a wine-coloured lining and a stiff high collar, held by a steel chain between two ley-iron brooches. The longsword hangs from the hip belt on his left, and the cape rests over its sheath. Under it, a moulded leather cuirass with steel clasps and a pleated skirt, double belts with octagonal buckles, layered pauldrons, strapped bracers and gloves with ley-iron nodes. The Lantern emblem is on his left shoulder.
+- **Voice:** dry, economical, rarely raises it. He asks questions more often than he answers them.
+- **Contradiction:** he trusts orders because he has no memories to trust instead.
+- **Across the acts** *(proposal)*: Act I has the emblem intact. In Act II it is cut off. In Act III the graft lines spread according to how many grafts he uses.
+- **Model:** [`characters/AldrenVey`](../characters/AldrenVey)
+
+## Caelan Vey
+
+- **Role:** Unbound leader, earlier prototype of Aldren.
+- **Look:** Aldren's face, older, thinner and bearded. Build him from Aldren's head mesh, because the resemblance is a plot clue.
+- **Voice:** warm, quick to joke, deadly serious about the kill-runes.
+- **Combat:** no grafts. Fast dagger and knife fighter who refuses to hurt Aldren.
+- **Variants:** alive or dead after Act I; possible Ninth Bell.
+
+## Ser Gunnar Hollis
+
+- **Role:** Act II hunter who enjoys the work.
+- **Combat:** heavy armour, breaks cover and doors. Slow turn rate, and his arm vents heat after each slam, which opens a weak point.
+- **Other solutions:** avoid him through the tunnels, trap him with a rope bolt, or overload the arm for a non-lethal defeat.
+
+## Ser Mara Venn
+
+- **Role:** Act II hunter with doubts; possible Ninth Bell.
+- **Combat:** disciplined longsword and crossbow. She parries predictable attacks and calls out positions to allies.
+- **Other solutions:** persuade her with the Tollhouse ledger and Caelan's fate as evidence.
+
+## Brother Ilsen
+
+- **Role:** guide to the tunnels; fallback Ninth Bell.
+- **Needed backstory** *(proposal)*: he was the Order's chief rune-engraver. He carved Aldren's graft by touch after the Synod blinded him to protect its designs. This explains how a monk in the slums could be a traitor inside the Order.
+- **Rule:** he cannot die before the Night of Masks, so that the Ninth Bell always exists.
+
+## Tessaly Ruhn
+
+- **Role:** forger and thief; source of passes, disguises and the Chancery job.
+- **Voice:** fast and transactional. She keeps exact count of favours in both directions.
+
+## Master Oduvar
+
+- **Role:** illegal Graft-smith; the in-world place to swap graft choices, for a price.
+- **Voice:** cheerful about horrifying things.
+
+## The Fisherwoman
+
+- **Role:** first moral choice. If spared, she saves Aldren in Act III.
+- **Name** *(proposal)*: Old Berrin. Aldren only learns it if he lets her go.
+
+## Production order
+
+1. Aldren (done: first version)
+2. Dock guard and Unbound rebel, two body types with swappable parts
+3. The Fisherwoman
+4. Caelan, reusing Aldren's head and rig
+5. Mara and Gunnar
+6. Ilsen, Tessaly and Oduvar
+
+Every humanoid should use Aldren's 19-bone skeleton, so that animations can be shared. Finger and face bones are not in it yet.

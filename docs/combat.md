@@ -1,0 +1,143 @@
+# Hollow Crown: combat rules
+
+Design draft. All numbers are starting values for playtesting.
+
+## Principles
+
+1. **Fights are short and dangerous.** One guard is manageable, three are a problem, five mean you made a mistake.
+2. **Every tool has a non-combat use.** A fire bolt lights a room; a rope bolt makes a route.
+3. **Non-lethal is a full path, not a handicap.** It costs time and position instead of damage.
+4. **The player can read everything.** Enemies telegraph, armour is visible, and sounds have a source.
+
+## Resources
+
+| Resource | Maximum | Recovery |
+|---|---|---|
+| Health | 100 | Bandages and food only |
+| Stamina | 100 | 25 per second, after 1 second without spending |
+| Ley charge | 100 | Ley vials; passive recovery up to 20 |
+
+At zero stamina Aldren cannot block or use heavy attacks until he is back to 30.
+
+## Damage
+
+```text
+damage = weapon base × hit zone × armour factor × awareness factor
+```
+
+| Hit zone | Factor |
+|---|---|
+| Head | 2.0 |
+| Torso | 1.0 |
+| Limbs | 0.7 |
+
+| Armour | Cut | Pierce | Blunt | Fire |
+|---|---|---|---|---|
+| Cloth | 1.0 | 1.0 | 1.0 | 1.3 |
+| Leather | 0.8 | 0.9 | 0.9 | 1.0 |
+| Mail | 0.5 | 0.8 | 0.9 | 1.0 |
+| Plate | 0.2 | 0.5 | 0.8 | 0.7 |
+
+Armour covers zones separately. A mailed guard without a helmet has an unarmoured head.
+
+| Target state | Factor |
+|---|---|
+| Fighting | 1.0 |
+| Searching | 1.5 |
+| Unaware | 3.0 |
+
+## Melee
+
+| Action | Stamina | Effect |
+|---|---|---|
+| Light attack | 12 | Fast; can be chained three times |
+| Heavy attack | 28 | Charged; breaks a block |
+| Block | 10 per hit | Stops 80% of frontal damage |
+| Parry | 8 | Block within 0.2 s of impact; staggers the attacker for 1.2 s |
+| Dodge | 18 | Short sidestep |
+| Shove | 15 | Pushes; can knock enemies off ledges or into hazards |
+
+A staggered enemy can be struck for double damage or subdued without killing.
+
+## Weapons
+
+| Weapon | Base damage | Type | Noise | Role |
+|---|---|---|---|---|
+| Longsword, light | 25 | Cut | 12 m | Reliable open combat |
+| Longsword, heavy | 45 | Cut | 14 m | Breaks blocks |
+| Longsword, pommel | 18 | Blunt | 8 m | Non-lethal; effective against plate |
+| Dagger | 15 | Pierce | 3 m | Silent takedown from behind |
+| Throwing knife | 22 | Pierce | 4 m | Quick ranged hit; retrievable |
+| Crossbow | 55 | Pierce | 10 m | Slow reload (2.5 s) |
+| Alchemical bomb | 70, falling to 0 at 4 m | Fire | 40 m | Groups, doors, distraction |
+| Ley-staff (Act III) | 40 | Ignores armour | 20 m | Uses 15 ley charge per strike |
+
+### Crossbow bolts
+
+| Bolt | In combat | Elsewhere |
+|---|---|---|
+| Broadhead | Standard damage | Cuts ropes, breaks lamps |
+| Sleep | No damage. Unaware targets drop in 2 s, alerted ones in 8 s | Guard dogs, witnesses |
+| Fire | 25 damage, then 5 per second for 5 s | Lights torches, burns webs and oil |
+| Rope | Entangles for 4 s | Creates a climbing route on wood |
+
+### Carry limits
+
+One longsword, one dagger, one crossbow, 12 bolts in total, 6 throwing knives and 3 bombs. The ley-staff replaces the longsword slot.
+
+## Stealth
+
+- **Visibility** combines light, stance, movement and distance. Designers place light zones by hand.
+- **Alert states:** calm → suspicious → searching → fighting. Losing sight of Aldren steps back down to searching, then suspicious. Guards who found a body never return to calm.
+- **Takedowns** work only on calm or suspicious enemies from behind: dagger (lethal, 1 s) or choke (non-lethal, 3 s).
+- **Bodies** can be carried, hidden and found.
+- **Disguises** work at a distance. Officers see through them at close range.
+
+## Grafts in combat
+
+| Graft | Cost | Effect |
+|---|---|---|
+| Soulsight | 5 per second | See living beings through walls within 15 m |
+| Truthsight | None | No combat effect; reveals bluffing enemies who are ready to surrender |
+| Ironhand | 20 | Break a door or throw a body for 40 blunt damage |
+| Wardweave | 10 per projectile | Deflects frontal arrows while blocking |
+| Stormstride | 8 per second | Silent sprint |
+| Featherfall | None | No fall damage; enables drop takedowns |
+| Shadowskin | 10 per second | Invisible in dark zones; ends on attack |
+| Ashward | None | 75% resistance to the Greying |
+| Echo | None | Hear nearby intentions: warns 0.5 s before an unseen attack |
+| Dominion | 40 | Control one ordinary enemy for 8 s; Wardens are immune |
+
+## Enemies
+
+| Enemy | Health | Armour | Behaviour |
+|---|---|---|---|
+| Unbound rebel | 45 | Cloth | Flees below 30% health |
+| Dock guard | 60 | Leather | Calls for help |
+| Crown soldier | 80 | Mail | Blocks, works in pairs |
+| Lantern Warden | 120 | Plate | Uses one graft |
+| Mara Venn | 260 | Mail | Parries repeated attacks |
+| Gunnar Hollis | 400 | Plate | Weak point after each slam |
+
+Check: a dock guard falls to three light torso hits (25 × 0.8 = 20 each). An unaware guard falls to one crossbow bolt. A Warden in plate takes 24 light torso hits, so the player must use blunt attacks, staggers, fire or another route.
+
+## Surrender and non-lethal play
+
+- Ordinary enemies may surrender when alone, disarmed or below 25% health.
+- Killing someone who surrendered is recorded as a separate world fact.
+- Non-lethal tools: pommel, choke, sleep bolts, rope bolts, shove and persuasion.
+- Unconscious enemies stay down unless another enemy wakes them.
+- Accidental deaths count. Dropping an unconscious man into water kills him.
+- Named enemies always have at least one non-lethal outcome.
+
+## Consequences
+
+The game records who died, who was spared, who saw Aldren and whether an alarm was raised. Missions and dialogue read these facts; combat never changes the story directly.
+
+## First playtest: Saltgate Docks
+
+Longsword, dagger, broadhead and sleep bolts, five rebels, Soulsight and Ironhand. Test three questions:
+
+1. Can a new player beat one enemy and fear three?
+2. Is the mission as satisfying without a kill?
+3. Does the player understand every death?
