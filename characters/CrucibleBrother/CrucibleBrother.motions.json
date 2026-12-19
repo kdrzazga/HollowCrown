@@ -1,0 +1,62 @@
+{
+  "idle": {
+    "frames": 120,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
+  "walk": {
+    "frames": 31,
+    "loops": true,
+    "speed": 0.9365,
+    "events": {}
+  },
+  "run": {
+    "frames": 20,
+    "loops": true,
+    "speed": 2.695,
+    "events": {}
+  },
+  "float": {
+    "frames": 150,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
+  "break_free": {
+    "frames": 138,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "look_at_hands": {
+    "frames": 122,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "see_own_face": {
+    "frames": 118,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "talk": {
+    "frames": 122,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "beg": {
+    "frames": 126,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "cower": {
+    "frames": 120,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "idle": {
+    "frames": 120,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
+  "walk": {
+    "frames": 31,
+    "loops": true,
+    "speed": 0.9365,
+    "events": {}
+  },
+  "run": {
+    "frames": 20,
+    "loops": true,
+    "speed": 2.4383,
+    "events": {}
+  },
+  "talk": {
+    "frames": 122,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "bow": {
+    "frames": 96,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "offer_bargain": {
+    "frames": 116,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "weigh_price": {
+    "frames": 114,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "refuse": {
+    "frames": 90,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "idle": {
+    "frames": 120,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
+  "walk": {
+    "frames": 34,
+    "loops": true,
+    "speed": 0.5348,
+    "events": {}
+  },
+  "run": {
+    "frames": 23,
+    "loops": true,
+    "speed": 1.2112,
+    "events": {}
+  },
+  "read_runes": {
+    "frames": 106,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "touch_graft": {
+    "frames": 98,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "listen": {
+    "frames": 106,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "offer_map": {
+    "frames": 108,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "warn": {
+    "frames": 80,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  }
+}

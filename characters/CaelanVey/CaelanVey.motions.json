@@ -1,0 +1,285 @@
+{
+  "idle": {
+    "frames": 120,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
+  "walk": {
+    "frames": 30,
+    "loops": true,
+    "speed": 1.2097,
+    "events": {}
+  },
+  "run": {
+    "frames": 20,
+    "loops": true,
+    "speed": 3.2083,
+    "events": {}
+  },
+  "idle_armed": {
+    "frames": 90,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
+  "walk_armed": {
+    "frames": 30,
+    "loops": true,
+    "speed": 1.2097,
+    "events": {}
+  },
+  "run_armed": {
+    "frames": 20,
+    "loops": true,
+    "speed": 3.2083,
+    "events": {}
+  },
+  "draw": {
+    "frames": 48,
+    "loops": false,
+    "speed": 0.0,
+    "events": {
+      "sword_to_hand": 13
+    }
+  },
+  "sheathe": {
+    "frames": 48,
+    "loops": false,
+    "speed": 0.0,
+    "events": {
+      "sword_to_sheath": 35
+    }
+  },
+  "slash": {
+    "frames": 21,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "hit": [
+        6,
+        10
+      ]
+    }
+  },
+  "stab": {
+    "frames": 19,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "hit": [
+        6,
+        10
+      ]
+    }
+  },
+  "flurry": {
+    "frames": 41,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "hit": [
+        6,
+        10
+      ],
+      "second_hit": [
+        12,
+        17
+      ],
+      "third_hit": [
+        24,
+        28
+      ]
+    }
+  },
+  "throw": {
+    "frames": 38,
+    "loops": false,
+    "speed": 0.0,
+    "events": {
+      "knife_to_hand": 8,
+      "knife_released": 20
+    },
+    "windows": {
+      "throw": [
+        18,
+        21
+      ]
+    }
+  },
+  "disarm": {
+    "frames": 31,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "parry": [
+        2,
+        8
+      ],
+      "disarm": [
+        13,
+        19
+      ]
+    }
+  },
+  "refuse": {
+    "frames": 64,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "refuse": [
+        10,
+        50
+      ]
+    }
+  },
+  "dodge_left": {
+    "frames": 19,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "travel": [
+      0.7,
+      0.0
+    ],
+    "travel_frames": [
+      1,
+      13
+    ],
+    "windows": {
+      "evade": [
+        3,
+        12
+      ]
+    }
+  },
+  "dodge_right": {
+    "frames": 19,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "travel": [
+      -0.7,
+      0.0
+    ],
+    "travel_frames": [
+      1,
+      13
+    ],
+    "windows": {
+      "evade": [
+        3,
+        12
+      ]
+    }
+  },
+  "dodge_back": {
+    "frames": 19,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "travel": [
+      0.0,
+      0.75
+    ],
+    "travel_frames": [
+      1,
+      13
+    ],
+    "windows": {
+      "evade": [
+        3,
+        12
+      ]
+    }
+  },
+  "knockdown_back": {
+    "frames": 78,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "travel": [
+      0.0,
+      0.42
+    ],
+    "travel_frames": [
+      2,
+      21
+    ],
+    "fall": {
+      "kind": "knockdown",
+      "direction": "back",
+      "lands": 17,
+      "rests": 34
+    }
+  },
+  "knockdown_forward": {
+    "frames": 84,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "travel": [
+      0.0,
+      -0.42
+    ],
+    "travel_frames": [
+      2,
+      26
+    ],
+    "fall": {
+      "kind": "knockdown",
+      "direction": "forward",
+      "lands": 22,
+      "rests": 38
+    }
+  },
+  "death_back": {
+    "frames": 38,
+    "loops": false,
+    "speed": 0.0,
+    "events": {
+      "weapon_dropped": 7
+    },
+    "travel": [
+      0.0,
+      0.42
+    ],
+    "travel_frames": [
+      2,
+      21
+    ],
+    "fall": {
+      "kind": "death",
+      "direction": "back",
+      "lands": 17,
+      "rests": 38
+    }
+  },
+  "death_forward": {
+    "frames": 42,
+    "loops": false,
+    "speed": 0.0,
+    "events": {
+      "weapon_dropped": 7
+    },
+    "travel": [
+      0.0,
+      -0.42
+    ],
+    "travel_frames": [
+      2,
+      26
+    ],
+    "fall": {
+      "kind": "death",
+      "direction": "forward",
+      "lands": 22,
+      "rests": 42
+    }
+  }
+}

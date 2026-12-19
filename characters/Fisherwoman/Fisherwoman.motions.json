@@ -1,0 +1,44 @@
+{
+  "idle": {
+    "frames": 120,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
+  "walk": {
+    "frames": 30,
+    "loops": true,
+    "speed": 0.7969,
+    "events": {}
+  },
+  "run": {
+    "frames": 22,
+    "loops": true,
+    "speed": 1.5404,
+    "events": {}
+  },
+  "ask": {
+    "frames": 98,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "leave_knife": {
+    "frames": 92,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "offer_wrists": {
+    "frames": 112,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "thank": {
+    "frames": 86,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  }
+}

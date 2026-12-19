@@ -1,0 +1,56 @@
+{
+  "idle": {
+    "frames": 120,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
+  "walk": {
+    "frames": 31,
+    "loops": true,
+    "speed": 1.077,
+    "events": {}
+  },
+  "run": {
+    "frames": 20,
+    "loops": true,
+    "speed": 2.9517,
+    "events": {}
+  },
+  "bow": {
+    "frames": 96,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "talk": {
+    "frames": 122,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "whisper": {
+    "frames": 106,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "titter": {
+    "frames": 90,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "dance": {
+    "frames": 140,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "cower": {
+    "frames": 120,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  }
+}

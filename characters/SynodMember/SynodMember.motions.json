@@ -1,0 +1,50 @@
+{
+  "idle": {
+    "frames": 120,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
+  "walk": {
+    "frames": 31,
+    "loops": true,
+    "speed": 0.8195,
+    "events": {}
+  },
+  "run": {
+    "frames": 20,
+    "loops": true,
+    "speed": 2.2458,
+    "events": {}
+  },
+  "decree": {
+    "frames": 106,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "speak_rune": {
+    "frames": 112,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "bless": {
+    "frames": 114,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "whisper": {
+    "frames": 106,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "cower": {
+    "frames": 120,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  }
+}

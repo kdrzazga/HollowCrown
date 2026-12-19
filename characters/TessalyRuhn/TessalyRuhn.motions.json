@@ -1,0 +1,50 @@
+{
+  "idle": {
+    "frames": 120,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
+  "walk": {
+    "frames": 27,
+    "loops": true,
+    "speed": 1.1649,
+    "events": {}
+  },
+  "run": {
+    "frames": 18,
+    "loops": true,
+    "speed": 3.2407,
+    "events": {}
+  },
+  "count_favours": {
+    "frames": 86,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "show_pass": {
+    "frames": 104,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "show_seals": {
+    "frames": 112,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "shrug": {
+    "frames": 56,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "check_street": {
+    "frames": 104,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  }
+}
