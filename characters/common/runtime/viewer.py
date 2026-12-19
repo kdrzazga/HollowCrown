@@ -187,6 +187,21 @@ class CharacterViewer(ShowBase):
         return task.cont
 
 
+class VillagerViewer(CharacterViewer):
+    def __init__(self, character_class, gesture_keys):
+        self.gesture_keys = gesture_keys
+        super().__init__(character_class)
+
+    def help_lines(self):
+        gestures = "     ".join(f"{key.upper()} {gesture.replace('_', ' ')}" for key, gesture in self.gesture_keys.items())
+        return super().help_lines().replace("R run", f"R hurry\n{gestures}")
+
+    def bind_controls(self):
+        super().bind_controls()
+        for key, gesture in self.gesture_keys.items():
+            self.accept(key, self.character.perform, [gesture])
+
+
 class FighterViewer(CharacterViewer):
     def __init__(self, character_class, move_keys, weapon_help, fight_help):
         self.move_keys = move_keys | {"arrow_left": "dodge_left", "arrow_right": "dodge_right", "arrow_down": "dodge_back"}

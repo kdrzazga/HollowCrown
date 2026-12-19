@@ -125,6 +125,32 @@ class Humanoid(Character):
         super().advance(dt)
 
 
+class Villager(Humanoid):
+    def __init__(self, loader, parent, folder, name):
+        super().__init__(loader, parent, folder, name)
+        self.gestures = [clip for clip, details in self.clips.items() if not details["loops"]]
+        self.gesture = None
+
+    def perform(self, gesture):
+        if gesture not in self.gestures:
+            raise ValueError(f"Unknown gesture {gesture!r}; expected one of {self.gestures}")
+        self.gait = "idle"
+        self.gesture = gesture
+        self.start_clip(gesture, restart=True)
+
+    def set_gait(self, gait):
+        super().set_gait(gait)
+        self.gesture = None
+
+    def gait_clip(self):
+        return self.gesture or super().gait_clip()
+
+    def advance(self, dt):
+        if self.gesture and not self.control(self.gesture).isPlaying():
+            self.gesture = None
+        super().advance(dt)
+
+
 class Weapon:
     def __init__(self, model, rest_matrix):
         self.model = model

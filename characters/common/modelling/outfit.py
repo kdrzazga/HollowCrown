@@ -62,6 +62,12 @@ class Outfit:
         if score < 0:
             obj.data.flip_normals()
 
+    def finish_cloth(self, obj, thickness=0.0030):
+        self.builder.weld(obj)
+        self.builder.recalculate(obj)
+        self.face_outward(obj)
+        self.builder.apply_modifier(obj, "SOLIDIFY", thickness=thickness, offset=-1)
+
     def arm_path(self, side):
         path = np.array([(side * 0.165, 0.008, 1.478), (side * 0.205, 0.012, 1.440), (side * 0.243, 0.020, 1.330), (side * 0.274, 0.024, 1.215), (side * 0.306, 0.000, 1.090), (side * 0.330, -0.024, 0.985)])
         path[:, 0] += side * self.arm_shift

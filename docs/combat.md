@@ -94,6 +94,8 @@ Every character has a `general_speed`. It scales everything he does: walking, ru
 
 The Unbound rebel has 0.8: he walks at 0.9 m/s and runs at 2.5 m/s. His jab lands after 0.42 s, his swing after 0.54 s and his smash after 0.63 s.
 
+The Fisherwoman has 0.7: she walks at 0.5 m/s and hurries at 1.0 m/s. She has no fight moves.
+
 A staggered enemy can be struck for double damage or subdued without killing.
 
 ## Weapons

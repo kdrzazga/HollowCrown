@@ -8,6 +8,7 @@ common/runtime     runs in the game (Panda3D)
 AldrenVey          one folder per character
 DockGuard
 UnboundRebel
+Fisherwoman
 ```
 
 ## Build-time classes
@@ -21,9 +22,10 @@ UnboundRebel
 | `AldrenVeyBuilder` | Aldren's head, outfit, cape and longsword |
 | `DockGuardBuilder` | Three heads, two kinds of headgear, the guard's outfit and an arming sword |
 | `UnboundRebelBuilder` | Three heads, hood and headscarf, torn clothes, painted grime |
+| `FisherwomanBuilder` | Extends `HumanoidBuilder` directly: no weapon, stooped gaits and gestures |
 | `HeadSculpt` → `AldrenHead` | Face, hair, eyes and ears |
-| `HeadSculpt` → `VariedHead` → `GuardHead`, `RebelHead` | Heads with their own bone structure: skull size, jowls, eyes, nose, mouth, brow, beard, moustache |
-| `Outfit` → `AldrenOutfit`, `GuardOutfit`, `RebelOutfit` | Shared hands, legs, boots, belts and sheath hangers |
+| `HeadSculpt` → `VariedHead` → `GuardHead`, `RebelHead`, `OldBerrinHead` | Heads with their own bone structure: skull size, jowls, eyes, nose, mouth, brow, beard, moustache |
+| `Outfit` → `AldrenOutfit`, `GuardOutfit`, `RebelOutfit`, `FisherOutfit` | Shared hands, legs, boots, belts and sheath hangers |
 | `Skeleton` → `HumanoidSkeleton` | 27 shared bones, including fingers and hand grips |
 | `Pose` | Forward kinematics plus arm and leg reaching |
 | `Motion` → `Idle`, `Gait`, `DrawSword`, `SheatheSword` | One movement each |
@@ -34,6 +36,9 @@ UnboundRebel
 | `FightMove` → `Thrust`, `Cut`, `Lunge`, `Feint`, `Block`, `Riposte`, `Dodge` | A list of stances on a timeline, starting and ending in guard |
 | `ArcMove` → `Cut`, `Swing`, `Smash` | Moves whose weapon travels along a tilted arc |
 | `ClubMove` → `Jab`, `ClubBlock`; `ClubDodge` | Moves that start and end in the club guard, in `clubplay.py` |
+| `Attitude` | A calm pose: how the back bends, and where each hand rests relative to the chest |
+| `StoopedWalk`, `StoopedHurry`, `Standing` | Gaits and idle that keep an attitude, in `gestures.py` |
+| `Gesture` → `AskQuestion`, `LeaveKnife`, `OfferWrists`, `GiveThanks` | A list of attitudes on a timeline, starting and ending calm |
 | `SheathedWeapon` → `Longsword` → `ArmingSword` | Weapon and sheath geometry |
 | `Club` | Club geometry, modelled in the right hand |
 | `Cape` | Cape bones and cloth simulation |
@@ -45,12 +50,14 @@ UnboundRebel
 |---|---|
 | `Character` | Loads the model, blends clips, exposes joints |
 | `Humanoid` | Idle, walk and run |
+| `Humanoid` → `Villager` | Does not fight; `perform("ask")` plays a gesture, then returns to idle |
 | `Fighter` | Holds a weapon, performs fight moves, reports open hit windows |
 | `Fighter` → `Swordsman` | Draws and sheathes; moves the sword between sockets |
 | `Fighter` → `Clubman` | Always holds his club; holds it raised at his side, with or without the fighting stance |
 | `Wardrobe` | Shows the chosen face and headgear, and tints the livery |
-| `AldrenVey`, `DockGuard`, `UnboundRebel` | Point to their files; the guard and the rebel also list their wardrobes |
+| `AldrenVey`, `DockGuard`, `UnboundRebel`, `Fisherwoman` | Point to their files; the guard and the rebel also list their wardrobes |
 | `CharacterViewer` → `FighterViewer` → `SwordsmanViewer`, `ClubmanViewer` | Test application for any character |
+| `CharacterViewer` → `VillagerViewer` | Test application for a character with gestures |
 | `WardrobeControls` | Adds the keys that change a look to either viewer |
 
 ## How motions are shared
@@ -79,7 +86,7 @@ Lighter characters set `self.mesh.detail` below 1 and call `simplify` on sculpte
 
 ## Adding a character
 
-1. Make a folder with a build script containing a subclass of `HumanoidBuilder`, `SwordsmanBuilder` or `ClubmanBuilder`, and implement `sculpt`.
+1. Make a folder with a build script containing a subclass of `HumanoidBuilder`, `SwordsmanBuilder` or `ClubmanBuilder`, and implement `sculpt`. For someone who does not fight, use `HumanoidBuilder` and return `stooped_motions()` or your own list from `create_motions`.
 2. Run it in Blender:
 
    ```text

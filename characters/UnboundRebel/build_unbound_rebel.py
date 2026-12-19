@@ -38,21 +38,6 @@ class RebelMaterials(MaterialLibrary):
             "iron": self.make("DarkIron", (0.095, 0.090, 0.085), 0.62, metallic=0.8),
         }
 
-    def make_cloth(self, name, tone, seed):
-        return self.make(name, (0.3, 0.3, 0.3), 0.95, normal=self.cloth_normal, colour_map=self.make_cloth_colour(f"{name.lower()}_colour", np.array(tone), 0.11, seed))
-
-    def make_cloth_colour(self, name, tone, contrast, seed):
-        size = 256
-        ys, xs = np.mgrid[0:size, 0:size] / size
-
-        def stain(x, y):
-            return fractal_noise(x * 14, y * 14, 4, seed)
-
-        blended = (stain(xs, ys) * (1 - xs) + stain(xs - 1, ys) * xs) * (1 - ys) + (stain(xs, ys - 1) * (1 - xs) + stain(xs - 1, ys - 1) * xs) * ys
-        threads = np.random.default_rng(seed).random((2, size)) - 0.5
-        weave = threads[0][:, None] + threads[1][None, :]
-        return self.save_image(name, tone * (1 + contrast * (2.2 * blended + 0.5 * weave))[..., None])
-
     def make_wood(self):
         size = 256
         ys, xs = np.mgrid[0:size, 0:size] / size
@@ -289,12 +274,6 @@ class RebelOutfit(Outfit):
         obj = self.builder.add_grid("Chest", points, self.m["body_skin"], ["spine", "chest", "neck"])
         self.builder.recalculate(obj)
         self.face_outward(obj)
-
-    def finish_cloth(self, obj, thickness=0.0030):
-        self.builder.weld(obj)
-        self.builder.recalculate(obj)
-        self.face_outward(obj)
-        self.builder.apply_modifier(obj, "SOLIDIFY", thickness=thickness, offset=-1)
 
     def cut_holes(self, obj, theta, z, holes):
         points = np.array([vertex.co for vertex in obj.data.vertices])

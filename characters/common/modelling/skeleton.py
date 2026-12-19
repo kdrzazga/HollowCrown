@@ -185,6 +185,19 @@ class Pose:
             self.share_twist(side)
         self.fixed[f"grip.{side}"] = Matrix.Translation(end - wrist) @ grip @ rest
 
+    def place_wrist(self, side, target, pole, turn=0.0, flex=0.0, tilt=0.0):
+        self.reach(f"upper_arm.{side}", f"forearm.{side}", f"hand.{side}", Vector(target), pole, (0, 1, 0))
+        sign = 1 if side == "L" else -1
+        elbow, wrist = self.heads[f"forearm.{side}"], self.heads[f"hand.{side}"]
+        half_turn = Matrix.Rotation(np.radians(-sign * turn / 2), 4, (wrist - elbow).normalized())
+        self.fixed[f"forearm.{side}"] = self.fixed[f"forearm.{side}"] @ Matrix.Translation(elbow) @ half_turn @ Matrix.Translation(-elbow)
+        self.set_local(f"hand.{side}", half_turn @ Matrix.Rotation(np.radians(sign * flex), 4, "Y") @ Matrix.Rotation(np.radians(tilt), 4, "X"))
+
+    def add_bend(self, name, pitch=0.0, roll=0.0, yaw=0.0):
+        earlier = self.local.get(name, Matrix.Identity(4))
+        self.rotate(name, pitch, roll, yaw)
+        self.local[name] = earlier @ self.local[name]
+
     def share_twist(self, side):
         forearm, hand = self.fixed[f"forearm.{side}"], self.fixed[f"hand.{side}"]
         elbow, wrist = self.heads[f"forearm.{side}"], self.heads[f"hand.{side}"]

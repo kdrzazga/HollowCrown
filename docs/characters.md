@@ -18,7 +18,7 @@ Design draft. Details marked *(proposal)* are additions that are not in the scen
 | Brother Ilsen | Small, stooped, covered in map tubes | Brown, parchment | Linen blindfold, ink-stained fingers |
 | Tessaly Ruhn | Compact, short cape, many pouches | Plum, charcoal | Ring of stolen seals |
 | Master Oduvar | Wide apron, lens rig on the head | Ochre, soot | Tool arm grafted by his own hand |
-| The Fisherwoman | Broad oilskin, net over the shoulder | Salt-faded teal | Gutting knife she never draws |
+| The Fisherwoman | Broad oilskin cape and coat, net over the left shoulder, stoop | Salt-faded teal, rust kerchief | Gutting knife she never draws, tied into its sheath |
 | Dock guard | Short and fat, big belly, wide-brimmed kettle hat | Mustard, brown leather | Pale anchor badge, signal horn |
 | Unbound rebel | Thin, torn hems, club raised at his side | Dirty linen, rust neck rag | Broken shackle on his left wrist |
 
@@ -72,6 +72,20 @@ Design draft. Details marked *(proposal)* are additions that are not in the scen
 
 - **Role:** first moral choice. If spared, she saves Aldren in Act III.
 - **Name** *(proposal)*: Old Berrin. Aldren only learns it if he lets her go.
+- **General speed** *(proposal)*: 0.7. She is old and stooped, and walks with short steps. Her "run" is only a hurry.
+- **Look:** about seventy *(proposal)*, 1.73 m before the stoop. Lean, deeply lined face with high cheekbones, sun spots and grey-green eyes; a long grey braid over her right shoulder. Faded oilskin coat with a shoulder cape and dried salt lines, horn toggles, knitted collar and cuffs, wool skirt and sea boots.
+- **Net:** rolled over her left shoulder with cork floats, loose mesh hanging behind. Her left hand keeps hold of it.
+- **Signature** *(proposal)*: the knife is bound to its sheath with cord, so anyone can see she does not mean to draw it. Her kerchief is in Caelan's rust colour, because she leads the dock rebels.
+- **No combat:** she has no weapon object and no fight moves. She has four gestures instead:
+
+| Gesture | Clip | Scene use *(proposal)* |
+|---|---|---|
+| Ask | `ask` | "Who do you think the elixir was going to?" |
+| Leave the knife | `leave_knife` | Touches the handle, then opens her hand and shakes her head |
+| Offer wrists | `offer_wrists` | Aldren chooses to arrest her |
+| Thank | `thank` | Aldren lets her go |
+
+- **Model:** [`characters/Fisherwoman`](../characters/Fisherwoman)
 
 ## Saltgate dock guard
 
@@ -98,7 +112,7 @@ Design draft. Details marked *(proposal)* are additions that are not in the scen
 
 1. Aldren (done: first version)
 2. Dock guard and Unbound rebel, two body types with swappable parts (done: first versions)
-3. The Fisherwoman
+3. The Fisherwoman (done: first version)
 4. Caelan, reusing Aldren's head and rig
 5. Mara and Gunnar
 6. Ilsen, Tessaly and Oduvar
