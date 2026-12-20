@@ -6,13 +6,16 @@ from panda3d.core import Vec3
 from acts.act1.ravenmoor_abbey.assault import Assault
 from acts.act1.ravenmoor_abbey.gate_mine import GateMine, MinedSight
 from acts.act1.ravenmoor_abbey.infirmary import Infirmary, Patient, Resident
+from acts.act1.ravenmoor_abbey.reunion import Reunion
 from acts.act1.ravenmoor_abbey.worship import Worship
 from game.ally import Ally
 from game.battle import Battle
 from game.bystander import Bystander
-from game.cast import Churchman, CrownSoldier, GreyingSick, GuardDog, LanternWarden, Townsman, Townswoman, UnboundRebel
+from game.cast import CaelanVey, Churchman, CrownSoldier, GreyingSick, GuardDog, LanternWarden, Townsman, Townswoman, UnboundRebel
 from game.conversation import Line
 from game.field_mission import FieldMission
+from game.follower import Follower
+from game.houses import Door
 from game.laid_body import LaidBody
 from game.plot import Storyline
 from game.remark import Remark
@@ -50,6 +53,7 @@ class RavenmoorAbbey(FieldMission):
     def create_enemies(self):
         for marker in self.level.markers("AbbeyRebel"):
             self.battle.add_rebel(UnboundRebel(self.loader, self.level.root), marker)
+        self.road_rebels = [self.add_road_rebel(number) for number in range(1, 4)]
         for marker in self.level.markers("AbbeyDog"):
             self.battle.add_rebel_dog(GuardDog(self.loader, self.level.root), marker)
         self.warden = self.add_ally(LanternWarden, "Warden", face="1", headgear="lantern helm")
@@ -60,9 +64,18 @@ class RavenmoorAbbey(FieldMission):
         soldier = self.soldiers[0].character
         self.warden.character.set_general_speed(soldier.general_speed * soldier.stature / self.warden.character.stature)
 
+    def add_road_rebel(self, number):
+        self.battle.add_rebel(UnboundRebel(self.loader, self.level.root), self.level.marker(f"RoadRebel_{number}"))
+        rebel = self.battle.rebels[-1]
+        rebel.visible_distance = 75.0
+        rebel.attackers_at_once = 3
+        rebel.full_health = rebel.health = 90.0
+        return rebel
+
     def add_ally(self, person, marker, **clothes):
         ally = Ally(person(self.loader, self.level.root), self.level.marker(marker), self.level)
         ally.visible_distance = 75.0
+        ally.answers_to_hero = False
         self.battle.add_ally(ally)
         ally.character.wardrobe.wear(**clothes)
         return ally
@@ -80,10 +93,12 @@ class RavenmoorAbbey(FieldMission):
             self.monk("Monk_2", "middle", face="3", hat="skullcap", rank="canon"),
         ], remark)
         gate = [self.mine.place + Vec3(*offset) for offset in ((0.6, 0, 0), (0, 1.1, 0), (0, -1.1, 0))]
-        self.assault = Assault(self, self.warden, self.soldiers, gate)
+        rally = [self.level.marker(f"Rally_{number}").getPos(self.level.root) for number in range(1, 4)]
+        self.assault = Assault(self, self.warden, self.soldiers, self.road_rebels, gate, rally)
         self.infirmary = self.create_infirmary()
+        self.reunion = self.create_reunion()
         surprise = Line("Ser Aldren Vey", "Ser Aldren Vey: The crates from the docks. So the Mercy did go to the dying.", duration=6.0)
-        return Storyline([self.assault, remark, self.worship, self.infirmary, Remark(self, surprise, self.enters_infirmary)])
+        return Storyline([self.assault, remark, self.worship, self.infirmary, Remark(self, surprise, self.infirmary.sees_mercy), self.reunion])
 
     def create_infirmary(self):
         chance = random.Random(17)
@@ -101,7 +116,7 @@ class RavenmoorAbbey(FieldMission):
             self.resident(GreyingSick, "Sick_1", ("look_at_hands", "cough"), chance, face="4", stage="crusted", shift="brown"),
             self.resident(GreyingSick, "Sick_2", ("cough", "beg", "look_at_hands"), chance, face="1", stage="patches", shift="ash grey"),
         ]
-        return Infirmary(self, patients, residents, carer)
+        return Infirmary(self, patients, residents, carer, self.level.marker("Mercy").getPos(self.level.root))
 
     def patient(self, marker, pose, **clothes):
         person = GreyingSick(self.loader, self.level.root)
@@ -113,9 +128,9 @@ class RavenmoorAbbey(FieldMission):
         person.wardrobe.wear(**clothes)
         return Resident(person, self.level.marker(marker), self.level, self.lighting, habits, chance)
 
-    def enters_infirmary(self):
-        place = self.player.body.getPos()
-        return 36.6 < place.x < 49.5 and -5.5 < place.y < 3.8 and abs(place.z) < 1.0
+    def create_reunion(self):
+        caelan = Follower(CaelanVey(self.loader, self.level.root), self.level.marker("Caelan"), self.level, self.lighting)
+        return Reunion(self, caelan, Door(self.level, self.level.marker("SickroomDoor")), self.infirmary)
 
     def advance_place(self, dt):
         self.mine.advance(dt, self.hero, self.battle.allies)
@@ -137,10 +152,10 @@ class RavenmoorAbbey(FieldMission):
 
     def create_usables(self):
         altar = self.level.marker("Altar").getPos(self.level.root)
-        return [Usable("E     search the altar", altar, self.search_altar), *self.worship.usables, *self.infirmary.usables]
+        return [Usable("E     search the altar", altar, self.search_altar), *self.worship.usables, *self.infirmary.usables, *self.reunion.usables]
 
     def search_altar(self):
-        self.complete("The candles are still burning. Someone prayed here a moment ago.", ["You reached the altar of Ravenmoor."])
+        self.tell("The candles are still burning. Someone prayed here a moment ago.")
 
     def stop(self):
         self.mine.remove()

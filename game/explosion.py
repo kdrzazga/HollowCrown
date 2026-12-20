@@ -16,7 +16,18 @@ class Puff:
         self.weight, self.drag = weight, drag
         self.node.hide()
 
+    @property
+    def finished(self):
+        return self.age >= self.lifetime
+
+    def launch(self, start, speed, lifetime):
+        self.place, self.speed = Vec3(start), Vec3(speed)
+        self.lifetime = lifetime
+        self.age = 0.0
+
     def advance(self, dt):
+        if self.finished:
+            return
         self.age += dt
         if self.age < 0:
             return
@@ -36,22 +47,13 @@ class Puff:
         self.node.show()
 
 
-class Explosion:
-    def __init__(self, level, place, loader):
+class Effect:
+    def __init__(self, level, place, name, seed):
         self.level = level
-        self.chance = random.Random(7)
-        self.root = level.root.attachNewNode("explosion")
+        self.chance = random.Random(seed)
+        self.root = level.root.attachNewNode(name)
         self.root.setPos(place)
-        self.age = 0.0
-        self.flash_time = 0.55
-        self.flash_color = Vec3(90, 48, 18)
         self.texture = self.make_texture()
-        self.puffs = [*self.create_smoke(), *self.create_fire(), *self.create_embers()]
-        self.burn_ground()
-        self.flash = self.create_flash()
-        self.sound = loader.loadSfx(Filename.fromOsSpecific(str(Path(__file__).resolve().parent / "resources" / "explosion.wav")))
-        self.sound.play()
-        self.advance(0.0)
 
     def make_texture(self):
         size = 64
@@ -89,6 +91,23 @@ class Explosion:
         turn, rise = self.chance.uniform(0, 2 * math.pi), self.chance.uniform(lowest, 1.0)
         flat = math.sqrt(1 - rise * rise)
         return Vec3(math.cos(turn) * flat, math.sin(turn) * flat, rise)
+
+    def remove(self):
+        self.root.removeNode()
+
+
+class Explosion(Effect):
+    def __init__(self, level, place, loader):
+        super().__init__(level, place, "explosion", 7)
+        self.age = 0.0
+        self.flash_time = 0.55
+        self.flash_color = Vec3(90, 48, 18)
+        self.puffs = [*self.create_smoke(), *self.create_fire(), *self.create_embers()]
+        self.burn_ground()
+        self.flash = self.create_flash()
+        self.sound = loader.loadSfx(Filename.fromOsSpecific(str(Path(__file__).resolve().parent / "resources" / "explosion.wav")))
+        self.sound.play()
+        self.advance(0.0)
 
     def create_fire(self):
         for _ in range(26):
@@ -147,4 +166,4 @@ class Explosion:
         if self.flash:
             self.put_out()
         self.sound.stop()
-        self.root.removeNode()
+        super().remove()

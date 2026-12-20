@@ -23,6 +23,7 @@ class Conversation:
         self.continuing_actions = {"strike", "use", "jump"}
         self.shortest_time = 0.4
         self.breath = 0.5
+        self.letters_read = 18.0
         self.spoken = 0
         self.since_line, self.since_voice = 0.0, 0.0
         self.width, self.height, self.margin = 2.10, 0.52, 0.06
@@ -54,7 +55,7 @@ class Conversation:
     def spoken_out(self):
         if self.voice.sound and self.line.duration:
             return self.since_line > self.line.duration + self.breath
-        return self.since_voice > self.breath
+        return self.since_voice > self.breath and self.since_line > len(self.line.text) / self.letters_read
 
     def hurried(self, actions):
         return self.since_line > self.shortest_time and bool(self.continuing_actions.intersection(actions))

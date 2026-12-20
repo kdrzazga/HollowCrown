@@ -20,7 +20,6 @@ class Battle:
         self.loyalty = 0.7
         self.shortest_surprise, self.longest_surprise = 2.0, 4.0
         self.shortest_start, self.longest_start = 0.8, 1.8
-        self.attackers_at_once = 2
         self.choice_interval = 0.4
         self.due_choices, self.next_choice = 0.0, 0
         self.watch_interval, self.since_watch = 0.4, 1.0
@@ -177,7 +176,7 @@ class Battle:
         self.attackers = set()
         for rival, group in groups.items():
             group.sort(key=lambda enemy: enemy.distance_to(rival.place))
-            self.attackers.update(group[:self.attackers_at_once])
+            self.attackers.update(group[:rival.attackers_at_once])
 
     def spread_alarm(self, witness):
         for rebel in self.watchers:

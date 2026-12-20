@@ -8,7 +8,7 @@ class Cloister:
         self.garth_x, self.garth_y = (25.5, 46.5), (7.5, 24.5)
         self.eaves, self.ceiling = 5.5, 3.4
         self.door = 2.4
-        self.sickbeds = (38.0, -4.2), (42.4, -4.2), (44.6, -4.2), (40.2, 2.7), (46.4, 2.7)
+        self.sickbeds = (38.0, -4.2), (42.4, -4.2), (44.6, -4.2), (40.2, 2.7), (46.8, -4.2)
 
     def build(self):
         self.build_floors()
@@ -17,6 +17,7 @@ class Cloister:
         self.build_well()
         self.build_refectory()
         self.build_infirmary()
+        self.build_sickroom()
         self.build_chapter_house()
         self.build_library()
         self.build_roofs()
@@ -94,9 +95,9 @@ class Cloister:
         room = self.part("Solid_Infirmary")
         for x in (38.0, 40.2, 42.4, 44.6, 46.8):
             self.bed(room, x, -4.2, -1, (x, -4.2) in self.sickbeds)
-        for x in (38.0, 40.2, 46.4, 48.4):
+        for x in (38.0, 40.2):
             self.bed(room, x, 2.7, 1, (x, 2.7) in self.sickbeds)
-        for x, y in ((39.1, -5.1), (41.3, -5.1), (43.5, -5.1), (45.7, -5.1), (39.1, 3.6), (47.4, 3.6)):
+        for x, y in ((39.1, -5.1), (41.3, -5.1), (43.5, -5.1), (45.7, -5.1), (39.1, 3.6)):
             room.block((x, y, 0), (0.5, 0.5, 0.62), "planks")
             for dx, dy in ((-0.12, 0.05), (0.08, -0.08)):
                 self.bottle(room, x + dx, y + dy, 0.62)
@@ -108,6 +109,25 @@ class Cloister:
         for x, y in ((36.9, -3.6), (36.9, 2.0)):
             room.tube(((x, y, 0), (x, y, 0.45)), 0.24, 12, "planks")
             room.tube(((x, y, 0.45), (x, y, 0.46)), 0.20, 12, "water")
+
+    def build_sickroom(self):
+        walls = Masonry(self.part("Solid_Sickroom"))
+        walls.wall_along_y((45.4, 45.6), (0.4, 4), (0, self.ceiling), "limewash")
+        walls.wall_along_x((45.6, 49.5), (0.4, 0.6), (0, self.ceiling), "limewash", [(46.21, 47.39, 0, 2.14)])
+        door = self.part("Solid_SickroomDoor")
+        door.box((46.21, 47.39), (0.45, 0.53), (0.02, 2.13), "planks")
+        for height in (0.35, 1.75):
+            door.box((46.21, 47.15), (0.435, 0.545), (height, height + 0.08), "iron")
+        door.box((47.18, 47.30), (0.435, 0.545), (0.94, 1.14), "iron")
+        room = self.part("Solid_SickroomFurniture")
+        room.block((48.3, 2.6, 0), (0.42, 0.42, 0.45), "planks")
+        room.block((49.0, 1.3, 0), (0.8, 1.1, 0.75), "planks")
+        room.block((49.0, 1.45, 0.75), (0.42, 0.55, 0.03), "paper")
+        room.block((48.9, 1.0, 0.75), (0.20, 0.28, 0.07), "bookleather")
+        room.tube(((49.2, 1.0, 0.75), (49.2, 1.0, 0.90)), 0.03, 8, "paper")
+        room.block((49.2, 1.0, 0.90), (0.03, 0.03, 0.05), "flame")
+        self.bottle(room, 48.75, 1.7, 0.75)
+        room.block((46.4, 3.6, 0), (0.9, 0.7, 0.7), "crate")
 
     def bottle(self, part, x, y, z):
         part.tube(((x, y, z), (x, y, z + 0.15)), 0.045, 8, "elixir")

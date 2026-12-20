@@ -14,5 +14,6 @@ class Deeds:
                 self.experience.earn("Enemies killed ({})", self.kill_points)
 
     def judge_weapons(self):
-        if self.battle.rebels and not any(fighter.attacked for fighter in (self.hero, *self.battle.allies)):
+        own = [self.hero, *(ally for ally in self.battle.allies if ally.answers_to_hero)]
+        if self.battle.rebels and not any(fighter.attacked for fighter in own):
             self.experience.earn("No weapons used", self.unarmed_points)

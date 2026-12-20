@@ -46,6 +46,7 @@ class Combatant:
         self.blocked_share = 0.2
         self.guarded_half_angle = 80.0
         self.tallest_step = 1.2
+        self.attackers_at_once = 2
 
     @property
     def alive(self):
