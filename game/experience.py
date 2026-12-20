@@ -25,5 +25,5 @@ class Experience:
         return self.gained_before + self.gained
 
     def summary(self):
-        lines = [f"{reward.deed.format(reward.times)}: +{reward.points}" for reward in self.rewards.values()]
+        lines = [f"{reward.deed.format(reward.times)}: {reward.points:+d}" for reward in self.rewards.values()]
         return [*lines, "", f"Gained: {self.gained} XP", f"Total: {self.total} XP"]

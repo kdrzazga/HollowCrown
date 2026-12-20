@@ -1,15 +1,13 @@
-from game.controls import Intent
-from game.conversation import Conversation, Line
+from game.conversation import Line
+from game.talk import TalkPlot
 
 
-class Finale:
+class Finale(TalkPlot):
     def __init__(self, mission, leader):
-        self.mission = mission
+        super().__init__(mission, leader)
         self.leader = leader
-        self.talking_distance = 2.4
         self.mourning_time = 3.0
         self.since_death = 0.0
-        self.conversation = None
         self.knight, self.woman = "Ser Aldren Vey", "The Fisherwoman"
         self.arrest, self.release = "Arrest her", "Let her go"
         self.outcome = None
@@ -17,8 +15,8 @@ class Finale:
         self.stage = self.wait_for_victory
 
     @property
-    def holds_player(self):
-        return self.conversation is not None
+    def targets(self):
+        return self.leader.targets
 
     def opening_lines(self):
         return [
@@ -77,34 +75,14 @@ class Finale:
             self.mission.tell("More rebels are hiding behind locked doors along the streets.")
 
     def wait_for_knight(self, dt, intent):
-        mission = self.mission
         if self.leader.dead:
             self.stage = self.mourn
-            return
-        near = (self.leader.place - mission.player.body.getPos()).length() < self.talking_distance
-        if near and mission.hero.alive and mission.player.grounded and not mission.battle.hero_hunted:
-            mission.hero.character.put_everything_away()
+        elif self.ready_to_talk:
             self.begin(self.opening_lines(), [self.arrest, self.release])
             self.stage = self.talk
 
-    def begin(self, lines, choices=()):
-        if self.conversation:
-            self.conversation.remove()
-        self.mission.announce("")
-        self.mission.hud.hide()
-        self.conversation = Conversation(self.mission.app, self.mission.caption.font, lines, choices)
-        self.perform()
-
-    def perform(self):
-        line = self.conversation.line
-        if line and line.gesture:
-            self.leader.character.perform(line.gesture)
-
     def talk(self, dt, intent):
-        spoken = self.conversation.spoken
-        choice = self.conversation.advance(dt, intent.actions)
-        if self.conversation.spoken != spoken:
-            self.perform()
+        choice = self.converse(dt, intent)
         if choice:
             self.outcome = choice
             self.mission.app.story["fisherwoman"] = "arrested" if choice == self.arrest else "freed"
@@ -125,22 +103,6 @@ class Finale:
             self.stage = self.rest
             self.mission.fail("The old fisherwoman carried no weapon. Whatever she knew died with her.", ["Take the rebel leader alive."])
 
-    def rest(self, dt, intent):
-        return
-
-    def player_intent(self, intent):
-        return Intent() if self.holds_player else intent
-
-    def show(self):
-        if self.conversation and not self.conversation.finished:
-            self.conversation.show()
-
-    def hide(self):
-        if self.conversation:
-            self.conversation.hide()
-
     def remove(self):
-        if self.conversation:
-            self.conversation.remove()
-            self.conversation = None
+        super().remove()
         self.leader.remove()

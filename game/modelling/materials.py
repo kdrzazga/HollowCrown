@@ -47,7 +47,7 @@ class TextureMaker:
         return self.paint(name, color, np.ones((self.size, self.size)), np.ones((self.size, self.size)))
 
 
-class DockMaterials:
+class LevelMaterials:
     def __init__(self):
         maker = TextureMaker()
         self.materials = {
@@ -73,9 +73,15 @@ class DockMaterials:
             "rope": self.create("Rope", maker.patterned("Rope", (0.60, 0.48, 0.30), 48, 8, 2), 0.95),
             "straw": self.create("Straw", maker.patterned("Straw", (0.62, 0.52, 0.28), 24, 6, 2), 0.95),
             "water": self.create("Water", maker.plain("Water", (0.05, 0.09, 0.11)), 0.25),
+            "elixir": self.create("Elixir", maker.plain("Elixir", (0.86, 0.62, 0.24)), 0.20, glow=(0.34, 0.20, 0.05)),
             "flame": self.create("Flame", maker.plain("Flame", (1.0, 0.78, 0.42)), 0.60, glow=(1.0, 0.55, 0.20)),
             "greywood": self.create("GreyWood", maker.patterned("GreyWood", (0.50, 0.51, 0.53), 6, 1, 4), 0.75),
             "darkgreywood": self.create("DarkGreyWood", maker.patterned("DarkGreyWood", (0.36, 0.37, 0.39), 8, 1, 3), 0.80),
+            "earth": self.create("Earth", maker.plain("Earth", (0.27, 0.22, 0.16)), 0.95),
+            "paper": self.create("Paper", maker.plain("Paper", (0.84, 0.78, 0.62)), 0.90),
+            "bookleather": self.create("BookLeather", maker.plain("BookLeather", (0.30, 0.09, 0.07)), 0.55),
+            "moss": self.create("Moss", maker.plain("Moss", (0.20, 0.24, 0.13)), 0.95),
+            "stainedglass": self.create("StainedGlass", maker.patterned("StainedGlass", (0.46, 0.20, 0.16), 6, 4, 5), 0.30, glow=(0.22, 0.07, 0.03)),
         }
 
     def create(self, name, image, roughness, glow=None):

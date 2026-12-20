@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from common.modelling.character import HumanoidBuilder
 from common.modelling.faces import BigEyes, Cropped, LongFace, LongLocks, LongNose, RoughFringe, SquareHead
+from common.modelling.fallplay import unarmed_deaths
 from common.modelling.head import CHIN_HEIGHT, EYE_X, EYE_Z
 from common.modelling.sculpting import MaterialLibrary, fractal_noise, smoothstep
 from common.modelling.sickplay import sick_motions
@@ -128,6 +129,9 @@ class GreyingSickBuilder(HumanoidBuilder):
 
     def create_motions(self):
         return sick_motions()
+
+    def create_falls(self):
+        return unarmed_deaths(self.motions[0])
 
     def sculpt(self):
         self.heads = [head(self.mesh) for head in (MillerHead, LaundressHead, OldSoldierHead, WeaverHead)]

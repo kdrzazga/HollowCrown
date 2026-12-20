@@ -22,8 +22,9 @@ class Conversation:
         self.keys = [f"belt {number}" for number in range(1, len(self.choices) + 1)]
         self.continuing_actions = {"strike", "use", "jump"}
         self.shortest_time = 0.4
+        self.breath = 0.5
         self.spoken = 0
-        self.since_line = 0.0
+        self.since_line, self.since_voice = 0.0, 0.0
         self.width, self.height, self.margin = 2.10, 0.52, 0.06
         gold, white = (0.93, 0.76, 0.42, 1), (1, 1, 1, 1)
         self.panel = DirectFrame(parent=app.a2dBottomCenter, pos=(0, 0, 0.05), frameColor=(0.04, 0.03, 0.04, 0.82), frameSize=(-self.width / 2, self.width / 2, 0, self.height))
@@ -49,6 +50,15 @@ class Conversation:
     def finished(self):
         return not self.line and not self.choices
 
+    @property
+    def spoken_out(self):
+        if self.voice.sound and self.line.duration:
+            return self.since_line > self.line.duration + self.breath
+        return self.since_voice > self.breath
+
+    def hurried(self, actions):
+        return self.since_line > self.shortest_time and bool(self.continuing_actions.intersection(actions))
+
     def say(self):
         self.voice.speak(self.line)
         if self.line:
@@ -62,11 +72,12 @@ class Conversation:
 
     def advance(self, dt, actions):
         self.since_line += dt
+        self.since_voice = self.since_voice + dt if self.voice.finished else 0.0
         if self.choosing:
             return next((self.choices[self.keys.index(action)] for action in actions if action in self.keys), None)
-        if self.line and self.since_line > self.shortest_time and self.continuing_actions.intersection(actions):
+        if self.line and (self.spoken_out or self.hurried(actions)):
             self.spoken += 1
-            self.since_line = 0.0
+            self.since_line, self.since_voice = 0.0, 0.0
             self.say()
         return None
 

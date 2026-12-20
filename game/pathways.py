@@ -7,7 +7,7 @@ class Pathways:
         self.sight = sight
         self.tall = tall
         self.farthest_link = 14.0
-        self.entries = 6
+        self.entries, self.candidates = 6, sight.ways_searched
         self.arrived = -1
         self.places = [marker.getPos(level.root) for marker in level.markers("Way")]
         self.links = {index: [] for index in range(len(self.places))}
@@ -45,8 +45,17 @@ class Pathways:
         return (start + path * share - center).length() < reach
 
     def reachable_from(self, place):
-        nearest = sorted(range(len(self.places)), key=lambda index: (self.places[index] - place).length())[:self.entries]
-        return {index: (self.places[index] - place).length() for index in nearest if self.sight.walkable(place, self.places[index], self.tall)}
+        nearest = sorted(range(len(self.places)), key=lambda index: (self.places[index] - place).length())[:self.candidates]
+        return self.first_fitting(place, nearest, self.sight.walkable) or self.first_fitting(place, nearest, self.sight.squeezable)
+
+    def first_fitting(self, place, nearest, fits):
+        reachable = {}
+        for index in nearest:
+            if fits(place, self.places[index], self.tall):
+                reachable[index] = (self.places[index] - place).length()
+            if len(reachable) == self.entries:
+                break
+        return reachable
 
     def route(self, start, end):
         exits = self.reachable_from(end)

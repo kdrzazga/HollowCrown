@@ -20,6 +20,10 @@ class Voice:
     def speaking(self):
         return self.sound is not None and self.sound.status() == AudioSound.PLAYING
 
+    @property
+    def finished(self):
+        return self.sound is not None and self.paused_at is None and self.sound.length() > 0 and not self.speaking
+
     def speak(self, line):
         self.stop()
         if line and self.delivered(line.mp3):

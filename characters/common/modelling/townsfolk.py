@@ -3,6 +3,7 @@ from mathutils import Matrix
 
 from common.modelling.character import HumanoidBuilder
 from common.modelling.crowdplay import crowd_motions
+from common.modelling.fallplay import unarmed_deaths
 from common.modelling.head import VariedHead
 from common.modelling.sculpting import MaterialLibrary, fractal_noise, monotone_curve, smoothstep, superellipse, value_noise
 from common.modelling.skeleton import HumanoidSkeleton
@@ -201,6 +202,9 @@ class TownsfolkBuilder(HumanoidBuilder):
 
     def create_motions(self):
         return crowd_motions(self.calm_attitude(), self.walking_style())
+
+    def create_falls(self):
+        return unarmed_deaths(self.motions[0])
 
     def calm_attitude(self):
         raise NotImplementedError

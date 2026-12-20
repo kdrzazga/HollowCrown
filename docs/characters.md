@@ -256,6 +256,7 @@ Dock guards, rebels, Crown soldiers, Lantern Wardens, townsmen and townswomen ea
 - **Stages:** grey patches on the skin; a stone crust; a half-stone body and face; a statue, which is fully matte and never moves again.
 - **General speed:** 0.7. They do not fight.
 - **Gestures:** `talk`, `cough`, `beg`, `look_at_hands`, `petrify` (slowly freezes and thaws again), `cower`.
+- **Dead:** three still poses for a body lying on its back, set with `lie`: `laid_folded`, `laid_straight` and `laid_reaching`.
 - **Model:** [`characters/GreyingSick`](../characters/GreyingSick)
 
 ## Masked nobles
