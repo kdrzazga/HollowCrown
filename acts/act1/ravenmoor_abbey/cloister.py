@@ -20,6 +20,7 @@ class Cloister:
         self.build_sickroom()
         self.build_chapter_house()
         self.build_library()
+        self.build_collapse()
         self.build_roofs()
 
     def build_floors(self):
@@ -163,6 +164,17 @@ class Cloister:
             for end in (-0.65, 0.65):
                 room.block((57.0, y + end, 0), (0.9, 0.08, 0.95), "planks")
             room.block((57.0, y, 1.02), (0.4, 0.55, 0.04), "paper")
+
+    def build_collapse(self):
+        rubble = self.part("Solid_Collapse")
+        for x, y, z, size in (
+            (52.8, 27.2, 0, (1.9, 0.35, 0.40)), (52.6, 27.65, 0.1, (0.40, 1.5, 0.42)), (53.2, 27.5, 0.50, (0.36, 1.7, 0.40)), (52.8, 27.6, 0.90, (1.5, 0.38, 0.40)), (52.4, 27.7, 1.30, (0.5, 0.45, 0.45)), (53.1, 27.75, 1.30, (0.7, 0.35, 0.70)),
+        ):
+            rubble.block((x, y, z), size, "darkgreywood")
+        rubble.block((52.8, 28.2, 0), (1.5, 0.7, 0.7), "stone")
+
+    def blazes(self):
+        return (52.8, 26.2), (40.0, 25.7), (54.2, 22.6), (30.6, 37.9), (45.4, 27.2), (48.9, 18.6), (32.6, 34.1), (56.4, 25.2), (38.6, 37.9), (40.6, 34.1), (35.6, 35.0), (24.4, 33.0), (42.0, 40.2), (48.2, 23.8), (30.0, 41.8)
 
     def bookcase(self, part, x, y, width, length):
         for end in (-1, 1):

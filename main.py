@@ -26,6 +26,7 @@ class HollowCrown(ShowBase):
         self.story = {}
         self.experience = 0
         self.invincible = False
+        self.timer_held = False
         self.renderer = None
         self.menu = MainMenu(self)
         self.console = Console(self)

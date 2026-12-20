@@ -9,7 +9,7 @@ class AbbeyChurch:
         self.loft = 4.0
         self.crypt = -3.2
         self.crypt_x, self.crypt_y = (34, 55), (30, 43)
-        self.cell_x, self.cell_y = (55, 59.5), (35, 38)
+        self.cell_x, self.cell_y = (55, 59.5), (33.5, 39.5)
         self.tunnel_y = 33, 34.8
         self.stairwell = (46, 50.8), (41.2, 42.8)
         self.columns = 24, 28, 32, 36, 40, 44, 48
@@ -147,7 +147,21 @@ class AbbeyChurch:
             inside.block((*place, self.crypt + level), (size, size, size), "crate")
         cell = self.part("Solid_HiddenCell")
         cell.block((58.6, 36.5, self.crypt), (0.8, 1.8, 0.85), "planks")
-        cell.block((56.6, 37.6, self.crypt), (1.2, 0.6, 1.6), "darkgreywood")
+        cell.block((56.6, 39.05, self.crypt), (1.2, 0.6, 1.6), "darkgreywood")
+
+        self.line_cell()
+
+    def line_cell(self):
+        (west, east), (south, north) = self.cell_x, self.cell_y
+        lining, height, thin = Masonry(self.part("Solid_LeadLining")), (self.crypt, -0.3), 0.06
+        lining.wall_along_y((west, west + thin), self.cell_y, height, "lead", [(35.8, 36.9, self.crypt, -1.2)])
+        lining.wall_along_y((east - thin, east), self.cell_y, height, "lead")
+        for side in ((south, south + thin), (north - thin, north)):
+            lining.wall_along_x((west + thin, east - thin), side, height, "lead")
+        self.part("Decor_LeadCeiling").box(self.cell_x, self.cell_y, (-0.36, -0.3), "lead")
+
+    def flames(self):
+        return (43.0, 30.3), (44.2, 30.2), (45.2, 30.4), (46.6, 30.6), (46.7, 31.8), (36.2, 30.2), (37.3, 30.2), (54.2, 40.4), (54.3, 41.4), (54.1, 42.4)
 
     def build_pews(self):
         for number, middle in enumerate((34.1, 37.9), 1):
@@ -182,15 +196,12 @@ class AbbeyChurch:
         fallen = self.part("Solid_FallenBeams")
         for x, y, size in ((44.0, 30.3, (3.4, 0.35, 0.45)), (46.6, 31.0, (0.35, 2.6, 0.45)), (37.0, 30.2, (2.8, 0.35, 0.4)), (54.2, 41.3, (0.4, 3.2, 0.5))):
             fallen.block((x, y, 0), size, "greywood")
-        fire = self.part("Decor_Fire")
-        for x, y, height in ((43.0, 30.3, 1.3), (43.5, 30.4, 1.8), (44.2, 30.2, 1.1), (45.0, 30.4, 1.5), (46.6, 30.4, 1.6), (46.7, 31.4, 1.0), (36.2, 30.2, 0.9), (37.2, 30.3, 1.4), (54.2, 40.4, 1.5), (54.3, 41.2, 2.0), (54.1, 42.2, 1.2)):
-            fire.block((x, y, 0.35), (0.34, 0.30, height), "flame")
 
     def ways(self):
         loft, crypt = self.loft, self.crypt
         ground = (
             (18.8, 36), (22.0, 36), (26, 36), (35.6, 36), (43.4, 36), (47.6, 36), (27, 30.2), (27, 34.0), (34, 30.2), (41.4, 30.8), (48.6, 31.0), (52.8, 30.4),
-            (22.6, 41.6), (30, 41.6), (38, 41.6), (40.9, 42.0), (45.0, 42.0), (45.0, 38.0), (52.4, 40.4), (35.6, 41.4), (37.0, 30.9), (19.0, 46.2), (21.1, 46.2), (21.1, 48.65),
+            (22.6, 41.6), (30, 41.6), (38, 41.6), (40.9, 42.0), (45.0, 42.0), (45.0, 38.0), (52.4, 40.4), (35.6, 41.4), (19.0, 46.2), (21.1, 46.2), (21.1, 48.65),
         )
         above = (27.9, 48.65), (28.9, 45.5), (28.9, 42.1), (22.8, 42.0), (22.8, 36), (22.8, 30.2), (36, 42.1), (44, 42.1), (50.6, 42.1)
         below = (

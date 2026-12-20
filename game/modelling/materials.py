@@ -61,6 +61,7 @@ class LevelMaterials:
             "roof": self.create("Roof", maker.patterned("Roof", (0.24, 0.22, 0.25), 10, 8, 4), 0.85),
             "iron": self.create("Iron", maker.plain("Iron", (0.16, 0.16, 0.18)), 0.55),
             "steel": self.create("Steel", maker.plain("Steel", (0.52, 0.54, 0.58)), 0.40),
+            "lead": self.create("Lead", maker.plain("Lead", (0.30, 0.33, 0.38)), 0.50),
             "brass": self.create("Brass", maker.plain("Brass", (0.80, 0.58, 0.24)), 0.35),
             "limewash": self.create("Limewash", maker.plain("Limewash", (0.66, 0.60, 0.50)), 0.95),
             "blanket": self.create("Blanket", maker.patterned("Blanket", (0.36, 0.16, 0.13), 32, 32, 1), 0.95),

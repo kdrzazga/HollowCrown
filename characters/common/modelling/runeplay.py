@@ -85,5 +85,22 @@ class RuneDeath(Fall):
         super().__init__("rune_death", Kneeling(), course, keys, keys[-1][0])
 
 
+class RuneFails(Fall):
+    def __init__(self):
+        course = ToKnees()
+        struck, bent, one_knee = (posture for _, posture, _ in course.falling())
+        gasping = one_knee.vary(chest=(10, 0, 0), head=(-14, 0, 0))
+        looking = FallPose(
+            hips=(0.0, 0.020, 0.965), spine=(3, 0, 0), chest=(6, 0, 0), neck=(8, 0, -4), head=(18, 0, -8),
+            right_wrist=(-0.130, -0.370, 1.190), right_elbow=(-0.70, 0.50, -0.60), right_hand=(70, 4, 0), right_curl=(10, 14, 0), left_wrist=(0.330, -0.060, 0.970),
+        )
+        keys = [(5, struck, False), (14, bent, False), (24, one_knee, False), (46, gasping, False), (62, bent, False), (78, looking, False), (100, looking.vary(head=(14, 0, -4)), False)]
+        super().__init__("rune_fails", Idle(), course, keys, 118)
+        self.standing_again = 100
+
+    def timeline(self, skeleton):
+        return [*super().timeline(skeleton), (self.frames, self.guard_state(skeleton))]
+
+
 def rune_motions():
     return [RuneStruck(), Kneeling(), RuneDeath()]

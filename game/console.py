@@ -9,6 +9,7 @@ class Console:
         self.app = app
         self.commands = {
             "god": self.switch_god,
+            "hold timer": self.switch_timer,
             "level1.2 option A": lambda: self.visit_tollhouse("arrested"),
             "level1.2 option B": lambda: self.visit_tollhouse("freed"),
         }
@@ -77,6 +78,10 @@ class Console:
     def switch_god(self):
         self.app.set_invincible(not self.app.invincible)
         self.reply(f"Invincibility {'on' if self.app.invincible else 'off'}")
+
+    def switch_timer(self):
+        self.app.timer_held = not self.app.timer_held
+        self.reply(f"Timer {'held' if self.app.timer_held else 'running'}")
 
     def visit_tollhouse(self, fate):
         self.close()

@@ -25,6 +25,11 @@ class Follower(Bystander):
         if not self.trail or (leader - self.trail[-1]).length() > self.footprint_gap:
             self.trail.append(leader)
 
+    def stay(self):
+        self.walking = False
+        self.move("idle")
+        self.obstacle.unstash()
+
     def follow(self, dt, leader):
         self.remember(leader)
         while len(self.trail) > 1 and self.distance_to(self.trail[0]) < self.footprint_reach:

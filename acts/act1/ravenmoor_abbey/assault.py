@@ -30,12 +30,13 @@ class Squad:
 
 
 class Assault(TalkPlot):
-    def __init__(self, mission, warden, soldiers, foes, gate, rally):
+    def __init__(self, mission, warden, soldiers, marksman, foes, gate, rally):
         super().__init__(mission, warden)
         self.squad = Squad([warden, *soldiers], foes)
+        self.marksman = marksman
         self.gate, self.rally = gate, rally
         self.talking_distance = 4.5
-        self.knight, self.warden_name = "Ser Aldren Vey", "Lantern Warden"
+        self.knight, self.warden_name, self.marksman_name = "Ser Aldren Vey", "Lantern Warden", "Ser Mara Venn"
         self.brother = "Yes, he was talking to my brother, Caelan"
         self.nobody = "No, no idea."
         self.stub = "acts/act1/ravenmoor_abbey/resources/disturb.mp3"
@@ -49,7 +50,7 @@ class Assault(TalkPlot):
 
     @property
     def company(self):
-        return self.squad.members
+        return [*self.squad.members, self.marksman]
 
     @property
     def camera_turn(self):
@@ -69,6 +70,7 @@ class Assault(TalkPlot):
             Line(self.warden_name, "Anyway, we are at the abbey now. Our intelligence says, the leader of Unbounded is hiding here. Probably he took monks as hostages.", mp3=self.stub),
             Line(self.warden_name, "We need to be careful. Your orders are to kill any Unbounded at sight, like usual. We will support you.", mp3=self.stub),
             Line(self.warden_name, "We will go thru the main gate. Cover us, using your crossbow.", mp3=self.stub),
+            Line(self.marksman_name, "I'll stay back. I don't walk into gates.", mp3=self.stub),
         ]
 
     def wait_for_knight(self, dt, intent):
@@ -83,6 +85,7 @@ class Assault(TalkPlot):
     def attend(self, dt):
         for person in self.squad.members:
             person.attend(dt, self.mission.player.body.getPos())
+        self.marksman.attend(self.mission.player.body.getPos())
 
     def ask(self, dt, intent):
         self.attend(dt)
@@ -101,6 +104,7 @@ class Assault(TalkPlot):
             self.storm()
 
     def storm(self):
+        self.marksman.support()
         for person, rally, place in zip(self.squad.members, self.rally, self.gate):
             person.take_order(Storm(self.squad, rally, place))
         self.stage = self.watch_assault

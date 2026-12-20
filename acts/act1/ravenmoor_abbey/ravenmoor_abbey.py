@@ -3,7 +3,9 @@ from pathlib import Path
 
 from panda3d.core import Vec3
 
+from acts.act1.ravenmoor_abbey.abbey_fire import AbbeyFire
 from acts.act1.ravenmoor_abbey.assault import Assault
+from acts.act1.ravenmoor_abbey.fire_setter import FireSetter
 from acts.act1.ravenmoor_abbey.gate_mine import GateMine, MinedSight
 from acts.act1.ravenmoor_abbey.infirmary import Infirmary, Patient, Resident
 from acts.act1.ravenmoor_abbey.reunion import Reunion
@@ -11,7 +13,7 @@ from acts.act1.ravenmoor_abbey.worship import Worship
 from game.ally import Ally
 from game.battle import Battle
 from game.bystander import Bystander
-from game.cast import CaelanVey, Churchman, CrownSoldier, GreyingSick, GuardDog, LanternWarden, Townsman, Townswoman, UnboundRebel
+from game.cast import CaelanVey, Churchman, CrownSoldier, GreyingSick, GuardDog, LanternWarden, MaraVenn, Townsman, Townswoman, UnboundRebel
 from game.conversation import Line
 from game.field_mission import FieldMission
 from game.follower import Follower
@@ -36,6 +38,7 @@ class RavenmoorAbbey(FieldMission):
         self.noticing_distance = 14.0
         self.hero.receive_crossbow()
         self.mine = GateMine(self.level, self.level.marker("Mine"), self.app.loader)
+        self.fire = AbbeyFire(self.level)
         self.victims = [
             self.lay("Victim_1", "laid_folded", face="1", stage="half stone", shift="linen"),
             self.lay("Victim_2", "laid_reaching", face="3", stage="half stone", shift="brown"),
@@ -48,7 +51,7 @@ class RavenmoorAbbey(FieldMission):
         return LaidBody(person, pose, self.level.marker(marker), self.level, self.lighting)
 
     def create_battle(self):
-        return Battle(self.level, self.lighting, MinedSight(self.level, self.mine), self.hero)
+        return Battle(self.level, self.lighting, MinedSight(self.level, self.mine, self.fire), self.hero)
 
     def create_enemies(self):
         for marker in self.level.markers("AbbeyRebel"):
@@ -63,6 +66,15 @@ class RavenmoorAbbey(FieldMission):
         ]
         soldier = self.soldiers[0].character
         self.warden.character.set_general_speed(soldier.general_speed * soldier.stature / self.warden.character.stature)
+        self.mara = self.create_mara()
+
+    def create_mara(self):
+        places = {name: self.level.marker(name) for name in ("Mara", "MaraPost", "MaraExit")}
+        roof = [self.level.marker(f"RoofFire_{number}").getPos(self.level.root) for number in range(1, 4)]
+        return FireSetter(MaraVenn(self.loader, self.level.root), self.level, self.lighting, self.battle, places, roof, self.ignite)
+
+    def ignite(self, place):
+        self.fire.ignite(place, self.battle)
 
     def add_road_rebel(self, number):
         self.battle.add_rebel(UnboundRebel(self.loader, self.level.root), self.level.marker(f"RoadRebel_{number}"))
@@ -94,7 +106,7 @@ class RavenmoorAbbey(FieldMission):
         ], remark)
         gate = [self.mine.place + Vec3(*offset) for offset in ((0.6, 0, 0), (0, 1.1, 0), (0, -1.1, 0))]
         rally = [self.level.marker(f"Rally_{number}").getPos(self.level.root) for number in range(1, 4)]
-        self.assault = Assault(self, self.warden, self.soldiers, self.road_rebels, gate, rally)
+        self.assault = Assault(self, self.warden, self.soldiers, self.mara, self.road_rebels, gate, rally)
         self.infirmary = self.create_infirmary()
         self.reunion = self.create_reunion()
         surprise = Line("Ser Aldren Vey", "Ser Aldren Vey: The crates from the docks. So the Mercy did go to the dying.", duration=6.0)
@@ -132,8 +144,22 @@ class RavenmoorAbbey(FieldMission):
         caelan = Follower(CaelanVey(self.loader, self.level.root), self.level.marker("Caelan"), self.level, self.lighting)
         return Reunion(self, caelan, Door(self.level, self.level.marker("SickroomDoor")), self.infirmary)
 
+    def send_mara(self):
+        self.mara.set_fire()
+
+    def break_out_fire(self):
+        self.fire.break_out(self.battle)
+
     def advance_place(self, dt):
         self.mine.advance(dt, self.hero, self.battle.allies)
+        self.mara.update(dt)
+        self.fire.advance(dt, self.player.eyes)
+        if not self.plot.holds_player:
+            self.fire.burn(dt, (self.hero, *self.battle.targets))
+
+    @property
+    def tally(self):
+        return self.reunion.countdown or super().tally
 
     def create_remark(self):
         words = "\n".join((
@@ -159,6 +185,8 @@ class RavenmoorAbbey(FieldMission):
 
     def stop(self):
         self.mine.remove()
+        self.fire.remove()
+        self.mara.remove()
         for body in self.victims:
             body.remove()
         super().stop()

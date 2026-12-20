@@ -1,6 +1,6 @@
 # Act I.3: Ravenmoor Abbey, plan
 
-Steps 1 to 5 and the first half of step 7 are done: the mission follows the Tollhouse, the map can be walked through, the Unbound guard it and the infirmary is occupied. Everything marked *(proposal)* goes beyond the scenario, and **Q1** to **Q7** are the decisions at the end.
+Steps 1 to 8 are done: the mission follows the Tollhouse, the map can be walked through, the Unbound guard it and the infirmary is occupied. Everything marked *(proposal)* goes beyond the scenario, and **Q1** to **Q7** are the decisions at the end.
 
 ## From the scenario
 
@@ -19,11 +19,11 @@ Steps 1 to 5 and the first half of step 7 are done: the mission follows the Toll
    In the crypt lie three victims of the Greying, and two churchmen pray over them (done).
 3. **What the Unbound do here** (done). The infirmary is full of people sick with the Greying, and the stolen Mercy stands beside their beds. They do not fight. Aldren sees where the elixir from the docks was going.
 4. **The closed room** (done). Caelan sits in a small room in the corner of the infirmary. Its door is bolted until Aldren has seen the stolen Mercy and spoken to the woman there. Caelan tells him that he leads the Unbound.
-5. **The fire** *(proposal, Q1)*. It breaks out when the talk starts and closes the way back through the nave.
+5. **The fire** (done). It breaks out at the end of the talk, spreads through the library, the cloister and the nave, and blocks the door from the library to the church.
 6. **The choice** (done). Bring Caelan in, or help him escape.
 7. **The kill-rune** (done). The Order fires it on the way out, whichever the player chose. Caelan follows Aldren out of his room and falls in the infirmary or just beyond it.
-8. **The hidden rescue** *(proposal, Q2)*. A cell behind the crates in the crypt. If Aldren knows about it and gets Caelan there in time, the word does not reach him.
-9. **The end.** Aldren's own kill-rune is spoken and nothing happens. He is a deserter, and Act I ends.
+8. **The hidden rescue** (done). A cell behind the crates in the crypt. If Aldren has read about it in the library and gets Caelan there within 150 seconds, the word does not reach him.
+9. **The end** (done). Aldren's own kill-rune is spoken and nothing happens. He is a deserter, and Act I ends.
 
 ## Map
 
@@ -50,7 +50,7 @@ Steps 1 to 5 and the first half of step 7 are done: the mission follows the Toll
 
 - The church has four entrances on the ground (west door, cloister, library, orchard), one from the tower to the loft and one from the crypt.
 - The loft runs along the west and north side, 4 m up, and looks down on the altar: the place for crossbowmen, or for Aldren.
-- The fallen beams and the fire are only on the south side and beside the altar. The fire does not hurt yet.
+- The fallen beams and the fire are only on the south side and beside the altar. The fire hurts everyone in it.
 
 ## What is ready and what is missing
 
@@ -60,10 +60,10 @@ Steps 1 to 5 and the first half of step 7 are done: the mission follows the Toll
 | Caelan as the rebel leader | Model ready: torn-out grafts, ragged cloak, dagger and knives, `refuse` and `disarm` |
 | People sick with the Greying | Model ready |
 | Koobah, who comes back here | Model ready |
-| Fire that hurts, spreads and closes a way | Missing |
+| Fire that hurts, spreads and closes a way | Ready: `game/blaze.py` and `abbey_fire.py` |
 | Caelan walking with Aldren | Ready: `game/follower.py` walks in Aldren's footsteps |
 | Death by the kill-rune | Ready: he clutches his chest, kneels and falls, and the rune glows on his chest (`game/kill_rune.py`) |
-| Whether Caelan lived, for Acts II and III | Kept in `app.story["caelan"]`: so far always `dead` |
+| Whether Caelan lived, for Acts II and III | Kept in `app.story["caelan"]`: `dead` or `alive` |
 | What Aldren chose for Caelan | Kept in `app.story["caelan_choice"]`: `captured` or `escaping`. Nothing uses it yet |
 | What Aldren told the Warden about Koobah | Kept in `app.story["koobah_contact"]`: `caelan` or `unknown`. Nothing uses it yet |
 
@@ -74,19 +74,19 @@ Steps 1 to 5 and the first half of step 7 are done: the mission follows the Toll
 3. **The Unbound** (done): three rebels on the road, then 18 more and 3 dogs on the moor, in the forecourt, the kitchen yard, the refectory, the cloister, the library and the church. One guards the drain, nobody the crypt.
 4. **The infirmary** (done): five people in bed, two sick on their feet, two carers, and the Mercy from the docks.
 5. **Caelan** (done): the talk and the choice, which leads to the kill-rune.
-6. **The fire.**
-7. **The kill-rune:** Caelan's death is done and completes the mission for now. Aldren's own rune is missing.
-8. **The hidden rescue.**
+6. **The fire** (done).
+7. **The kill-rune** (done): Caelan's death, then Aldren's own rune, which fails and completes the mission.
+8. **The hidden rescue** (done).
 9. **Objectives, XP, balance.**
 
 ## Decisions
 
 | | Proposal |
 |---|---|
-| **Q1. Who sets the fire?** | Crown soldiers, on the Order's command, while Aldren is inside. Nobody told him |
-| **Q2. How can Caelan be saved?** | The crypt cell was lined with lead by monks who feared ley-iron. A page in the library tells of it. From the start of the talk Aldren has about 90 seconds to bring Caelan there |
+| **Q1. Who sets the fire?** | Built: Ser Mara Venn, on the Order's command, while Aldren is inside. She stays back from the gate, then shoots burning bolts at the church roof. Nobody told him |
+| **Q2. How can Caelan be saved?** | The crypt cell was lined with lead by monks who feared ley-iron. A page in the library tells of it. Built: from the moment Caelan stands up, Aldren has 150 seconds. The straight run takes about 35 |
 | **Q3. How many enemies?** | Built: 18 rebels and 3 dogs, spread so that the drain meets the fewest, and three more on the road for the Warden's squad |
 | **Q4. Can the sick be killed?** | Built: they can be killed, for -10 XP each. The Non-lethal pillar stays meaningful |
 | **Q5. Koobah** | He stands by Caelan in the church and runs when the fire starts |
 | **Q6. Who fires the kill-rune?** | A voice, unseen. Ser Gunnar Hollis arrives only after Caelan has fallen, and leads into Act II |
-| **Q7. XP** | As before: 1 for a kill, 74 without weapons. Also 30 for saving Caelan |
+| **Q7. XP** | As before: 1 for a kill, 74 without weapons. Built: also 30 for saving Caelan |

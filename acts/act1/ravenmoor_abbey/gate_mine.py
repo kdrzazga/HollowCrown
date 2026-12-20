@@ -73,9 +73,10 @@ class GateMine:
 
 
 class MinedSight(CarefulSight):
-    def __init__(self, level, mine):
+    def __init__(self, level, mine, fire):
         super().__init__(level)
-        self.mine = mine
+        self.mine, self.fire = mine, fire
 
     def fits(self, start, end, tall, shoulders):
-        return not self.mine.lies_between(start, end) and super().fits(start, end, tall, shoulders)
+        dangerous = self.mine.lies_between(start, end) or self.fire.blaze.lies_between(start, end)
+        return not dangerous and super().fits(start, end, tall, shoulders)

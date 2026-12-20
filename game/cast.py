@@ -13,9 +13,10 @@ from Fisherwoman.fisherwoman import Fisherwoman
 from GreyingSick.greying_sick import GreyingSick
 from GuardDog.guard_dog import GuardDog
 from LanternWarden.lantern_warden import LanternWarden
+from MaraVenn.mara import MaraVenn
 from RebelInformant.informant import RebelInformant
 from Townsman.townsman import Townsman
 from Townswoman.townswoman import Townswoman
 from UnboundRebel.unbound_rebel import UnboundRebel
 
-__all__ = ["AldrenVey", "CaelanVey", "Churchman", "CrownSoldier", "DockGuard", "Fisherwoman", "GreyingSick", "GuardDog", "LanternWarden", "LowDetailLoader", "RebelInformant", "Townsman", "Townswoman", "UnboundRebel"]
+__all__ = ["AldrenVey", "CaelanVey", "Churchman", "CrownSoldier", "DockGuard", "Fisherwoman", "GreyingSick", "GuardDog", "LanternWarden", "LowDetailLoader", "MaraVenn", "RebelInformant", "Townsman", "Townswoman", "UnboundRebel"]

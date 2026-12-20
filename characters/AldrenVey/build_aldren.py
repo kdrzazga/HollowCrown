@@ -16,6 +16,7 @@ from common.modelling.head import HeadSculpt
 from common.modelling.keyplay import key_motions
 from common.modelling.leaps import Jump
 from common.modelling.outfit import Outfit
+from common.modelling.runeplay import RuneFails
 from common.modelling.sculpting import MaterialLibrary, bump, fractal_noise, monotone_curve, polyline_distance, smoothstep, superellipse
 from common.modelling.sneakplay import CrouchIdle, CrouchWalk
 from common.modelling.swordplay import Armed
@@ -346,7 +347,7 @@ class AldrenVeyBuilder(CrossbowHunterBuilder):
     def create_motions(self):
         return [
             *super().create_motions(), CrouchIdle(), CrouchWalk(), Jump(),
-            Armed(CrouchIdle(), CrossbowHold(), "crouch_idle_crossbow"), Armed(CrouchWalk(), CrossbowHold(), "crouch_walk_crossbow"), *key_motions(),
+            Armed(CrouchIdle(), CrossbowHold(), "crouch_idle_crossbow"), Armed(CrouchWalk(), CrossbowHold(), "crouch_walk_crossbow"), *key_motions(), RuneFails(),
         ]
 
     def create_draw(self):

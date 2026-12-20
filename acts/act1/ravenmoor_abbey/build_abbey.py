@@ -172,6 +172,13 @@ class AbbeyBuilder(LevelBuilder):
         self.marker("Start_Player", (-40, 20, 0), -90)
         self.marker("Altar", (53.0, 36, 1.45), 90)
         self.marker("Caelan", (48.3, 2.57, 0), 140)
+        self.marker("LeadPage", (57.0, 19.6, 1.10))
+        self.marker("LeadCell", (57.25, 36.5, self.church.crypt))
+        self.marker("Collapse", (52.8, 27.7, 0))
+        for number, place in enumerate(self.church.flames(), 1):
+            self.marker(f"Flame_{number}", (*place, 0.30))
+        for number, place in enumerate(self.cloister.blazes(), 1):
+            self.marker(f"Blaze_{number}", (*place, 0.05))
         self.marker("SickroomDoor", (46.8, 0.4, 0), 180)
         self.marker("Mercy", (48.2, -2.2, 1.2))
         for number, (x, heading) in enumerate(((40, -90), (44, 90), (48, -90)), 1):
@@ -180,6 +187,11 @@ class AbbeyBuilder(LevelBuilder):
         for number, x in enumerate((40.4, 43.6), 1):
             self.marker(f"Monk_{number}", (x, 32.15, self.church.crypt), 180)
         self.marker("Warden", (-37.5, 20, 0), 90)
+        self.marker("Mara", (-35.6, 21.2, 0), 100)
+        self.marker("MaraPost", (31.0, 49.4, 0), 180)
+        self.marker("MaraExit", (18.8, 51.0, 0))
+        for number, place in enumerate(((26.0, 41.4, 11.1), (32.0, 41.0, 11.5), (38.0, 41.4, 11.1)), 1):
+            self.marker(f"RoofFire_{number}", place)
         for number, (x, y) in enumerate(((-37.1, 21.8), (-36.9, 18.9)), 1):
             self.marker(f"Soldier_{number}", (x, y, 0), 90)
         self.place_rebels()
