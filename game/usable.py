@@ -69,10 +69,13 @@ class LockedDoor(Usable):
         key = self.hero.belt.key_of("keys")
         return f"{key}     take the keys in hand" if key else "The door is locked"
 
+    def in_reach(self, player, sight):
+        return not self.house.opened and super().in_reach(player, sight)
+
     def take(self):
         self.hero.character.use_keys(self.open)
 
     def open(self):
-        if self.available:
+        if self.available and not self.house.opened:
             self.available = False
             self.house.open()

@@ -1,7 +1,7 @@
 import math
 import random
 
-from game.enemy import Dog, Rebel, RebelDog
+from game.enemy import BribedGuard, Dog, Rebel, RebelDog
 from game.pathways import Pathways
 
 
@@ -64,6 +64,10 @@ class Battle:
 
     def add_house_rebel(self, character, marker, house):
         self.add_rebel(character, marker)
+        self.shut_in(self.rebels[-1], house)
+
+    def add_bribed_guard(self, character, marker, house):
+        self.settle(BribedGuard(character, marker, self.level), self.rebels)
         self.shut_in(self.rebels[-1], house)
 
     def add_dead_rebel(self, character, marker, house, from_behind):

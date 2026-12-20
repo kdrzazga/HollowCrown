@@ -26,6 +26,13 @@ class Bystander:
         obstacle.stash()
         return obstacle
 
+    def stand_at(self, marker):
+        self.place, self.heading = marker.getPos(self.level.root), marker.getH(self.level.root)
+        self.character.set_gait("idle")
+
+    def step_aside(self):
+        self.obstacle.stash()
+
     def appear(self):
         self.present = True
         self.obstacle.unstash()

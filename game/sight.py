@@ -61,7 +61,7 @@ class CarefulSight(Sight):
     def __init__(self, level):
         super().__init__(level)
         self.shoulders = -self.half_width, 0.0, self.half_width
-        self.low_shelf, self.high_shelf = 0.50, 1.50
+        self.bench, self.low_shelf, self.high_shelf = 0.43, 0.50, 1.50
         self.ways_searched = 18
         self.level_ground, self.stride, self.tallest_step = 0.50, 0.30, 0.45
 
@@ -72,7 +72,8 @@ class CarefulSight(Sight):
         heights = super().heights_along(path, tall)
         if abs(path.z) > self.level_ground:
             return heights
-        return (*heights, self.low_shelf, self.high_shelf) if tall else (*heights, self.low_shelf)
+        heights = *heights, self.bench, self.low_shelf
+        return (*heights, self.high_shelf) if tall else heights
 
     def fits(self, start, end, tall, shoulders):
         if not super().fits(start, end, tall, shoulders):

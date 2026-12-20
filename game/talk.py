@@ -8,6 +8,7 @@ class TalkPlot(Plot):
         self.mission = mission
         self.partner = partner
         self.talking_distance = 2.4
+        self.disarming = True
         self.conversation = None
         self.stage = self.rest
 
@@ -28,7 +29,8 @@ class TalkPlot(Plot):
     def begin(self, lines, choices=()):
         if self.conversation:
             self.conversation.remove()
-        self.mission.hero.character.put_everything_away()
+        if self.disarming:
+            self.mission.hero.character.put_everything_away()
         self.mission.announce("")
         self.mission.hud.hide()
         self.conversation = Conversation(self.mission.app, self.mission.caption.font, lines, choices)

@@ -1,11 +1,11 @@
 from panda3d.core import CollisionCapsule
 
 from game.combatant import Blow
-from game.enemy import Enemy
+from game.enemy import Enemy, SwordBearer
 from game.orders import Order
 
 
-class Ally(Enemy):
+class Ally(SwordBearer, Enemy):
     def __init__(self, character, marker, level):
         blows = {"cut": Blow(22, 1.75, 65), "thrust": Blow(22, 1.95, 25), "lunge": Blow(36, 2.35, 25, heavy=True)}
         super().__init__(character, marker, level, 140.0, blows, CollisionCapsule(0, 0, 0.35, 0, 0, 1.45, 0.28), tall=True)
@@ -43,10 +43,6 @@ class Ally(Enemy):
         self.turn_to(place, dt)
         self.character.advance(dt)
         self.place_actor()
-
-    def ready_weapon(self):
-        if not self.character.armed and not self.character.action:
-            self.character.toggle_sword()
 
     def lower_weapon(self):
         if self.character.armed and not self.character.action and self.calm > self.sheathing_time:

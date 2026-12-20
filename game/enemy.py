@@ -237,6 +237,12 @@ class Enemy(Combatant):
         self.actor.cleanup()
 
 
+class SwordBearer:
+    def ready_weapon(self):
+        if not self.character.armed and not self.character.action:
+            self.character.toggle_sword()
+
+
 class Rebel(Enemy):
     def __init__(self, character, marker, level):
         blows = {"swing": Blow(20, 1.60, 60), "smash": Blow(28, 1.60, 30), "jab": Blow(14, 1.65, 25)}
@@ -251,6 +257,18 @@ class Rebel(Enemy):
         ready = self.rival is hero and self.exposed and not self.character.action
         if ready and self.distance_to(hero.place) < self.blocking_distance and chance.random() < self.blocking_chance:
             self.character.perform("block")
+
+
+class BribedGuard(SwordBearer, Rebel):
+    def __init__(self, character, marker, level):
+        super().__init__(character, marker, level)
+        self.full_health = self.health = 90.0
+        self.blows = {"cut": Blow(26, 1.70, 60), "thrust": Blow(26, 1.85, 25), "lunge": Blow(38, 2.25, 25, heavy=True)}
+        self.height = 1.62
+        self.blocking_chance = 0.45
+
+    def lower_weapon(self):
+        return
 
 
 class Dog(Enemy):

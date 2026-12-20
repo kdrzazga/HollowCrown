@@ -1,6 +1,6 @@
 # Act I.2: The Tollhouse, plan
 
-Steps 1 to 3 and 5 are done, and so are the Crown soldier and the rebels in the row. Koobah's last room, the guards and Caelan's Warden dress are still missing. *(proposal)* marks what was added to the brief, and **Q1** to **Q8** point to the decisions at the end.
+Everything but Caelan's Warden dress (step 4) and the final balance (step 9) is done. *(proposal)* marks what was added to the brief, and **Q1** to **Q8** point to the decisions at the end.
 
 ## Course of the mission
 
@@ -100,7 +100,12 @@ He has 140 health, blocks some blows with his shield, and can die. Aldren cannot
 | Aldren | It's you! You are with the rebels! |
 | Koobah | You will die! Guards! |
 
-The outside door opens at the shout, and the fight starts. The player can move again at once.
+The talk starts as soon as Aldren steps into the room, and he keeps his weapon in hand. The outside door opens at the shout, and the fight starts. The player can move again at once.
+
+- **The attackers:** a dock guard and two rebels. The dock guard has 90 health, twice a rebel's, hits for 26 to 38 and blocks more often *(proposal)*.
+- **Aldren's surprise** *(proposal)*: "A dock guard? You serve the Crown!"
+- **Koobah** cowers until the guards are in, then runs out through the open door and is gone. He cannot be hurt, because he returns in the abbey mission.
+- **After the fight** a note on the screen points to the keys on the wall.
 
 ## What already exists
 
@@ -109,7 +114,7 @@ The outside door opens at the shout, and the fight starts. The player can move a
 | Talks with voices, choices and gestures | Ready. A talk now takes one other speaker; here two speakers need gestures |
 | Rebels, dogs, paths, fighting, keys, doors, food, XP, letters | Ready, from the docks |
 | Koobah | Model ready: `RebelInformant`. He only has townsfolk gestures, no fighting moves |
-| Dock guard | Model and sword moves ready, but not yet an enemy in the game: needs health, blows and behaviour |
+| Dock guard | Ready: `BribedGuard` in `game/enemy.py` |
 | Caelan | Model ready, but as the rebel leader he becomes later: torn-out grafts, ragged cloak (**Q1**) |
 | Two missions in a row | Ready |
 
@@ -117,12 +122,12 @@ The outside door opens at the shout, and the fight starts. The player can move a
 
 1. **Two missions in a row** (done). The docks lead to the Tollhouse. XP and the fisherwoman choice carry over. Failing restarts only the current mission. `main.py w 2` makes New Game start with 1.2.
 2. **Shared code** (done): `game/field_mission.py`, `game/deeds.py`, `game/plot.py` and `game/modelling`. Talks between several people come with step 5.
-3. **The map** (done) as a grey-box in `acts/act1/tollhouse`, with the paths for enemies. For now Aldren opens the outside door himself with the keys; from step 7 the guards open it.
+3. **The map** (done) as a grey-box in `acts/act1/tollhouse`, with the paths for enemies. The guards open the outside door.
 4. **Caelan in Warden dress** (left out for now). Until then he wears his rebel look from the abbey.
 5. **The opening** (done): the talk with both branches, the walk away, Koobah's arrival and "Hello, Koobah".
-6. **The building:** rebels, dogs, food and the Crown soldier are done; Caelan and Koobah leave when Aldren goes in. Still to come: Koobah in the last room.
-7. **The last room:** the talk, the guards at the door, the dock guard as an enemy, the keys.
-8. **The Tollhouse:** the ledger, the end of the mission and its XP.
+6. **The building:** rebels, dogs, food and the Crown soldier are done; Caelan leaves and Koobah moves to the last room when Aldren goes in.
+7. **The last room** (done): the talk, the guards at the door, the dock guard as an enemy, the keys.
+8. **The Tollhouse** (done): the ledger, the end of the mission and its XP.
 9. **Balance, README, exe.**
 
 Each step can be played before the next one starts. Voices can be added at any time: lines without a recording are shown as text.

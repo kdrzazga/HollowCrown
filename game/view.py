@@ -54,15 +54,19 @@ class PlayerView:
         along = Vec3(partner - near)
         along.z = 0
         along.normalize()
-        self.camera.setPos(self.level.root, middle + Vec3(along.y, -along.x, 0) * self.talk_distance + Vec3(0, 0, self.talk_height))
+        eyes = middle + Vec3(0, 0, self.talk_height)
+        sides = [Vec3(along.y, -along.x, 0) * self.talk_distance, Vec3(-along.y, along.x, 0) * self.talk_distance]
+        self.camera.setPos(self.level.root, eyes + max((self.free_part(eyes, side) for side in sides), key=lambda way: round(way.length(), 1)))
         self.camera.lookAt(self.level.root, middle + Vec3(0, 0, self.talk_aim))
         self.avatar.character.actor.show()
 
     def place_behind(self, eyes, turn):
-        wanted = eyes + Vec3(turn.xform(Vec3(self.shoulder, -self.distance, self.above)))
-        path = wanted - eyes
+        return eyes + self.free_part(eyes, Vec3(turn.xform(Vec3(self.shoulder, -self.distance, self.above))))
+
+    def free_part(self, eyes, path):
+        wanted = eyes + path
         self.segment.setPointA(eyes)
         self.segment.setPointB(Point3(wanted + path / path.length() * self.wall_gap))
         self.traverser.traverse(self.level.solids)
         free = min(((hit.getSurfacePoint(self.level.root) - eyes).length() for hit in self.hits.getEntries()), default=path.length() + self.wall_gap)
-        return eyes + path / path.length() * max(0.0, free - self.wall_gap)
+        return path / path.length() * max(0.0, free - self.wall_gap)

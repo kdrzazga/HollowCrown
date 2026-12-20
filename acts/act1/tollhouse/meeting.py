@@ -18,6 +18,7 @@ class Meeting(TalkPlot):
         self.voice = Voice(mission.app.loader)
         self.gestures = "talk", "give_directions"
         self.next_gesture = 0
+        self.parted = False
         self.stage = self.wait_for_brother
         self.caelan.appear()
 
@@ -56,6 +57,7 @@ class Meeting(TalkPlot):
             self.part()
 
     def part(self):
+        self.parted = True
         self.caelan.leave()
         self.koobah.leave()
         self.voice.stop()

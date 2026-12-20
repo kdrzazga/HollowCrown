@@ -174,7 +174,10 @@ class TollhouseBuilder(LevelBuilder):
         for number, stage in enumerate(stages, 1):
             self.marker(f"Advance_{number}", stage)
         self.marker("HouseEntry", (0.9, 6.0, 0), -90)
-        self.marker("Koobah", (50.4, 5.6, 0), 60)
+        self.marker("LastRoomEntry", (43.7, 8.5, 0), -90)
+        self.marker("Koobah", (46.4, 6.0, 0), 45)
+        for number, (x, y) in enumerate(((51.2, 4.0), (54.5, 4.0), (58.0, 4.0), (66.0, 5.0), (72.0, 8.0), (73.5, 16.0), (75.0, 24.0)), 1):
+            self.marker(f"Escape_{number}", (x, y, 0))
         for number, (x, y) in enumerate(((54.6, 4.0), (56.0, 5.0), (56.2, 3.0)), 1):
             self.marker(f"Guard_{number}", (x, y, 0), 90)
         self.keys.place_markers()
