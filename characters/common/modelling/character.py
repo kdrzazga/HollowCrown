@@ -301,7 +301,7 @@ class ClubmanBuilder(FighterBuilder):
 class CrossbowHunterBuilder(SwordsmanBuilder):
     def __init__(self, name, output_dir):
         super().__init__(name, output_dir)
-        self.crossbow = Crossbow(handle=(-0.135, 0.236, 1.455), barrel=(-0.10, 0.02, -1.0), up=(-0.10, -1.0, 0.0))
+        self.crossbow = self.create_crossbow()
         self.crossbow.add_bones(self.skeleton)
         self.crossbow_mesh = MeshBuilder(self.materials)
         self.bolt = Bolt(*self.skeleton.bones["grip.L"][:2])
@@ -309,6 +309,9 @@ class CrossbowHunterBuilder(SwordsmanBuilder):
 
     def create_motions(self):
         return [*super().create_motions(), *crossbow_motions()]
+
+    def create_crossbow(self):
+        return Crossbow(handle=(-0.135, 0.236, 1.455), barrel=(-0.10, 0.02, -1.0), up=(-0.10, -1.0, 0.0))
 
     def save(self):
         self.crossbow.build_weapon(self.crossbow_mesh)

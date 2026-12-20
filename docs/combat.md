@@ -251,6 +251,7 @@ One longsword, one dagger, one crossbow, 12 bolts in total, 6 throwing knives an
 | Enemy | Health | Armour | Behaviour |
 |---|---|---|---|
 | Unbound rebel | 45 | Cloth | Flees below 30% health |
+| Guard dog | 50 | None | Bites for 14, mauls for 20, pounces for 16 *(proposal)* |
 | Dock guard | 60 | Leather | Calls for help |
 | Crown soldier | 80 | Mail | Blocks, works in pairs |
 | Lantern Warden | 120 | Plate | Uses one graft |

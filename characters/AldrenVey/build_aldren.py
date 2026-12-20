@@ -10,12 +10,17 @@ from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from common.modelling.cape import Cape
-from common.modelling.character import SwordsmanBuilder
+from common.modelling.character import CrossbowHunterBuilder
+from common.modelling.crossbowplay import CrossbowHold
 from common.modelling.head import HeadSculpt
+from common.modelling.keyplay import key_motions
+from common.modelling.leaps import Jump
 from common.modelling.outfit import Outfit
 from common.modelling.sculpting import MaterialLibrary, bump, fractal_noise, monotone_curve, polyline_distance, smoothstep, superellipse
+from common.modelling.sneakplay import CrouchIdle, CrouchWalk
+from common.modelling.swordplay import Armed
 from common.modelling.wardenplay import WardenDraw, WardenStance, warden_moves
-from common.modelling.weapons import Longsword
+from common.modelling.weapons import Crossbow, Longsword
 
 
 class AldrenMaterials(MaterialLibrary):
@@ -27,6 +32,10 @@ class AldrenMaterials(MaterialLibrary):
             "cuirass": self.make("CuirassLeather", (0.026, 0.052, 0.086), 0.40, normal=self.leather_normal),
             "trousers": self.make("TrouserWool", (0.024, 0.026, 0.032), 0.88, normal=self.cloth_normal),
             "boots": self.make("BootLeather", (0.018, 0.016, 0.015), 0.42, normal=self.leather_normal),
+            "brass": self.make("Brass", (0.560, 0.365, 0.135), 0.34, metallic=0.95),
+            "wood": self.make("CrossbowWalnut", (0.085, 0.045, 0.022), 0.46),
+            "fletching": self.make("BoltFletching", (0.500, 0.470, 0.400), 0.85),
+            "string": self.make("BowString", (0.420, 0.360, 0.260), 0.85),
         }
 
 
@@ -316,7 +325,7 @@ class AldrenOutfit(Outfit):
         return near * smoothstep(0.90, 0.76, z)
 
 
-class AldrenVeyBuilder(SwordsmanBuilder):
+class AldrenVeyBuilder(CrossbowHunterBuilder):
     def __init__(self):
         super().__init__("AldrenVey", Path(__file__).resolve().parent)
 
@@ -326,10 +335,19 @@ class AldrenVeyBuilder(SwordsmanBuilder):
     def create_weapon(self):
         return Longsword(mouth=(0.228, -0.100, 1.050), direction=(0.080, 0.600, -0.796), flat_hint=(1, 0, 0))
 
+    def create_crossbow(self):
+        return Crossbow(handle=(-0.120, 0.272, 1.450), barrel=(-0.10, 0.05, -1.0), up=(-0.10, -1.0, 0.0))
+
     def create_skeleton(self):
         skeleton = super().create_skeleton()
         skeleton.forearm_twist = 0.5
         return skeleton
+
+    def create_motions(self):
+        return [
+            *super().create_motions(), CrouchIdle(), CrouchWalk(), Jump(),
+            Armed(CrouchIdle(), CrossbowHold(), "crouch_idle_crossbow"), Armed(CrouchWalk(), CrossbowHold(), "crouch_walk_crossbow"), *key_motions(),
+        ]
 
     def create_draw(self):
         return WardenDraw(self.weapon.blade_length, self.girth)

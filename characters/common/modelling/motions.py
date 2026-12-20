@@ -117,6 +117,7 @@ class Gait(Motion):
         self.bob = 0.014
         self.bob_phase = 0.0
         self.sway = 0.018
+        self.hips_back = 0.0
         self.lean = 3.0
         self.hip_yaw = 6.0
         self.hip_roll = 3.0
@@ -167,7 +168,7 @@ class Gait(Motion):
         turn = 2 * math.pi * phase
         stride = math.cos(turn - 0.15)
         height = -self.pelvis_drop - self.bob * math.cos(2 * turn - 4 * math.pi * self.bob_phase)
-        pose.rotate("hips", pitch=self.lean * 0.4, roll=self.hip_roll * math.sin(turn), yaw=self.hip_yaw * stride, shift=(-self.sway * math.sin(turn), 0, height))
+        pose.rotate("hips", pitch=self.lean * 0.4, roll=self.hip_roll * math.sin(turn), yaw=self.hip_yaw * stride, shift=(-self.sway * math.sin(turn), self.hips_back, height))
         pose.rotate("spine", pitch=self.lean * 0.4, roll=-self.hip_roll * 0.6 * math.sin(turn), yaw=-self.hip_yaw * 0.6 * stride)
         pose.rotate("chest", pitch=self.lean * 0.2, roll=-self.hip_roll * 0.4 * math.sin(turn), yaw=-(self.hip_yaw * 0.4 + self.chest_yaw) * stride)
         pose.rotate("neck", pitch=-self.lean * 0.4, yaw=self.chest_yaw * 0.5 * stride)

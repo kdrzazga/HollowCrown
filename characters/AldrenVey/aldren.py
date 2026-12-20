@@ -1,10 +1,111 @@
 from pathlib import Path
 
-from common.runtime.character import Swordsman
+from panda3d.core import LMatrix4, NodePath, Point3, Vec3
+
+from common.runtime.character import CrossbowHunter
 
 
-class AldrenVey(Swordsman):
+class AldrenVey(CrossbowHunter):
     def __init__(self, loader, parent):
         super().__init__(loader, parent, Path(__file__).resolve().parent, "AldrenVey")
         self.title = "Ser Aldren Vey"
         self.set_general_speed(1.0)
+        self.crossbow.model.hide()
+        self.crossbow_handle = Point3(-0.120, 0.272, 1.450)
+        self.crossbow_barrel, self.crossbow_up = Vec3(-0.10, 0.05, -1.0), Vec3(-0.10, -1.0, 0.0)
+        self.key_grip = Point3(-0.312, -0.112, 0.868)
+        self.keys = None
+        self.keys_in_hand = False
+        self.wants_keys = False
+        self.unlock = None
+
+    def receive_crossbow(self):
+        self.crossbow.model.show()
+
+    def spare_crossbow(self):
+        barrel = self.crossbow_barrel.normalized()
+        up = (self.crossbow_up - barrel * self.crossbow_up.dot(barrel)).normalized()
+        level = self.placed(barrel.cross(up), barrel, up, self.crossbow_handle)
+        level.invertInPlace()
+        crossbow = NodePath("spare-crossbow")
+        model = self.load_model("Crossbow")
+        model.find("**/Crossbow_Loose").hide()
+        model.reparentTo(crossbow)
+        model.setMat(level)
+        return crossbow
+
+    @staticmethod
+    def placed(right, forward, up, place):
+        return LMatrix4(*right, 0, *forward, 0, *up, 0, *place, 1)
+
+    def receive_keys(self, model, ring):
+        pivot = ring.attachNewNode("key-ring")
+        model.wrtReparentTo(pivot)
+        for part in model.findAllMatches("**/+GeomNode"):
+            part.clearLight()
+        rest = self.joint_rest_matrix("grip.R")
+        rest.invertInPlace()
+        self.keys = pivot
+        self.keys.reparentTo(self.hand)
+        self.keys.setMat(self.placed(Vec3(0, 0, 1), Vec3(1, 0, 0), Vec3(0, 1, 0), self.key_grip) * rest)
+        self.keys.hide()
+
+    def toggle_keys(self):
+        if self.keys_in_hand or self.wants_keys:
+            self.put_keys_away()
+        elif not self.falling:
+            self.queued_move = None
+            self.wants_keys = True
+
+    def put_keys_away(self):
+        self.keys_in_hand = self.wants_keys = False
+        self.unlock = None
+        if self.keys:
+            self.keys.hide()
+
+    def put_everything_away(self):
+        self.put_keys_away()
+        if self.armed:
+            self.request("sheathe")
+        elif self.crossbow_in_hand:
+            self.request("stow_crossbow")
+
+    def use_keys(self, unlock):
+        if self.keys_in_hand and not self.action:
+            self.unlock = unlock
+            self.start_action("use_keys")
+
+    def request(self, action):
+        self.put_keys_away()
+        super().request(action)
+
+    def interrupt(self):
+        super().interrupt()
+        if self.keys_in_hand or self.wants_keys:
+            self.put_keys_away()
+
+    def gait_clip(self):
+        clip = f"{self.gait}_keys"
+        return clip if self.keys_in_hand and clip in self.clips else super().gait_clip()
+
+    def handle_event(self, event):
+        if event != "key_turned":
+            super().handle_event(event)
+        elif self.unlock:
+            self.unlock()
+            self.unlock = None
+
+    def advance(self, dt):
+        if self.wants_keys and not self.action:
+            self.take_keys()
+        super().advance(dt)
+
+    def take_keys(self):
+        if self.armed:
+            self.start_action("sheathe")
+        elif self.crossbow_in_hand:
+            self.start_action("stow_crossbow")
+        else:
+            self.wants_keys = False
+            self.keys_in_hand = True
+            self.keys.show()
