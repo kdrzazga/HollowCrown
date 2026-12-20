@@ -24,6 +24,18 @@ Crates hang on a platform just inside the front gate. Their rope runs over a pul
 3. Food on the tables heals: bread 3, blood sausage 4, chicken 6.
 4. When the 18 living rebels are dead, their leader, the old fisherwoman, appears at the end of the pier. Shooting her fails the mission. Walking up to her starts a talk, which ends with the choice to arrest her or let her go. The choice is kept in `app.story["fisherwoman"]` for later acts.
 
+## Experience
+
+| Deed | XP |
+|---|---|
+| Each rebel or dog that dies, whoever killed it | 1 |
+| The crates kill at least one enemy | 20 |
+| The crates kill five or more | 2 more for each of them |
+| The bars are raised and one of those dogs attacks a rebel | 20 |
+| The mission is completed without hitting any enemy with the sword or the crossbow, so only dogs and crates killed the rebels | 74 |
+
+The rebels found dead in the houses give nothing. A second letter at the end of the mission lists what Aldren earned. The total is kept in `app.experience`; a new game or a restarted mission begins at 0. The points are set in `deeds.py`.
+
 ## Changing the level
 
 `SaltgateDocks.blend` is generated, so change `build_docks.py` and run it in Blender:
@@ -70,14 +82,15 @@ Object names tell the game what to do with them:
 
 ## Code
 
-- `saltgate_docks.py`: the mission, its light and mist. `dog_cage.py`: the bars and their lever. `crate_trap.py`: the falling crates and the rope. `rebel_leader.py`, `finale.py`: the fisherwoman, the talk and both endings.
+- `saltgate_docks.py`: the mission, its light and mist. `dog_cage.py`: the bars and their lever. `crate_trap.py`: the falling crates and the rope. `deeds.py`: what earns experience in this mission. `rebel_leader.py`, `finale.py`: the fisherwoman, the talk and both endings.
 - `houses.py`, `meals.py`, `hoist.py`: the houses, the food and the hanging crates with their pulleys and cabinet, used by `build_docks.py` in Blender. Change the number of rebels in a house in `street_houses`, and which houses a dog got into (`mauled`).
 - `game/mission.py`: what every mission shares: opening letter, start, pause, help and end. A mission extends `Mission` and passes it the message and the objectives of its letter.
+- `game/experience.py`: the points and their summary.
 - `game/letter.py`: the letter. Its parchment is drawn by `game/build_parchment.py`, run in Blender like the level.
 - `game/level.py`, `game/lighting.py`: the place and its lanterns.
 - `game/battle.py`: who fights whom, and how many attack at once. `game/combatant.py`, `game/hero.py`, `game/enemy.py`: health, blows and behaviour of Aldren, rebels and dogs.
 - `game/walker.py`, `game/pathways.py`, `game/sight.py`: how enemies move, find their way and see.
-- `game/hud.py`: the health bar and the prompt. `game/belt.py` and `game/belt_bar.py`: the ten belt slots and how they are drawn. `game/conversation.py`: talks and choices. `game/voice.py`: plays the recording of a `Line` when its `mp3` file exists (path from the project root); a line without one is text only. `game/houses.py`: doors that open. `game/archery.py`: aiming and bolts. `game/lever.py`: a lever on a wall. `game/usable.py`: anything Aldren can use with E.
+- `game/hud.py`: the health bar and the prompt. `game/belt.py` and `game/belt_bar.py`: the ten belt slots and how they are drawn. `game/conversation.py`: talks and choices. `game/voice.py`: plays the recording of a `Line` when its `mp3` file exists (path from the project root); a line without one is text only. `duration` is the length of the recording in seconds. `game/houses.py`: doors that open. `game/archery.py`: aiming and bolts. `game/lever.py`: a lever on a wall. `game/usable.py`: anything Aldren can use with E.
 - `game/build_icons.py`: draws the belt pictures in Blender from the real sword, crossbow and keys.
 - `game/player.py`, `game/avatar.py`, `game/view.py`, `game/controls.py`: how the player moves, Aldren's body, the camera (from behind or through his eyes) and the keys.
 - `game` is shared by all missions. Speeds, heights and mouse sensitivity are set in the `__init__` methods.

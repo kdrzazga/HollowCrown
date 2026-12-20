@@ -6,11 +6,12 @@ from game.voice import Voice
 
 
 class Line:
-    def __init__(self, speaker, text, gesture=None, mp3=None):
+    def __init__(self, speaker, text, gesture=None, mp3=None, duration=None):
         self.speaker = speaker
         self.text = text
         self.gesture = gesture
         self.mp3 = mp3
+        self.duration = duration
 
 
 class Conversation:

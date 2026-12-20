@@ -41,6 +41,7 @@ class Combatant:
         self.health = health
         self.blows = blows
         self.struck = set()
+        self.attacked = set()
         self.recoil = Recoil(self.actor)
         self.blocked_share = 0.2
         self.guarded_half_angle = 80.0
@@ -78,6 +79,7 @@ class Combatant:
         for rival in rivals:
             if rival not in self.struck and rival.exposed and self.reaches(rival, blow, sight):
                 self.struck.add(rival)
+                self.attacked.add(rival)
                 rival.receive(blow, self)
 
     def reaches(self, rival, blow, sight):

@@ -19,6 +19,7 @@ class HollowCrown(ShowBase):
         self.setBackgroundColor(0, 0, 0)
         self.mission = None
         self.story = {}
+        self.experience = 0
         self.renderer = None
         self.menu = MainMenu(self)
         self.intro = Intro(self)
@@ -33,6 +34,7 @@ class HollowCrown(ShowBase):
         loadPrcFileData("", f"win-size {width} {height}")
         loadPrcFileData("", f"fullscreen {'false' if windowed else 'true'}")
         loadPrcFileData("", "sync-video true")
+        loadPrcFileData("", "notify-level-ffmpeg error")
 
     def start_renderer(self):
         if not self.renderer:
@@ -46,6 +48,7 @@ class HollowCrown(ShowBase):
             self.mission.stop()
         self.start_renderer()
         self.menu.hide()
+        self.experience = 0
         self.mission = SaltgateDocks(self)
         self.mission.start()
 

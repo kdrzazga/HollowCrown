@@ -2,6 +2,7 @@ from panda3d.core import ClockObject
 
 from acts.narration import Caption
 from game.controls import FirstPersonControls, Intent
+from game.experience import Experience
 from game.hud import Hud
 from game.letter import Letter
 from game.level import Level
@@ -21,6 +22,7 @@ class Mission:
         self.controls = FirstPersonControls(app)
         self.caption = Caption(app, font_path)
         self.hud = Hud(app, self.caption.font)
+        self.experience = Experience(app.experience)
         self.letter = Letter(app, self.caption.font, message, "OBJECTIVES:", objectives, "Click or press E to begin")
         self.after_letter = self.begin
         self.leave = None
@@ -57,18 +59,25 @@ class Mission:
         self.app.taskMgr.doMethodLater(seconds, self.hide_help, f"{self.task_name}-help")
 
     def complete(self, message, lines):
-        self.close("MISSION COMPLETE", message, lines, "Click or press E to return to the menu", self.app.finish_mission)
+        self.app.experience = self.experience.total
+        self.close("MISSION COMPLETE", message, lines, "Click or press E to see your experience", self.list_experience)
+
+    def list_experience(self):
+        self.close("EXPERIENCE", "Deeds of this mission:", self.experience.summary(), "Click or press E to return to the menu", self.leaving_by(self.app.finish_mission))
 
     def fail(self, message, lines):
-        self.close("MISSION FAILED", message, lines, "Click or press E to try again", self.app.start_new_game)
+        self.close("MISSION FAILED", message, lines, "Click or press E to try again", self.leaving_by(self.app.start_new_game))
 
-    def close(self, heading, message, lines, closing_text, leave):
+    def leaving_by(self, way_out):
+        return lambda: setattr(self, "leave", way_out)
+
+    def close(self, heading, message, lines, closing_text, after_letter):
         self.announce("")
         self.hud.hide()
         self.letter.remove()
         self.letter = Letter(self.app, self.caption.font, message, heading, lines, closing_text)
         self.letter.show()
-        self.after_letter = lambda: setattr(self, "leave", leave)
+        self.after_letter = after_letter
 
     def resume(self):
         self.controls.capture()

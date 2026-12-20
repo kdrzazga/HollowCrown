@@ -3,6 +3,7 @@ from pathlib import Path
 from panda3d.core import Fog, Vec3
 
 from acts.act1.saltgate_docks.crate_trap import CrateTrap
+from acts.act1.saltgate_docks.deeds import Deeds
 from acts.act1.saltgate_docks.dog_cage import DogCage
 from acts.act1.saltgate_docks.finale import Finale
 from acts.act1.saltgate_docks.rebel_leader import RebelLeader
@@ -53,6 +54,7 @@ class SaltgateDocks(Mission):
         self.battle = self.cage.without_bars(lambda: self.street.without_doors(self.create_battle))
         self.trap.on_land = self.battle.take_detours
         self.create_enemies(loader)
+        self.deeds = Deeds(self.experience, self.battle, self.trap, self.hero)
         self.archery = Archery(app.camera, self.level, self.battle.sight, self.hero)
         self.finale = Finale(self, RebelLeader(Fisherwoman(loader, self.level.root), self.level.marker("Fisherwoman"), self.level, self.lighting))
         self.crossbow = self.lay_crossbow()
@@ -164,6 +166,7 @@ class SaltgateDocks(Mission):
         self.street.advance(dt)
         if self.cage.open and not self.battle.dogs_loose:
             self.battle.release_dogs()
+        self.deeds.advance()
         self.finale.advance(dt, words)
         if self.finale.holds_player:
             self.watch_talk()
@@ -171,6 +174,7 @@ class SaltgateDocks(Mission):
             self.battle.advance(dt)
         self.hud.show_health(self.hero.health / self.hero.full_health)
         self.hud.show_tally(f"Rebels left: {sum(rebel.alive for rebel in self.battle.rebels)}")
+        self.hud.show_experience(self.experience.total)
         self.hud.show_aim(self.hero.alive and self.hero.character.crossbow_in_hand)
         self.hud.refresh()
 
@@ -201,6 +205,10 @@ class SaltgateDocks(Mission):
                 self.view.switch()
         self.since_fallen += dt
         return Intent(turn=intent.turn, tilt=intent.tilt)
+
+    def complete(self, message, lines):
+        self.deeds.judge_weapons()
+        super().complete(message, lines)
 
     def stop(self):
         self.app.ignore("v")

@@ -30,6 +30,7 @@ class Archery:
         stop = self.sight.first_hit(start, end)
         target, _ = self.nearest_target(start, stop, targets)
         if target:
+            self.hero.attacked.add(target)
             target.receive(self.blow, self.hero)
         if target or stop != end:
             self.bolt.put_away()

@@ -19,6 +19,7 @@ class Hud:
         self.fill = DirectFrame(parent=self.frame, frameColor=(0.55, 0.06, 0.10, 1), frameSize=(0, self.width, 0, self.height))
         self.prompt = OnscreenText(parent=app.a2dBottomCenter, pos=(0, 0.32), scale=0.065, font=font, fg=(1, 1, 1, 1), align=TextNode.ACenter, mayChange=True)
         self.tally = OnscreenText(parent=self.frame, pos=(0, self.height + 0.025), scale=0.05, font=font, fg=(1, 1, 1, 1), align=TextNode.ALeft, mayChange=True)
+        self.experience = OnscreenText(parent=self.frame, pos=(self.width, self.height + 0.025), scale=0.05, font=font, fg=(0.93, 0.76, 0.42, 1), align=TextNode.ARight, mayChange=True)
         self.aim = DirectFrame(parent=app.aspect2d, frameColor=(0, 0, 0, 0))
         self.aim_marks = self.aim.attachNewNode("aim-marks")
         self.draw_aim()
@@ -40,6 +41,11 @@ class Hud:
     def show_tally(self, text):
         if self.tally.getText() != text:
             self.tally.setText(text)
+
+    def show_experience(self, points):
+        text = f"{points} XP"
+        if self.experience.getText() != text:
+            self.experience.setText(text)
 
     def show_belt(self, belt):
         bar = BeltBar(self.app, self.font, belt)
@@ -74,5 +80,6 @@ class Hud:
             bar.remove()
         self.aim.destroy()
         self.tally.destroy()
+        self.experience.destroy()
         self.frame.destroy()
         self.prompt.destroy()

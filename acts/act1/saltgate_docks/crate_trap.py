@@ -91,6 +91,7 @@ class CrateTrap:
         self.drop, self.speed = 0.0, 0.0
         self.since_landing = 0.0
         self.on_land = None
+        self.crushed = set()
 
     @property
     def landing(self):
@@ -136,6 +137,7 @@ class CrateTrap:
         for person in people:
             if person.alive and self.falls_on(person):
                 person.crush()
+                self.crushed.add(person)
 
     def falls_on(self, person):
         place = person.place
