@@ -1,6 +1,6 @@
 # The Tollhouse
 
-The second mission of Act I, as a grey-box. A Crown soldier waits for orders at the entrance, and 12 rebels and 2 dogs hold the houses. Caelan, Koobah and the guards are not in it yet. The whole plan is in [`docs/act1-2-tollhouse-plan.md`](../../../docs/act1-2-tollhouse-plan.md).
+The second mission of Act I, as a grey-box. Aldren first talks to his brother Caelan, and Koobah joins Caelan as Aldren leaves. A Crown soldier waits for orders at the entrance, and 12 rebels and 2 dogs hold the houses. Koobah's scene in the last room and the guards are not in it yet. The whole plan is in [`docs/act1-2-tollhouse-plan.md`](../../../docs/act1-2-tollhouse-plan.md).
 
 To start with this mission, run `main.py w 2` and choose New Game. Or press Tab during a mission and type `level1.2 option A` (the fisherwoman was arrested) or `level1.2 option B` (she was let go).
 
@@ -29,4 +29,6 @@ blender -b --factory-startup -P acts/act1/tollhouse/build_tollhouse.py
 | `Ledger`, `Decor_Ledger` | Where the ledger is read, and the book |
 | `Soldier`, `SoldierExit`, `Advance_*` | Where the Crown soldier waits, where he goes when dismissed, and his way when he leads |
 | `RowRebel_*`, `RowDog_*` | Rebels and their dogs |
-| `Caelan`, `KoobahArrival`, `KoobahMeeting`, `HouseEntry`, `Koobah`, `Guard_*` | Places for the next steps; not used yet |
+| `Caelan`, `KoobahArrival` | Where Caelan waits, and where Koobah comes from |
+| `HouseEntry` | Caelan and Koobah disappear when Aldren gets here |
+| `KoobahMeeting`, `Koobah`, `Guard_*` | Places for the next steps; not used yet |

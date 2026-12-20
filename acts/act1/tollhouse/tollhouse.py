@@ -3,10 +3,13 @@ from pathlib import Path
 from panda3d.core import Vec3
 
 from acts.act1.tollhouse.briefing import Briefing
+from acts.act1.tollhouse.meeting import Meeting
 from game.ally import Ally
 from game.battle import Battle
-from game.cast import CrownSoldier, GuardDog, UnboundRebel
+from game.bystander import Bystander
+from game.cast import CaelanVey, CrownSoldier, GuardDog, RebelInformant, UnboundRebel
 from game.field_mission import FieldMission
+from game.plot import Storyline
 from game.sight import CarefulSight
 from game.usable import Usable
 
@@ -44,7 +47,12 @@ class Tollhouse(FieldMission):
 
     def create_plot(self):
         stages = sorted(self.level.markers("Advance"), key=lambda marker: int(marker.getName().split("_")[1]))
-        return Briefing(self, self.soldier, [stage.getPos(self.level.root) for stage in stages], self.place_of("SoldierExit"))
+        self.meeting = Meeting(self, self.bystander(CaelanVey, "Caelan"), self.bystander(RebelInformant, "KoobahArrival"), self.place_of("HouseEntry"))
+        self.briefing = Briefing(self, self.soldier, [stage.getPos(self.level.root) for stage in stages], self.place_of("SoldierExit"))
+        return Storyline([self.meeting, self.briefing])
+
+    def bystander(self, person, marker):
+        return Bystander(person(self.loader, self.level.root), self.level.marker(marker), self.level, self.lighting)
 
     def create_usables(self):
         return [

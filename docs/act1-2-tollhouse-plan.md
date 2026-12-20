@@ -1,6 +1,6 @@
 # Act I.2: The Tollhouse, plan
 
-Steps 1 to 3 are done, and so are the Crown soldier and the rebels in the row. Caelan, Koobah and the guards are still missing. *(proposal)* marks what was added to the brief, and **Q1** to **Q8** point to the decisions at the end.
+Steps 1 to 3 and 5 are done, and so are the Crown soldier and the rebels in the row. Koobah's last room, the guards and Caelan's Warden dress are still missing. *(proposal)* marks what was added to the brief, and **Q1** to **Q8** point to the decisions at the end.
 
 ## Course of the mission
 
@@ -42,7 +42,7 @@ Steps 1 to 3 are done, and so are the Crown soldier and the rebels in the row. C
 
 ## The talk with Caelan
 
-Draft, about 70 seconds when spoken. Aldren and Caelan use each other's names and "older brother" / "younger brother".
+In the game, in `acts/act1/tollhouse/meeting.py`. About 70 seconds when spoken. Aldren and Caelan use each other's names and "older brother" / "younger brother".
 
 | Who | Line |
 |---|---|
@@ -72,7 +72,9 @@ Caelan helped her escape. The player gets only small hints: he looks away, and a
 | Aldren | It's secret, Caelan. You know the procedures. |
 | Caelan | I do. I taught you half of them. Go, then, and come back in one piece, younger brother. |
 
-When Aldren is about 12 m away, Koobah walks up. Caelan says: "Hello, Koobah." The rest is too quiet to understand.
+When the mission is started directly, without a choice at the docks, the first branch is used. After a failed attempt the talk is not repeated.
+
+When Aldren is 5 m away, Koobah comes running up the road. Caelan says: "Hello, Koobah." The rest is too quiet to understand. Both are gone once Aldren enters the first house.
 
 ## The Crown soldier
 
@@ -83,11 +85,11 @@ Aldren has his sword and crossbow from the very beginning of the mission, whatev
 | Crown soldier | Sir! I was assigned to help you with your task. |
 | Crown soldier | I'm awaiting your orders! |
 
-| Aldren's answer | What the soldier does *(proposal)* |
-|---|---|
-| 1. You go forward. I'm behind you, helping with my crossbow. | Goes ahead from house to house and attacks every rebel he sees. Waits when Aldren falls more than 9 m behind. Stops before the last room and then follows |
-| 2. Sure, let's fight side by side. Two swords against rebels. | Stays beside Aldren and fights rebels once they are alarmed |
-| 3. I don't need help. Dismiss, soldier! | Walks back down the toll road and is gone |
+| Aldren's answer | What the soldier does *(proposal)* | XP |
+|---|---|---|
+| 1. You go forward. I'm behind you, helping with my crossbow. | Goes ahead from house to house and attacks every rebel he sees. Waits when Aldren falls more than 9 m behind. Stops before the last room and then follows | 20 |
+| 2. Sure, let's fight side by side. Two swords against rebels. | Stays beside Aldren and fights rebels once they are alarmed | 10 |
+| 3. I don't need help. Dismiss, soldier! | Walks back down the toll road and is gone | 0 |
 
 He has 140 health, blocks some blows with his shield, and can die. Aldren cannot hurt him. Rebels he kills count for XP, but the 74 XP for using no weapons are lost once he strikes anyone *(proposal)*.
 
@@ -116,9 +118,9 @@ The outside door opens at the shout, and the fight starts. The player can move a
 1. **Two missions in a row** (done). The docks lead to the Tollhouse. XP and the fisherwoman choice carry over. Failing restarts only the current mission. `main.py w 2` makes New Game start with 1.2.
 2. **Shared code** (done): `game/field_mission.py`, `game/deeds.py`, `game/plot.py` and `game/modelling`. Talks between several people come with step 5.
 3. **The map** (done) as a grey-box in `acts/act1/tollhouse`, with the paths for enemies. For now Aldren opens the outside door himself with the keys; from step 7 the guards open it.
-4. **Caelan in Warden dress**.
-5. **The opening:** the talk with both branches, the walk away, Koobah's arrival and "Hello, Koobah".
-6. **The building:** rebels, dogs, food and the Crown soldier are done; still to come: Caelan leaves and Koobah moves when Aldren goes in.
+4. **Caelan in Warden dress** (left out for now). Until then he wears his rebel look from the abbey.
+5. **The opening** (done): the talk with both branches, the walk away, Koobah's arrival and "Hello, Koobah".
+6. **The building:** rebels, dogs, food and the Crown soldier are done; Caelan and Koobah leave when Aldren goes in. Still to come: Koobah in the last room.
 7. **The last room:** the talk, the guards at the door, the dock guard as an enemy, the keys.
 8. **The Tollhouse:** the ledger, the end of the mission and its XP.
 9. **Balance, README, exe.**
@@ -135,5 +137,5 @@ Each step can be played before the next one starts. Voices can be added at any t
 | **Q4. Koobah** | He runs away through the open door and returns in the abbey mission |
 | **Q5. The brothers** | Three years together, counting Aldren's time as a squire |
 | **Q6. Enemies** | About 12 rebels and 2 dogs inside |
-| **Q7. XP** | The same rules as at the docks: 1 for a kill, 74 without weapons |
+| **Q7. XP** | The same rules as at the docks: 1 for a kill, 74 without weapons. Also 10 for fighting side by side with the Crown soldier, 20 for sending him ahead |
 | **Q8. Objectives** | "Find the rebel informant. Search the Tollhouse." |

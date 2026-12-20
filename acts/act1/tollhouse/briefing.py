@@ -12,6 +12,7 @@ class Briefing(TalkPlot):
         self.together = "Sure, let's fight side by side. Two swords against rebels."
         self.alone = "I don't need help. Dismiss, soldier!"
         self.orders = {self.lead: LeadTheWay(stages), self.together: StayClose(), self.alone: GoAway(way_out)}
+        self.rewards = {self.lead: ("Crown soldier sent ahead", 20), self.together: ("Crown soldier at your side", 10)}
         self.order = None
         self.stage = self.wait_for_knight
 
@@ -42,6 +43,8 @@ class Briefing(TalkPlot):
         if self.conversation.finished:
             self.end_talk()
             self.partner.take_order(self.orders[self.order])
+            if self.order in self.rewards:
+                self.mission.experience.earn(*self.rewards[self.order])
             self.stage = self.watch_soldier
 
     def watch_soldier(self, dt, intent):
