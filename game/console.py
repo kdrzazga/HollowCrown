@@ -1,0 +1,83 @@
+from direct.gui import DirectGuiGlobals as Gui
+from direct.gui.DirectGui import DirectEntry, DirectFrame
+from direct.gui.OnscreenText import OnscreenText
+from panda3d.core import TextNode
+
+
+class Console:
+    def __init__(self, app):
+        self.app = app
+        self.commands = {
+            "god": self.switch_god,
+            "level1.2 option A": lambda: self.visit_tollhouse("arrested"),
+            "level1.2 option B": lambda: self.visit_tollhouse("freed"),
+        }
+        self.rows, self.row_height, self.margin = 8, 0.055, 0.04
+        self.text_scale = 0.042
+        self.opened = False
+        self.replies = [f"Commands: {', '.join(self.commands)}"]
+        self.height = (self.rows + 1) * self.row_height + 2 * self.margin
+        self.panel = DirectFrame(parent=app.a2dTopLeft, frameColor=(0.02, 0.02, 0.03, 0.88), frameSize=(0, 4.0, -self.height, 0), suppressKeys=0)
+        self.history = OnscreenText(
+            parent=self.panel, pos=(self.margin, -self.margin - self.text_scale), scale=self.text_scale, fg=(0.80, 0.78, 0.72, 1), align=TextNode.ALeft, mayChange=True,
+        )
+        self.entry = DirectEntry(
+            parent=self.panel, pos=(self.margin, 0, self.margin - self.height), scale=self.text_scale, width=60, numLines=1, relief=Gui.FLAT,
+            frameColor=(0.10, 0.09, 0.11, 1), text_fg=(0.93, 0.76, 0.42, 1), suppressKeys=0, command=self.run,
+        )
+        self.panel.hide()
+        app.accept("tab", self.toggle)
+
+    def toggle(self):
+        if self.opened:
+            self.close()
+            self.app.mission.resume()
+        elif self.app.mission and self.app.mission.running:
+            self.app.mission.pause()
+            self.open()
+
+    def open(self):
+        self.opened = True
+        self.show_replies()
+        self.panel.show()
+        self.await_command()
+
+    def close(self):
+        self.opened = False
+        self.entry["focus"] = False
+        self.panel.hide()
+
+    def await_command(self):
+        self.entry.enterText("")
+        self.entry["focus"] = True
+
+    def run(self, text):
+        if not self.opened:
+            return
+        wanted = self.simplified(text)
+        command = next((command for name, command in self.commands.items() if self.simplified(name) == wanted), None)
+        if command:
+            self.reply(f"> {text.strip()}")
+            command()
+        elif wanted:
+            self.reply(f"Unknown command: {text.strip()}")
+        if self.opened:
+            self.await_command()
+
+    def simplified(self, text):
+        return "".join(text.lower().split())
+
+    def reply(self, text):
+        self.replies.append(text)
+        self.show_replies()
+
+    def show_replies(self):
+        self.history.setText("\n".join(self.replies[-self.rows:]))
+
+    def switch_god(self):
+        self.app.set_invincible(not self.app.invincible)
+        self.reply(f"Invincibility {'on' if self.app.invincible else 'off'}")
+
+    def visit_tollhouse(self, fate):
+        self.close()
+        self.app.travel(1, {"fisherwoman": fate})

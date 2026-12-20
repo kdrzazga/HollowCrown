@@ -47,7 +47,7 @@ class TextureMaker:
         return self.paint(name, color, np.ones((self.size, self.size)), np.ones((self.size, self.size)))
 
 
-class DockMaterials:
+class LevelMaterials:
     def __init__(self):
         maker = TextureMaker()
         self.materials = {
@@ -76,6 +76,9 @@ class DockMaterials:
             "flame": self.create("Flame", maker.plain("Flame", (1.0, 0.78, 0.42)), 0.60, glow=(1.0, 0.55, 0.20)),
             "greywood": self.create("GreyWood", maker.patterned("GreyWood", (0.50, 0.51, 0.53), 6, 1, 4), 0.75),
             "darkgreywood": self.create("DarkGreyWood", maker.patterned("DarkGreyWood", (0.36, 0.37, 0.39), 8, 1, 3), 0.80),
+            "earth": self.create("Earth", maker.plain("Earth", (0.27, 0.22, 0.16)), 0.95),
+            "paper": self.create("Paper", maker.plain("Paper", (0.84, 0.78, 0.62)), 0.90),
+            "bookleather": self.create("BookLeather", maker.plain("BookLeather", (0.30, 0.09, 0.07)), 0.55),
         }
 
     def create(self, name, image, roughness, glow=None):

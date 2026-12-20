@@ -63,10 +63,10 @@ class Mission:
         self.close("MISSION COMPLETE", message, lines, "Click or press E to see your experience", self.list_experience)
 
     def list_experience(self):
-        self.close("EXPERIENCE", "Deeds of this mission:", self.experience.summary(), "Click or press E to return to the menu", self.leaving_by(self.app.finish_mission))
+        self.close("EXPERIENCE", "Deeds of this mission:", self.experience.summary(), f"Click or press E to {'return to the menu' if self.app.last_mission else 'travel on'}", self.leaving_by(self.app.finish_mission))
 
     def fail(self, message, lines):
-        self.close("MISSION FAILED", message, lines, "Click or press E to try again", self.leaving_by(self.app.start_new_game))
+        self.close("MISSION FAILED", message, lines, "Click or press E to try again", self.leaving_by(self.app.start_mission))
 
     def leaving_by(self, way_out):
         return lambda: setattr(self, "leave", way_out)
@@ -103,7 +103,7 @@ class Mission:
             return task.done
         self.advance_world(min(self.longest_frame, ClockObject.getGlobalClock().getDt()), intent)
         if self.over:
-            self.app.start_new_game()
+            self.app.start_mission()
             return task.done
         return task.cont
 

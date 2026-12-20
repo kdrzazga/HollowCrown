@@ -34,7 +34,7 @@ Crates hang on a platform just inside the front gate. Their rope runs over a pul
 | The bars are raised and one of those dogs attacks a rebel | 20 |
 | The mission is completed without hitting any enemy with the sword or the crossbow, so only dogs and crates killed the rebels | 74 |
 
-The rebels found dead in the houses give nothing. A second letter at the end of the mission lists what Aldren earned. The total is kept in `app.experience`; a new game or a restarted mission begins at 0. The points are set in `deeds.py`.
+The rebels found dead in the houses give nothing. A second letter at the end of the mission lists what Aldren earned. The total is kept in `app.experience` and goes on to the next mission. A mission that is tried again begins with what Aldren had before it; a new game begins at 0. The points are set in `deeds.py`.
 
 ## Changing the level
 
@@ -83,14 +83,16 @@ Object names tell the game what to do with them:
 ## Code
 
 - `saltgate_docks.py`: the mission, its light and mist. `dog_cage.py`: the bars and their lever. `crate_trap.py`: the falling crates and the rope. `deeds.py`: what earns experience in this mission. `rebel_leader.py`, `finale.py`: the fisherwoman, the talk and both endings.
-- `houses.py`, `meals.py`, `hoist.py`: the houses, the food and the hanging crates with their pulleys and cabinet, used by `build_docks.py` in Blender. Change the number of rebels in a house in `street_houses`, and which houses a dog got into (`mauled`).
+- `houses.py`, `hoist.py`: the houses and the hanging crates with their pulleys and cabinet, used by `build_docks.py` in Blender. Change the number of rebels in a house in `street_houses`, and which houses a dog got into (`mauled`).
+- `game/field_mission.py`: a mission played on foot as Aldren: the sky, the player, fighting, doors, food and what E does. `SaltgateDocks` and `Tollhouse` extend it. `game/plot.py`: the story of a mission, such as a talk that holds the player. `game/deeds.py`: what earns XP in every mission.
+- `game/modelling`: shared by the level builders in Blender: materials, boxes and tubes, houses, food, the key ring.
 - `game/mission.py`: what every mission shares: opening letter, start, pause, help and end. A mission extends `Mission` and passes it the message and the objectives of its letter.
 - `game/experience.py`: the points and their summary.
 - `game/letter.py`: the letter. Its parchment is drawn by `game/build_parchment.py`, run in Blender like the level.
 - `game/level.py`, `game/lighting.py`: the place and its lanterns.
 - `game/battle.py`: who fights whom, and how many attack at once. `game/combatant.py`, `game/hero.py`, `game/enemy.py`: health, blows and behaviour of Aldren, rebels and dogs.
 - `game/walker.py`, `game/pathways.py`, `game/sight.py`: how enemies move, find their way and see.
-- `game/hud.py`: the health bar and the prompt. `game/belt.py` and `game/belt_bar.py`: the ten belt slots and how they are drawn. `game/conversation.py`: talks and choices. `game/voice.py`: plays the recording of a `Line` when its `mp3` file exists (path from the project root); a line without one is text only. `duration` is the length of the recording in seconds. `game/houses.py`: doors that open. `game/archery.py`: aiming and bolts. `game/lever.py`: a lever on a wall. `game/usable.py`: anything Aldren can use with E.
+- `game/hud.py`: the health bar and the prompt. `game/belt.py` and `game/belt_bar.py`: the ten belt slots and how they are drawn. `game/conversation.py`: talks and choices. `game/voice.py`: plays the recording of a `Line` when its `mp3` file exists (path from the project root); a line without one is text only. `duration` is the length of the recording in seconds: when it is over, the talk goes on by itself. A line without a recording waits for E. `game/houses.py`: doors that open. `game/archery.py`: aiming and bolts. `game/lever.py`: a lever on a wall. `game/usable.py`: anything Aldren can use with E.
 - `game/build_icons.py`: draws the belt pictures in Blender from the real sword, crossbow and keys.
 - `game/player.py`, `game/avatar.py`, `game/view.py`, `game/controls.py`: how the player moves, Aldren's body, the camera (from behind or through his eyes) and the keys.
 - `game` is shared by all missions. Speeds, heights and mouse sensitivity are set in the `__init__` methods.

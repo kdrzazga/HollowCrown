@@ -31,8 +31,11 @@ class Enemy(Combatant):
         self.loose = False
         self.pinned = False
         self.alarmed = False
+        self.side = "rebels"
+        self.seeing_distance, self.seeing_half_angle = 7.0, 70.0
         self.spreading_pace = 8.0
         self.route = []
+        self.route_found = False
         self.route_interval, self.route_age = 1.2, 1.2
         self.arrival = 0.40
         self.look_interval, self.since_look = 0.25, 1.0
@@ -133,9 +136,9 @@ class Enemy(Combatant):
     def act(self, dt, battle):
         self.character.set_gait("idle")
         if not self.rival:
-            self.character.armed = self.character.armed and bool(self.character.action)
+            self.lower_weapon()
             return
-        self.character.armed = True
+        self.ready_weapon()
         target = self.rival.place
         if self.character.action:
             if "hit" not in self.character.open_windows:
@@ -144,7 +147,7 @@ class Enemy(Combatant):
         if self.surprise:
             self.turn_to(target, dt)
             return
-        self.look_ahead(dt, battle)
+        self.look_ahead(target, dt, battle)
         distance = self.distance_to(target)
         chosen = battle.may_attack(self)
         if self.path_clear and distance < (self.near if chosen else self.waiting_distance):
@@ -152,26 +155,35 @@ class Enemy(Combatant):
             if chosen and not self.rest and abs(self.bearing(target)) < self.attack_angle:
                 self.attack(distance, battle)
             return
-        self.walk_to(self.next_place(dt, battle), distance, dt)
+        self.walk_to(self.next_place(target, dt, battle), distance, dt)
 
-    def look_ahead(self, dt, battle):
+    def ready_weapon(self):
+        self.character.armed = True
+
+    def lower_weapon(self):
+        self.character.armed = self.character.armed and bool(self.character.action)
+
+    def look_ahead(self, target, dt, battle):
         self.since_look += dt
         if self.since_look > self.look_interval:
             self.since_look = battle.chance.uniform(0.0, 0.05)
-            self.path_clear = abs(self.rival.place.z - self.place.z) < 1.0 and battle.sight.walkable(self.place, self.rival.place, self.tall)
+            self.path_clear = abs(target.z - self.place.z) < 1.0 and battle.sight.walkable(self.place, target, self.tall)
 
-    def next_place(self, dt, battle):
+    def next_place(self, target, dt, battle):
         if self.path_clear:
             self.route = []
             self.route_age = self.route_interval
-            return self.rival.place
+            return target
         self.route_age += dt
         if self.route_age > self.route_interval:
             self.route_age = 0.0
-            self.route = battle.pathways[self.tall].route(self.place, self.rival.place)
+            self.route = battle.pathways[self.tall].route(self.place, target)
+            self.route_found = bool(self.route)
         while self.route and self.distance_to(self.route[0]) < self.arrival:
             self.route.pop(0)
-        return self.route[0] if self.route else None
+        if self.route:
+            return self.route[0]
+        return target if self.route_found else None
 
     def walk_to(self, place, distance, dt):
         if place is None:
@@ -183,9 +195,13 @@ class Enemy(Combatant):
     def turn_to(self, place, dt):
         self.heading += self.bearing(place) * min(1.0, self.turn_pace * dt)
 
+    @property
+    def needs_room(self):
+        return self.rival is not None
+
     def elbow_room(self, dt, battle):
         push = Vec3(0)
-        if not self.rival or not self.alive:
+        if not self.needs_room or not self.alive:
             return push
         room = self.width * 2
         for other in battle.everyone:
@@ -205,6 +221,11 @@ class Enemy(Combatant):
     def attacks_at(self, distance):
         return list(self.blows)
 
+    def notices(self, stranger, sight):
+        if not stranger.alive or not stranger.threatening or self.distance_to(stranger.place) > self.seeing_distance:
+            return False
+        return abs(self.bearing(stranger.place)) < self.seeing_half_angle and sight.sees(self.place, stranger.place)
+
     def knows(self, rival):
         return True
 
@@ -220,15 +241,8 @@ class Rebel(Enemy):
     def __init__(self, character, marker, level):
         blows = {"swing": Blow(20, 1.60, 60), "smash": Blow(28, 1.60, 30), "jab": Blow(14, 1.65, 25)}
         super().__init__(character, marker, level, 45.0, blows, CollisionCapsule(0, 0, 0.35, 0, 0, 1.45, 0.28), tall=True)
-        self.seeing_distance = 7.0
-        self.seeing_half_angle = 70.0
         self.blocking_distance = 2.4
         self.blocking_chance = 0.3
-
-    def notices(self, hero, sight):
-        if not hero.alive or not hero.threatening or self.distance_to(hero.place) > self.seeing_distance:
-            return False
-        return abs(self.bearing(hero.place)) < self.seeing_half_angle and sight.sees(self.place, hero.place)
 
     def knows(self, rival):
         return self.alarmed or rival is self.rival
@@ -243,6 +257,7 @@ class Dog(Enemy):
     def __init__(self, character, marker, level):
         blows = {"bite": Blow(14, 1.55, 40), "maul": Blow(20, 1.55, 40), "pounce": Blow(16, 1.60, 35)}
         super().__init__(character, marker, level, 50.0, blows, CollisionCapsule(0, -0.45, 0.50, 0, 0.35, 0.50, 0.25), tall=False)
+        self.side = "wild"
         self.near = 1.95
         self.biting_distance = 1.45
         self.attack_rest = 1.2
@@ -252,3 +267,11 @@ class Dog(Enemy):
 
     def attacks_at(self, distance):
         return ["pounce"] if distance > self.biting_distance else ["bite", "bite", "maul"]
+
+
+class RebelDog(Dog):
+    def __init__(self, character, marker, level):
+        super().__init__(character, marker, level)
+        self.side = "rebels"
+        self.loose = True
+        self.seeing_distance, self.seeing_half_angle = 8.0, 100.0

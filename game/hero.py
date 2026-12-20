@@ -14,6 +14,8 @@ class Hero(Combatant):
             "lunge": Blow(45, 2.35, 25, heavy=True),
         }
         super().__init__(avatar.character, 100.0, blows)
+        self.side = "crown"
+        self.invincible = False
         self.player = avatar.player
         self.light_attacks = "cut", "thrust"
         self.next_light = 0
@@ -148,6 +150,10 @@ class Hero(Combatant):
             damage *= self.blocked_share
             attacker.rest_for(0.7)
         self.lose_health(damage, attacker)
+
+    def lose_health(self, damage, attacker):
+        if not self.invincible:
+            super().lose_health(damage, attacker)
 
     def advance(self, dt):
         self.recoil.advance(dt)

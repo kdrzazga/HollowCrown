@@ -1,7 +1,7 @@
 import math
 import random
 
-from game.enemy import Dog, Rebel
+from game.enemy import Dog, Rebel, RebelDog
 from game.pathways import Pathways
 
 
@@ -26,7 +26,7 @@ class Battle:
         self.due_choices, self.next_choice = 0.0, 0
         self.watch_interval, self.since_watch = 0.4, 1.0
         self.decks = {}
-        self.rebels, self.dogs = [], []
+        self.rebels, self.dogs, self.allies = [], [], []
         self.choices = {}
         self.healths = {}
         self.house_guards = {}
@@ -38,8 +38,16 @@ class Battle:
         return [*self.rebels, *self.dogs]
 
     @property
+    def fighters(self):
+        return [*self.enemies, *(ally for ally in self.allies if not ally.gone)]
+
+    @property
     def everyone(self):
-        return [*self.enemies, self.hero]
+        return [*self.fighters, self.hero]
+
+    @property
+    def watchers(self):
+        return [enemy for enemy in self.enemies if enemy.side == "rebels"]
 
     def dress(self, character):
         wardrobe = character.wardrobe
@@ -89,6 +97,12 @@ class Battle:
     def add_dog(self, character, marker):
         self.settle(Dog(character, marker, self.level), self.dogs)
 
+    def add_rebel_dog(self, character, marker):
+        self.settle(RebelDog(character, marker, self.level), self.dogs)
+
+    def add_ally(self, ally):
+        self.settle(ally, self.allies)
+
     def settle(self, enemy, company):
         self.dress(enemy.character)
         enemy.start_anywhere(self.chance.random())
@@ -112,13 +126,20 @@ class Battle:
         return enemy in self.attackers
 
     def rivals_of(self, enemy):
-        if enemy in self.dogs:
-            return [*(rebel for rebel in self.rebels if not rebel.shut_in), self.hero] if enemy.loose else []
-        rivals = [dog for dog in self.dogs if dog.loose]
-        return [*rivals, self.hero] if enemy.alarmed else rivals
+        foes = [other for other in self.everyone if other.side != enemy.side and self.at_large(other)]
+        if enemy.side == "crown":
+            return enemy.picks(foes)
+        if enemy.side == "wild":
+            return foes if enemy.loose else []
+        return foes if enemy.alarmed else [foe for foe in foes if foe.side == "wild"]
+
+    def at_large(self, fighter):
+        if fighter is self.hero:
+            return True
+        return fighter.loose if fighter.side == "wild" else not fighter.shut_in
 
     def choose_rivals(self, dt):
-        enemies = self.enemies
+        enemies = self.fighters
         self.due_choices = min(len(enemies), self.due_choices + len(enemies) * dt / self.choice_interval)
         while self.due_choices >= 1:
             self.due_choices -= 1
@@ -156,23 +177,24 @@ class Battle:
             self.attackers.update(group[:self.attackers_at_once])
 
     def spread_alarm(self, witness):
-        for rebel in self.rebels:
+        for rebel in self.watchers:
             if rebel is witness or (rebel.distance_to(witness.place) < self.alarm_distance and self.sight.sees(rebel.place, witness.place)):
                 rebel.alarmed = True
 
     def watch_for_hero(self):
-        for rebel in self.rebels:
-            if rebel.alive and not rebel.alarmed and rebel.notices(self.hero, self.sight):
+        strangers = [self.hero, *self.allies]
+        for rebel in self.watchers:
+            if rebel.alive and not rebel.alarmed and any(rebel.notices(stranger, self.sight) for stranger in strangers):
                 self.spread_alarm(rebel)
 
     def strike(self):
         self.hero.strike([*self.rebels, *(dog for dog in self.dogs if dog.loose)], self.sight)
-        for rebel in self.rebels:
+        for rebel in self.watchers:
             if rebel.health < self.healths.get(rebel, rebel.full_health) and not rebel.alarmed:
                 self.spread_alarm(rebel)
-        for enemy in self.enemies:
+        for enemy in self.fighters:
             enemy.strike(self.rivals_of(enemy), self.sight)
-        self.healths = {rebel: rebel.health for rebel in self.rebels}
+        self.healths = {rebel: rebel.health for rebel in self.watchers}
 
     def advance(self, dt):
         if self.hero.take_new_attack():
@@ -185,7 +207,7 @@ class Battle:
         self.choose_rivals(dt)
         self.choose_attackers()
         self.strike()
-        for enemy in self.enemies:
+        for enemy in self.fighters:
             self.advance_enemy(enemy, dt)
 
     def advance_enemy(self, enemy, dt):
@@ -202,9 +224,9 @@ class Battle:
         if enemy.settled or (hidden and not rival and enemy.alive):
             return
         enemy.advance(dt, rival, self)
-        if rival:
+        if rival or enemy in self.allies:
             self.lighting.light(enemy.actor, enemy.place)
 
     def remove(self):
-        for enemy in self.enemies:
+        for enemy in (*self.enemies, *self.allies):
             enemy.remove()
