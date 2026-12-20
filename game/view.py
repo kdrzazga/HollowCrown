@@ -12,6 +12,7 @@ class PlayerView:
         self.above = 0.12
         self.wall_gap = 0.22
         self.closest = 0.55
+        self.talk_distance, self.talk_height, self.talk_aim = 2.9, 1.50, 1.15
         self.outside = True
         self.build_probe()
         self.avatar.show_from_inside(not self.outside)
@@ -44,6 +45,18 @@ class PlayerView:
             self.avatar.character.actor.hide()
         else:
             self.avatar.character.actor.show()
+
+    def watch_talk(self, partner):
+        if not self.outside:
+            self.switch()
+        near = self.player.body.getPos()
+        middle = (near + partner) / 2
+        along = Vec3(partner - near)
+        along.z = 0
+        along.normalize()
+        self.camera.setPos(self.level.root, middle + Vec3(along.y, -along.x, 0) * self.talk_distance + Vec3(0, 0, self.talk_height))
+        self.camera.lookAt(self.level.root, middle + Vec3(0, 0, self.talk_aim))
+        self.avatar.character.actor.show()
 
     def place_behind(self, eyes, turn):
         wanted = eyes + Vec3(turn.xform(Vec3(self.shoulder, -self.distance, self.above)))

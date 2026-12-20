@@ -24,6 +24,12 @@ class Sight:
         self.traverser.traverse(self.level.solids)
         return not self.hits.getNumEntries()
 
+    def first_hit(self, start, end):
+        if self.clear(start, end):
+            return Point3(end)
+        self.hits.sortEntries()
+        return self.hits.getEntry(0).getSurfacePoint(self.level.root)
+
     def sees(self, start, end):
         raised = Vec3(0, 0, self.chest_height)
         return self.clear(start + raised, end + raised)

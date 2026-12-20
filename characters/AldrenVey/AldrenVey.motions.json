@@ -191,6 +191,70 @@
       ]
     }
   },
+  "idle_crossbow": {
+    "frames": 90,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
+  "walk_crossbow": {
+    "frames": 30,
+    "loops": true,
+    "speed": 1.2097,
+    "events": {}
+  },
+  "run_crossbow": {
+    "frames": 20,
+    "loops": true,
+    "speed": 3.2083,
+    "events": {}
+  },
+  "take_crossbow": {
+    "frames": 44,
+    "loops": false,
+    "speed": 0.0,
+    "events": {
+      "crossbow_to_hand": 14
+    }
+  },
+  "stow_crossbow": {
+    "frames": 44,
+    "loops": false,
+    "speed": 0.0,
+    "events": {
+      "crossbow_to_back": 30
+    }
+  },
+  "shoot": {
+    "frames": 38,
+    "loops": false,
+    "speed": 0.0,
+    "events": {
+      "bolt_released": 17
+    },
+    "windows": {
+      "shot": [
+        17,
+        18
+      ]
+    }
+  },
+  "reload": {
+    "frames": 75,
+    "loops": false,
+    "speed": 0.0,
+    "events": {
+      "string_drawn": 25,
+      "bolt_to_hand": 39,
+      "bolt_loaded": 56
+    },
+    "windows": {
+      "reload": [
+        0,
+        56
+      ]
+    }
+  },
   "crouch_idle": {
     "frames": 120,
     "loops": true,
@@ -208,6 +272,56 @@
     "loops": true,
     "speed": 0.0,
     "events": {}
+  },
+  "crouch_idle_crossbow": {
+    "frames": 120,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
+  "crouch_walk_crossbow": {
+    "frames": 36,
+    "loops": true,
+    "speed": 0.7828,
+    "events": {}
+  },
+  "idle_keys": {
+    "frames": 120,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
+  "walk_keys": {
+    "frames": 30,
+    "loops": true,
+    "speed": 1.2097,
+    "events": {}
+  },
+  "run_keys": {
+    "frames": 20,
+    "loops": true,
+    "speed": 3.2083,
+    "events": {}
+  },
+  "crouch_idle_keys": {
+    "frames": 120,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
+  "crouch_walk_keys": {
+    "frames": 36,
+    "loops": true,
+    "speed": 0.7828,
+    "events": {}
+  },
+  "use_keys": {
+    "frames": 44,
+    "loops": false,
+    "speed": 0.0,
+    "events": {
+      "key_turned": 24
+    }
   },
   "knockdown_back": {
     "frames": 78,

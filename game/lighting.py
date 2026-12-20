@@ -11,6 +11,7 @@ class LevelLighting:
         self.moon = self.create(DirectionalLight("moon"), (0.95, 1.10, 1.45, 1))
         self.moon.setHpr(-35, -48, 0)
         self.lanterns = [self.create_lantern(marker) for marker in level.markers("Light")]
+        self.room_lamps = {marker.getName(): self.create_lantern(marker) for marker in level.markers("HouseLight")}
         self.chosen = {}
         level.root.setLight(self.ambient)
         for part in level.parts():
@@ -27,6 +28,14 @@ class LevelLighting:
         node = self.create(lantern, self.lantern_color)
         node.setPos(marker.getPos(self.level.root))
         return node
+
+    def light_room(self, name, items):
+        lamp = self.room_lamps[name]
+        self.lanterns.append(lamp)
+        for item in items:
+            for part in item.findAllMatches("**/+GeomNode"):
+                part.clearLight()
+                part.setLight(lamp)
 
     def light(self, item, place):
         nearest = sorted(self.lanterns, key=lambda lantern: (lantern.getPos() - place).length())[:self.lanterns_per_object]

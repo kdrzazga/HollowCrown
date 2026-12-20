@@ -6,7 +6,7 @@ from panda3d.core import Filename, TextNode, TextProperties, TextPropertiesManag
 
 
 class Letter:
-    def __init__(self, app, font, message, objectives):
+    def __init__(self, app, font, message, heading, lines, closing_text):
         self.height = 1.70
         self.width = 1.34
         self.margin = 0.19
@@ -15,7 +15,7 @@ class Letter:
         self.initial_scale = 1.9
         self.ink = (0.17, 0.10, 0.06, 1)
         self.red_ink = (0.46, 0.06, 0.07, 1)
-        self.closing_text = "Click or press E to begin"
+        self.closing_text = closing_text
         self.closing_actions = {"strike", "use", "jump"}
         self.open = True
 
@@ -30,7 +30,7 @@ class Letter:
         self.prepare_styles()
         self.writing = OnscreenText(
             parent=self.sheet,
-            text=self.compose(message, objectives),
+            text=self.compose(message, heading, lines),
             pos=(self.margin - self.width / 2, self.text_top),
             scale=self.text_scale,
             font=font,
@@ -55,9 +55,9 @@ class Letter:
     def styled(style, text):
         return f"\1{style}\1{text}\2"
 
-    def compose(self, message, objectives):
+    def compose(self, message, heading, lines):
         opening = self.styled("letter-initial", message[0]) + message[1:]
-        return "\n".join((opening, "", self.styled("letter-heading", "OBJECTIVES:"), "", *objectives))
+        return "\n".join((opening, "", self.styled("letter-heading", heading), "", *lines))
 
     def closed_by(self, actions):
         if self.open and self.closing_actions.intersection(actions):

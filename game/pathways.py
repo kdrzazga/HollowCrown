@@ -1,3 +1,4 @@
+import copy
 import heapq
 
 
@@ -20,6 +21,28 @@ class Pathways:
         if length < self.farthest_link and self.sight.walkable(start, end, self.tall):
             self.links[first].append((second, length))
             self.links[second].append((first, length))
+
+    def rebuilt_around(self, center, reach, new_places):
+        rebuilt = copy.copy(self)
+        rebuilt.places = list(self.places)
+        rebuilt.links = {index: list(links) for index, links in self.links.items()}
+        rebuilt.change_around(center, reach, new_places)
+        return rebuilt
+
+    def change_around(self, center, reach, new_places):
+        for first, links in self.links.items():
+            self.links[first] = [(second, length) for second, length in links if not self.passes(first, second, center, reach) or self.sight.walkable(self.places[first], self.places[second], self.tall)]
+        for place in new_places:
+            self.places.append(place)
+            added = len(self.places) - 1
+            self.links[added] = []
+            for other in range(added):
+                self.link(other, added)
+
+    def passes(self, first, second, center, reach):
+        start, path = self.places[first], self.places[second] - self.places[first]
+        share = max(0.0, min(1.0, (center - start).dot(path) / path.lengthSquared()))
+        return (start + path * share - center).length() < reach
 
     def reachable_from(self, place):
         nearest = sorted(range(len(self.places)), key=lambda index: (self.places[index] - place).length())[:self.entries]

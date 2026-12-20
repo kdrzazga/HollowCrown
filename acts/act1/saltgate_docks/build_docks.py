@@ -7,6 +7,9 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from hoist import Hoist
+from houses import street_houses
+from meals import Meal
 from textures import DockMaterials
 
 
@@ -18,15 +21,17 @@ class Part:
         self.vertices = []
         self.faces = []
         self.face_slots = []
+        self.smooth_faces = []
         self.tile = 2.0
 
-    def solid(self, vertices, faces, material):
+    def solid(self, vertices, faces, material, smooth=False):
         if material not in self.slots:
             self.slots.append(material)
         first = len(self.vertices)
         self.vertices += [Vector(vertex) for vertex in vertices]
         self.faces += [tuple(first + index for index in face) for face in faces]
         self.face_slots += [self.slots.index(material)] * len(faces)
+        self.smooth_faces += [smooth] * len(faces)
 
     def box(self, x, y, z, material):
         corners = [(x[i], y[j], z[k]) for k in (0, 1) for j in (0, 1) for i in (0, 1)]
@@ -36,6 +41,23 @@ class Part:
         x, y, floor = center
         width, depth, height = size
         self.box((x - width / 2, x + width / 2), (y - depth / 2, y + depth / 2), (floor, floor + height), material)
+
+    def tube(self, path, radius, sides, material, closed=False, smooth=False):
+        points = [Vector(point) for point in path]
+        count = len(points)
+        corners = []
+        for index, point in enumerate(points):
+            before = points[index - 1] if index or closed else point
+            after = points[(index + 1) % count] if index < count - 1 or closed else point
+            along = (after - before).normalized()
+            first = along.cross(Vector((0.13, 0.97, 0.21))).normalized()
+            second = along.cross(first)
+            corners += [point + (first * math.cos(angle) + second * math.sin(angle)) * radius for angle in (2 * math.pi * side / sides for side in range(sides))]
+        links = range(count if closed else count - 1)
+        faces = [(link * sides + side, link * sides + (side + 1) % sides, (link + 1) % count * sides + (side + 1) % sides, (link + 1) % count * sides + side) for link in links for side in range(sides)]
+        if not closed:
+            faces += [tuple(reversed(range(sides))), tuple((count - 1) * sides + side for side in range(sides))]
+        self.solid(corners, faces, material, smooth)
 
     def stairs(self, start, direction, side, count, run, rise, bottom, material):
         for step in range(count):
@@ -62,8 +84,9 @@ class Part:
         for slot in self.slots:
             mesh.materials.append(self.materials[slot])
         layer = mesh.uv_layers.new(name="UVMap")
-        for polygon, slot in zip(mesh.polygons, self.face_slots):
+        for polygon, slot, smooth in zip(mesh.polygons, self.face_slots, self.smooth_faces):
             polygon.material_index = slot
+            polygon.use_smooth = smooth
             facing = max(range(3), key=lambda axis: abs(polygon.normal[axis]))
             axes = [axis for axis in range(3) if axis != facing]
             for loop in polygon.loop_indices:
@@ -83,6 +106,11 @@ class SaltgateDocksBuilder:
         self.seabed = -3.0
         self.jetty = -1.1
         self.lever = 48.1, 7.8, 1.25
+        self.nail = 47.35, 8.0, 1.58
+        self.hoist = Hoist(self.part, self.marker)
+        self.houses = street_houses()
+        self.crossbow_house = 1
+        self.meals = 0
 
     def part(self, name):
         part = Part(name, self.materials)
@@ -108,9 +136,14 @@ class SaltgateDocksBuilder:
         self.build_annex()
         self.build_annex_rooms()
         self.build_cage()
-        self.build_lever()
+        self.hoist.build()
+        self.build_lever("Lever", self.lever, 0)
+        self.build_lever("TrapLever", self.hoist.lever, 90)
+        self.build_keys()
         self.build_cargo()
         self.build_town()
+        self.build_houses()
+        self.serve_food()
         self.build_boats()
         self.build_lanterns()
         self.place_markers()
@@ -251,15 +284,52 @@ class SaltgateDocksBuilder:
         cage.box((51.8, 53.6), (10.6, 12), (0, 0.06), "straw")
         cage.block((52.6, 8.5, 0), (0.6, 0.5, 0.18), "planks")
 
-    def build_lever(self):
-        x, wall, height = self.lever
-        plate = self.part("Decor_LeverPlate")
-        plate.box((x - 0.16, x + 0.16), (wall - 0.04, wall), (height - 0.32, height + 0.32), "iron")
+    def build_lever(self, name, place, heading):
+        x, y, height = place
+        turn = math.radians(heading)
+        outward, aside = (math.sin(turn), -math.cos(turn)), (math.cos(turn), math.sin(turn))
+
+        def box(part, across, out, high, material):
+            corners = [(x + aside[0] * a + outward[0] * o, y + aside[1] * a + outward[1] * o) for a, o in zip(across, out)]
+            part.box(tuple(sorted(corner[0] for corner in corners)), tuple(sorted(corner[1] for corner in corners)), (height + high[0], height + high[1]), material)
+
+        plate = self.part(f"Decor_{name}Plate")
+        box(plate, (-0.16, 0.16), (0, 0.04), (-0.32, 0.32), "iron")
         for side in (-0.07, 0.07):
-            plate.box((x + side - 0.02, x + side + 0.02), (wall - 0.12, wall - 0.04), (height - 0.08, height + 0.08), "steel")
-        handle = self.part("Decor_LeverHandle")
-        handle.box((x - 0.022, x + 0.022), (wall - 0.50, wall - 0.06), (height - 0.022, height + 0.022), "steel")
-        handle.box((x - 0.045, x + 0.045), (wall - 0.62, wall - 0.50), (height - 0.045, height + 0.045), "planks")
+            box(plate, (side - 0.02, side + 0.02), (0.04, 0.12), (-0.08, 0.08), "steel")
+        handle = self.part(f"Decor_{name}Handle")
+        box(handle, (-0.022, 0.022), (0.06, 0.50), (-0.022, 0.022), "steel")
+        box(handle, (-0.045, 0.045), (0.50, 0.62), (-0.045, 0.045), "planks")
+        self.marker(name, place, heading)
+
+    def build_keys(self):
+        x, wall, height = self.nail
+        nail = self.part("Decor_Nail")
+        nail.tube(((x, wall - 0.01, height - 0.006), (x, wall + 0.075, height + 0.004)), 0.006, 8, "iron")
+        nail.tube(((x, wall + 0.073, height + 0.004), (x, wall + 0.081, height + 0.005)), 0.015, 10, "iron")
+        keys = self.part("Decor_Keys")
+        radius, depth = 0.062, wall + 0.040
+        middle = height - radius + 0.002
+        keys.tube(self.circle((x, depth, middle), radius, 28), 0.005, 8, "steel", closed=True)
+        for tilt, shift, length in ((-26, -0.014, 0.15), (2, 0.0, 0.18), (27, 0.014, 0.14)):
+            angle = math.radians(tilt)
+            hook = Vector((x + radius * math.sin(angle), depth + shift, middle - radius * math.cos(angle)))
+            self.hang_key(keys, hook, angle * 0.75, length)
+
+    @staticmethod
+    def circle(center, radius, count):
+        x, y, z = center
+        return [(x + radius * math.cos(angle), y, z + radius * math.sin(angle)) for angle in (2 * math.pi * step / count for step in range(count))]
+
+    def hang_key(self, keys, hook, angle, length):
+        down = Vector((math.sin(angle), 0, -math.cos(angle)))
+        aside = Vector((down.z, 0, -down.x))
+        bow = hook + down * 0.016
+        keys.tube(self.circle(bow, 0.022, 18), 0.0055, 8, "brass", closed=True)
+        keys.tube((bow + down * 0.022, bow + down * length), 0.0062, 10, "brass")
+        for distance, reach in ((length - 0.008, 0.036), (length - 0.028, 0.026)):
+            tooth = bow + down * distance
+            keys.tube((tooth, tooth + aside * reach), 0.0065, 6, "brass")
 
     def build_cargo(self):
         cargo = self.part("Solid_Cargo")
@@ -280,22 +350,47 @@ class SaltgateDocksBuilder:
 
     def build_town(self):
         houses, details = self.part("Solid_Town"), self.part("Decor_Town")
-        row = ((-34, -26, 6.0), (-26, -17, 7.5), (-17, -9, 5.5), (-9, 1, 8.0), (1, 10, 6.5), (10, 18, 5.6), (18, 27, 7.2), (27, 34, 6.0))
-        for start, end, height in row:
-            houses.box((start, end), (34, 42), (0, height), "plaster")
-            details.gable_roof((start, end), (34, 42), height, height + 3.2, "roof", "plaster")
-            middle = (start + end) / 2
-            details.box((middle - 0.55, middle + 0.55), (33.94, 34), (0, 2.2), "planks")
-            for offset in (-2.5, 2.5):
-                details.box((middle + offset - 0.5, middle + offset + 0.5), (33.95, 34), (height - 2.4, height - 1.2), "iron")
-        for start, end, height in ((0, 9, 6.2), (9, 18, 7.4), (18, 26, 5.8), (26, 34, 6.8)):
-            houses.box((-34, -28), (start, end), (0, height), "plaster")
-            middle = (start + end) / 2
-            details.box((-28, -27.94), (middle - 0.55, middle + 0.55), (0, 2.2), "planks")
-            for offset in (-2.5, 2.5):
-                details.box((-28, -27.95), (middle + offset - 0.5, middle + offset + 0.5), (height - 2.4, height - 1.2), "iron")
-            details.gable_roof((-34, -28), (start, end), height, height + 2.6, "roof", "plaster")
+        houses.box((-34, -26), (34, 42), (0, 6.0), "plaster")
+        details.gable_roof((-34, -26), (34, 42), 6.0, 9.2, "roof", "plaster")
+        for house in self.houses:
+            house.build_shell(houses)
+            house.build_front(details)
+            (left, front, _), (right, back, _) = house.point(-house.width / 2, 0), house.point(house.width / 2, house.depth)
+            rise = 3.2 if house.side == "north" else 2.6
+            details.gable_roof(tuple(sorted((left, right))), tuple(sorted((front, back))), house.height, house.height + rise, "roof", "plaster")
         houses.box((33, 34), (20, 34), (0, 5), "stone")
+
+    def build_houses(self):
+        for house in self.houses:
+            house.build_door(self.part(f"Solid_Door_{house.number}"))
+            room = self.part(f"Solid_Room_{house.number}")
+            house.build_room(room)
+            self.marker(f"Door_{house.number}", house.point(0, 0), house.facing)
+            self.marker(f"HouseLight_{house.number}", house.lamp())
+            if house.mauled:
+                house.build_blood(room)
+                self.marker(f"HouseDog_{house.number}", house.dog_post(), house.facing)
+            name, posts = ("DeadRebel", house.fallen_posts()) if house.mauled else ("HouseRebel", house.guard_posts())
+            for index, place in enumerate(posts, 1):
+                self.marker(f"{name}_{house.number}_{index}", place, house.facing)
+            for kind, place in house.servings():
+                self.serve(kind, place, house.number)
+            if house.number == self.crossbow_house:
+                aside, deep = house.table
+                self.marker("Crossbow", house.point(aside - 0.22, deep, house.table_top), house.facing)
+
+    def serve(self, kind, place, house=0):
+        self.meals += 1
+        name = f"Food_{kind}_{house}_{self.meals}"
+        Meal(self.part(f"Decor_{name}"), place).serve(kind)
+        self.marker(name, place)
+
+    def serve_food(self):
+        for kind, place in (
+            ("bread", (-5.9, 13.0, 0.8)), ("sausage", (-4.0, 13.5, 0.8)),
+            ("chicken", (39.4, 4.0, 0.8)), ("bread", (40.2, 4.2, 0.8)), ("sausage", (40.8, 3.9, 0.8)),
+        ):
+            self.serve(kind, place)
 
     def build_boats(self):
         boats = self.part("Decor_Boats")
@@ -332,22 +427,24 @@ class SaltgateDocksBuilder:
         self.marker("Start_Player", (-19.5, -16.0, 0))
         for index, (place, heading) in enumerate((((2.5, 11.0, 0), 90), ((11.5, 8.0, 0), 180), ((22.0, 8.6, 0), 60), ((17.5, 16.5, 3.2), 180), ((-6.0, 21.0, 0), 200)), 1):
             self.marker(f"Rebel_{index}", place, heading)
-        for index, (x, y, heading) in enumerate(((33.0, 11.2, 95), (34.8, 8.8, 80), (36.8, 11.1, 100), (40.6, 11.2, 70), (41.2, 8.8, 110), (44.6, 8.9, 85), (46.4, 11.0, 100)), 1):
+        for index, (x, y, heading) in enumerate(((33.0, 11.2, 95), (34.8, 8.8, 80), (36.8, 11.1, 100), (40.6, 11.2, 70), (41.2, 8.8, 110), (44.6, 8.9, 85), (46.4, 11.0, 100), (38.6, 8.7, 90), (43.0, 11.1, 80)), 1):
             self.marker(f"CorridorRebel_{index}", (x, y, 0), heading)
-        for index, (x, y, heading) in enumerate(((49.4, 9.0, 95), (50.4, 10.2, 80), (49.3, 11.2, 100), (51.6, 9.0, 100), (52.4, 10.2, 85), (51.3, 11.4, 75)), 1):
+        for index, (x, y, heading) in enumerate(((49.4, 9.0, 95), (50.4, 10.2, 80), (49.3, 11.2, 100), (51.6, 9.0, 100)), 1):
             self.marker(f"Dog_{index}", (x, y, 0), heading)
         self.marker("StreetRebel_1", (0.0, 30.0, 0), 90)
         self.marker("StreetRebel_2", (-12.8, 27.3, 0), 100)
-        self.marker("Lever", self.lever)
+        self.marker("KeyRing", (self.nail[0], self.nail[1] + 0.040, self.nail[2] - 0.060))
+        self.marker("Keys", (self.nail[0], self.nail[1] + 0.15, self.nail[2] - 0.12))
         ways = (
             (31.0, 9.0, 0), (34.0, 10.0, 0), (38.65, 10.0, 0), (42.65, 10.0, 0), (46.5, 10.0, 0), (50.0, 10.0, 0), (38.65, 13.2, 0), (38.65, 15.8, 0), (44.5, 15.8, 0), (49.0, 15.0, 0), (38.65, 17.7, 0), (33.5, 17.8, 0),
             (42.65, 6.6, 0), (36.0, 6.4, 0), (33.0, 5.0, 0), (43.9, 3.4, 0), (48.0, 5.4, 0), (51.8, 3.0, 0), (28.6, 8.95, 0), (23.0, 8.95, 0), (16.0, 8.5, 0), (11.5, 8.3, 0), (8.0, 11.0, 0), (11.5, 12.2, 0),
             (16.5, 12.6, 0), (22.0, 13.4, 0), (24.65, 18.4, 0), (24.65, 21.6, 0), (20.0, 2.9, -1.1), (20.0, 7.4, 0), (7.1, 13.85, 0), (14.5, 13.9, 3.2), (14.5, 16.4, 3.2), (21.0, 17.1, 3.2), (24.5, 17.1, 3.2),
-            (3.0, 11.0, 0), (-2.0, 10.5, 0), (-8.0, 11.0, 0), (-17.0, 12.0, 0), (-19.5, 3.0, 0), (-9.5, 1.4, 0), (-0.75, 3.0, 0), (-0.75, -1.0, 0), (5.0, -1.0, self.jetty), (15.0, -1.0, self.jetty), (26.0, -1.0, self.jetty), (38.0, -1.0, self.jetty), (43.9, -1.0, 0), (-17.0, 20.0, 0), (-17.0, 28.5, 0), (-7.0, 29.0, 0), (3.0, 29.0, 0), (14.0, 29.0, 0), (24.6, 29.0, 0),
+            (3.0, 11.0, 0), (-2.0, 10.5, 0), (-8.0, 11.0, 0), (-17.0, 12.0, 0), (-19.5, 3.0, 0), (-9.5, 1.4, 0), (-0.75, 3.0, 0), (-0.75, -1.0, 0), (5.0, -1.0, self.jetty), (15.0, -1.0, self.jetty), (26.0, -1.0, self.jetty), (38.0, -1.0, self.jetty), (43.9, -1.0, 0), (-17.0, 20.0, 0), (-17.0, 28.5, 0), (-7.0, 29.0, 0), (3.0, 29.0, 0), (14.0, 29.0, 0), (24.6, 29.0, 0), (-26.8, 8.0, 0), (-24.0, 14.0, 0), (-24.0, 26.0, 0), (30.5, 29.0, 0),
+            *(way for house in self.houses for way in house.ways()),
         )
         for index, place in enumerate(ways, 1):
             self.marker(f"Way_{index}", place)
-        self.marker("Fisherwoman", (26.5, 17.4, 3.2), 90)
+        self.marker("Fisherwoman", (-19.5, -16.4, 0), 0)
         self.marker("DockGuard", (21.5, 22.0, 0), 0)
         for name, place, size in (("Alley", (31.0, 27, 1.5), (4, 13, 3)), ("LoadingBay", (20, 3.2, 0), (6, 6, 2.4)), ("UnderLoft", (10, 17.2, 1.5), (7, 4.8, 3)), ("Jetty", (14, -1, 0), (20, 2, 2.4))):
             self.marker(f"Dark_{name}", place, size=size)

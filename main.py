@@ -18,6 +18,7 @@ class HollowCrown(ShowBase):
         self.disableMouse()
         self.setBackgroundColor(0, 0, 0)
         self.mission = None
+        self.story = {}
         self.renderer = None
         self.menu = MainMenu(self)
         self.intro = Intro(self)
@@ -47,6 +48,12 @@ class HollowCrown(ShowBase):
         self.menu.hide()
         self.mission = SaltgateDocks(self)
         self.mission.start()
+
+    def finish_mission(self):
+        self.mission.stop()
+        self.mission = None
+        self.setBackgroundColor(0, 0, 0)
+        self.menu.show()
 
     def toggle_menu(self):
         if not self.mission:

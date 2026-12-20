@@ -12,6 +12,7 @@ class Battle:
         self.sight = sight
         self.hero = hero
         self.pathways = {tall: Pathways(level, sight, tall) for tall in (True, False)}
+        self.detours = self.pathways
         self.chance = random.Random(5)
         self.visible_distance = 40.0
         self.hunting_distance = 30.0
@@ -19,6 +20,7 @@ class Battle:
         self.hidden_penalty = 6.0
         self.loyalty = 0.7
         self.shortest_surprise, self.longest_surprise = 2.0, 4.0
+        self.shortest_start, self.longest_start = 0.8, 1.8
         self.attackers_at_once = 2
         self.choice_interval = 0.4
         self.due_choices, self.next_choice = 0.0, 0
@@ -26,6 +28,8 @@ class Battle:
         self.decks = {}
         self.rebels, self.dogs = [], []
         self.choices = {}
+        self.healths = {}
+        self.house_guards = {}
         self.attackers = set()
         self.dogs_loose = False
 
@@ -50,6 +54,38 @@ class Battle:
     def add_rebel(self, character, marker):
         self.settle(Rebel(character, marker, self.level), self.rebels)
 
+    def add_house_rebel(self, character, marker, house):
+        self.add_rebel(character, marker)
+        self.shut_in(self.rebels[-1], house)
+
+    def add_dead_rebel(self, character, marker, house, from_behind):
+        self.add_house_rebel(character, marker, house)
+        self.rebels[-1].lie_dead(from_behind)
+
+    def add_house_dog(self, character, marker, house):
+        self.add_dog(character, marker)
+        self.shut_in(self.dogs[-1], house)
+
+    def shut_in(self, enemy, house):
+        enemy.shut_in = True
+        enemy.actor.hide()
+        self.house_guards.setdefault(house, []).append(enemy)
+
+    def open_house(self, house):
+        for guard in self.house_guards.get(house, []):
+            guard.shut_in = False
+            guard.alarmed = guard.loose = True
+            guard.surprise = self.chance.uniform(self.shortest_start, self.longest_start)
+            self.lighting.light(guard.actor, guard.place)
+
+    @property
+    def targets(self):
+        return [enemy for enemy in self.enemies if enemy.alive and not enemy.shut_in]
+
+    @property
+    def hero_hunted(self):
+        return any(enemy.alive and rival is self.hero for enemy, rival in self.choices.items())
+
     def add_dog(self, character, marker):
         self.settle(Dog(character, marker, self.level), self.dogs)
 
@@ -61,16 +97,24 @@ class Battle:
 
     def release_dogs(self):
         self.dogs_loose = True
+        for dog in self.dogs:
+            dog.loose = dog.loose or not dog.shut_in
         for rebel in self.rebels:
             rebel.surprise = self.chance.uniform(self.shortest_surprise, self.longest_surprise)
+
+    def plan_detours(self, center, reach, places):
+        self.detours = {tall: pathways.rebuilt_around(center, reach, places) for tall, pathways in self.pathways.items()}
+
+    def take_detours(self):
+        self.pathways = self.detours
 
     def may_attack(self, enemy):
         return enemy in self.attackers
 
     def rivals_of(self, enemy):
         if enemy in self.dogs:
-            return [*self.rebels, self.hero] if self.dogs_loose else []
-        rivals = list(self.dogs) if self.dogs_loose else []
+            return [*(rebel for rebel in self.rebels if not rebel.shut_in), self.hero] if enemy.loose else []
+        rivals = [dog for dog in self.dogs if dog.loose]
         return [*rivals, self.hero] if enemy.alarmed else rivals
 
     def choose_rivals(self, dt):
@@ -80,7 +124,7 @@ class Battle:
             self.due_choices -= 1
             self.next_choice = (self.next_choice + 1) % len(enemies)
             enemy = enemies[self.next_choice]
-            self.choices[enemy] = self.easiest_rival(enemy) if enemy.alive else None
+            self.choices[enemy] = self.easiest_rival(enemy) if enemy.alive and not enemy.shut_in else None
 
     def easiest_rival(self, enemy):
         easiest, least_effort = None, math.inf
@@ -122,13 +166,13 @@ class Battle:
                 self.spread_alarm(rebel)
 
     def strike(self):
-        healths = {rebel: rebel.health for rebel in self.rebels}
-        self.hero.strike(self.enemies if self.dogs_loose else self.rebels, self.sight)
-        for rebel, health in healths.items():
-            if rebel.health < health and not rebel.alarmed:
+        self.hero.strike([*self.rebels, *(dog for dog in self.dogs if dog.loose)], self.sight)
+        for rebel in self.rebels:
+            if rebel.health < self.healths.get(rebel, rebel.full_health) and not rebel.alarmed:
                 self.spread_alarm(rebel)
         for enemy in self.enemies:
             enemy.strike(self.rivals_of(enemy), self.sight)
+        self.healths = {rebel: rebel.health for rebel in self.rebels}
 
     def advance(self, dt):
         if self.hero.take_new_attack():
@@ -145,6 +189,8 @@ class Battle:
             self.advance_enemy(enemy, dt)
 
     def advance_enemy(self, enemy, dt):
+        if enemy.shut_in:
+            return
         rival = self.choices.get(enemy)
         if rival and not rival.alive:
             rival = self.choices[enemy] = None

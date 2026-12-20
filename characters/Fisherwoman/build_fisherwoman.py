@@ -7,6 +7,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from common.modelling.character import HumanoidBuilder
+from common.modelling.fallplay import Death, EmptyHandedBackward, Forward
 from common.modelling.gestures import stooped_motions
 from common.modelling.head import EYE_Z, VariedHead
 from common.modelling.outfit import Outfit
@@ -462,6 +463,10 @@ class FisherwomanBuilder(HumanoidBuilder):
 
     def create_motions(self):
         return stooped_motions()
+
+    def create_falls(self):
+        calm = self.motions[0]
+        return [Death(calm, EmptyHandedBackward()), Death(calm, Forward())]
 
 
 if __name__ == "__main__":

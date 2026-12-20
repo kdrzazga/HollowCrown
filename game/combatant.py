@@ -95,6 +95,9 @@ class Combatant:
     def receive(self, blow, attacker):
         raise NotImplementedError
 
+    def crush(self):
+        self.lose_health(self.health, self)
+
     def lose_health(self, damage, attacker):
         self.health = max(0.0, self.health - damage)
         self.recoil.hit(damage)

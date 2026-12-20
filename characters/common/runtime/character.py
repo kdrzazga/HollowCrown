@@ -3,7 +3,7 @@ import math
 from pathlib import Path
 
 from direct.actor.Actor import Actor
-from panda3d.core import Filename, LMatrix4, Quat, Vec3
+from panda3d.core import Filename, LMatrix4, Point3, Quat, Vec3
 
 
 class Character:
@@ -115,6 +115,8 @@ class Humanoid(Character):
         super().__init__(loader, parent, folder, name)
         self.gaits = tuple(gait for gait in ("idle", "walk", "run", "crouch_idle", "crouch_walk", "jump") if gait in self.clips)
         self.gait = "idle"
+        self.action = None
+        self.travelled = 0.0
 
     def set_gait(self, gait):
         if gait not in self.gaits:
@@ -129,11 +131,27 @@ class Humanoid(Character):
         super().advance(dt)
 
 
+    def travel_share(self, frame):
+        first, last = self.clips[self.action].get("travel_frames", (0, 1))
+        progress = min(1.0, max(0.0, (frame - first) / (last - first)))
+        return progress * progress * (3 - 2 * progress)
+
+    def travel_step(self, finished):
+        details = self.clips[self.action]
+        if "travel" not in details:
+            return Vec3(0)
+        travelled = 1.0 if finished else self.travel_share(self.control(self.action).getFullFframe())
+        step = Vec3(*details["travel"], 0) * self.stature * (travelled - self.travelled)
+        self.travelled = travelled
+        return step
+
+
 class Villager(Humanoid):
     def __init__(self, loader, parent, folder, name):
         super().__init__(loader, parent, folder, name)
-        self.gestures = [clip for clip, details in self.clips.items() if not details["loops"]]
+        self.gestures = [clip for clip, details in self.clips.items() if not details["loops"] and "fall" not in details]
         self.gesture = None
+        self.dead = False
 
     def perform(self, gesture):
         if gesture not in self.gestures:
@@ -142,17 +160,27 @@ class Villager(Humanoid):
         self.gesture = gesture
         self.start_clip(gesture, restart=True)
 
+    def die(self, from_behind=False):
+        if not self.dead:
+            self.dead = True
+            self.gait = "idle"
+            self.action = "death_forward" if from_behind else "death_back"
+            self.travelled = 0.0
+            self.start_clip(self.action, restart=True)
+
     def set_gait(self, gait):
         super().set_gait(gait)
         self.gesture = None
 
     def gait_clip(self):
-        return self.gesture or super().gait_clip()
+        return self.action or self.gesture or super().gait_clip()
 
     def advance(self, dt):
         if self.gesture and not self.control(self.gesture).isPlaying():
             self.gesture = None
         super().advance(dt)
+        if self.dead:
+            self.step = self.travel_step(not self.control(self.action).isPlaying())
 
 
 class Weapon:
@@ -180,6 +208,8 @@ class Projectile:
         self.spin = 0.0
         self.tilt = 0.0
         self.heading = Vec3(0)
+        self.target = None
+        self.last_place = Point3(0)
         self.flown = None
         self.put_away()
 
@@ -203,14 +233,25 @@ class Projectile:
         self.flight.setP(self.flight, self.tilt)
         self.flight.setScale(self.thrower.stature)
         self.heading = actor.getQuat(parent).xform(Vec3(0, -1, 0))
+        if self.target:
+            self.aim_at(self.target)
+        self.last_place = self.flight.getPos()
         self.weapon.attach(self.flight)
         self.weapon.model.show()
         self.flown = 0.0
+
+    def aim_at(self, target):
+        self.heading = Vec3(target - self.flight.getPos())
+        self.heading.normalize()
+        self.flight.lookAt(self.flight.getParent(), target)
+        self.flight.setH(self.flight, 180)
+        self.flight.setP(self.flight, self.tilt)
 
     def advance(self, dt):
         if self.flown is None:
             return
         step = self.speed * dt
+        self.last_place = self.flight.getPos()
         self.flight.setPos(self.flight.getPos() + self.heading * step)
         self.flight.setP(self.flight, -self.spin * dt)
         self.flown += step
@@ -303,6 +344,16 @@ class Fighter(Humanoid):
         sinking = fall["lands"] // 2 if frame > fall["rests"] else min(frame, fall["lands"])
         self.start_fall(self.fall_clip("death", fall["direction"] == "forward"), sinking)
 
+    def lie_dead(self, from_behind=False):
+        self.dead = True
+        self.start_action(self.fall_clip("death", from_behind))
+        self.pending_events = {}
+        for clip in self.clips:
+            self.weights[clip] = 1.0 if clip == self.action else 0.0
+            self.actor.setControlEffect(clip, self.weights[clip])
+        self.control(self.action).pose(self.last_frame(self.action))
+        self.step = self.travel_step(finished=True)
+
     def start_fall(self, clip, first_frame=0):
         self.interrupt()
         self.start_action(clip)
@@ -355,20 +406,6 @@ class Fighter(Humanoid):
             return []
         frame = self.control(self.action).getFrame()
         return [window for window, (first, last) in self.clips[self.action]["windows"].items() if first <= frame <= last]
-
-    def travel_share(self, frame):
-        first, last = self.clips[self.action].get("travel_frames", (0, 1))
-        progress = min(1.0, max(0.0, (frame - first) / (last - first)))
-        return progress * progress * (3 - 2 * progress)
-
-    def travel_step(self, finished):
-        details = self.clips[self.action]
-        if "travel" not in details:
-            return Vec3(0)
-        travelled = 1.0 if finished else self.travel_share(self.control(self.action).getFullFframe())
-        step = Vec3(*details["travel"], 0) * self.stature * (travelled - self.travelled)
-        self.travelled = travelled
-        return step
 
     def advance(self, dt):
         if not self.action:
@@ -534,7 +571,8 @@ class CrossbowHunter(Swordsman):
                 self.crossbow_parts[part].hide()
 
     def gait_clip(self):
-        return f"{self.gait}_crossbow" if self.crossbow_in_hand else super().gait_clip()
+        clip = f"{self.gait}_crossbow"
+        return clip if self.crossbow_in_hand and clip in self.clips else super().gait_clip()
 
     def toggle_sword(self):
         self.request("sheathe" if self.armed else "draw")

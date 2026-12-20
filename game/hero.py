@@ -1,5 +1,6 @@
 from panda3d.core import Vec3
 
+from game.belt import Belt, BeltItem
 from game.combatant import Blow, Combatant
 
 
@@ -18,15 +19,35 @@ class Hero(Combatant):
         self.next_light = 0
         self.combo_time, self.since_attack = 1.6, 0.0
         self.other_attacks = "lunge", "feint", "riposte"
-        self.weapons = {"weapon 1": self.character.toggle_sword}
+        self.belt = Belt()
+        self.belt.add(BeltItem("sword", "sword.png", use=self.character.toggle_sword, in_use=lambda: self.weapon_ready))
         self.lowest_fighting_height = 1.65
         self.guard_frame = 11
         self.fighting_pace = 0.3
         self.announced = None
 
+    def receive_keys(self, model, ring):
+        self.character.receive_keys(model, ring)
+        self.belt.add(BeltItem("keys", "keys.png", use=self.character.toggle_keys, in_use=lambda: self.character.keys_in_hand))
+
+    def receive_crossbow(self):
+        self.character.receive_crossbow()
+        self.belt.add(BeltItem("crossbow", "crossbow.png", use=self.character.toggle_crossbow, in_use=lambda: self.character.crossbow_in_hand))
+
+    @property
+    def hurt(self):
+        return self.alive and self.health < self.full_health
+
+    def eat(self, healing):
+        self.health = min(self.full_health, self.health + healing)
+
     @property
     def place(self):
         return self.player.body.getPos()
+
+    @property
+    def height(self):
+        return self.player.height
 
     @property
     def facing(self):
@@ -34,7 +55,7 @@ class Hero(Combatant):
 
     @property
     def threatening(self):
-        return self.weapon_ready
+        return self.weapon_ready or self.character.crossbow_in_hand
 
     @property
     def may_fight(self):
@@ -51,20 +72,28 @@ class Hero(Combatant):
                 self.start(action, intent)
             if intent.guarding and self.weapon_ready and not self.character.action:
                 self.character.perform("block")
+            if self.character.crossbow_in_hand and not self.character.loaded and not self.character.action:
+                self.character.perform("reload")
         self.hold_guard(intent)
         self.player.pace = self.pace()
 
     def start(self, action, intent):
-        if action in self.weapons:
-            self.weapons[action]()
+        if action.startswith("belt"):
+            self.belt.use(action)
         elif action == "dodge":
             self.dodge(intent)
         elif action == "jump":
             self.jump()
+        elif action == "strike" and self.character.crossbow_in_hand:
+            self.shoot()
         elif action == "strike" and self.weapon_ready:
             self.strike_lightly()
         elif action in self.other_attacks and self.weapon_ready:
             self.character.perform(action)
+
+    def shoot(self):
+        if self.character.loaded and not self.character.action:
+            self.character.perform("shoot")
 
     def jump(self):
         if not self.character.action:

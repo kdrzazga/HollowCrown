@@ -26,18 +26,19 @@ class Level:
     def create_solids(self, part):
         place = part.getMat(self.root)
         name = part.getParent().getName()
+        group = self.solids.attachNewNode(f"{name}-group")
         for geom in part.node().getGeoms():
             corners = [triangle for triangle in self.triangles(geom, place) if self.area(triangle) > self.smallest_area]
             for start in range(0, len(corners), self.group_size):
-                self.add_solid_group(name, corners[start:start + self.group_size])
+                self.add_solid_group(group, name, corners[start:start + self.group_size])
 
-    def add_solid_group(self, name, triangles):
+    def add_solid_group(self, group, name, triangles):
         node = CollisionNode(name)
         node.setIntoCollideMask(self.solid_mask)
         node.setFromCollideMask(BitMask32.allOff())
         for triangle in triangles:
             node.addSolid(CollisionPolygon(*triangle))
-        self.solids.attachNewNode(node)
+        group.attachNewNode(node)
 
     @staticmethod
     def area(triangle):

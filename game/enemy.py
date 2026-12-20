@@ -26,6 +26,11 @@ class Enemy(Combatant):
         self.unaware_factor = 3.0
         self.lean_share = 1.0
         self.width = 0.36
+        self.height = 1.80 if tall else 0.95
+        self.shut_in = False
+        self.loose = False
+        self.pinned = False
+        self.alarmed = False
         self.spreading_pace = 8.0
         self.route = []
         self.route_interval, self.route_age = 1.2, 1.2
@@ -53,6 +58,18 @@ class Enemy(Combatant):
     @property
     def settled(self):
         return self.still > self.settled_time
+
+    def lie_dead(self, from_behind):
+        self.health = 0.0
+        self.alarmed = True
+        self.still = self.settled_time * 2
+        self.obstacle.stash()
+        self.character.lie_dead(from_behind)
+        self.walker.move(self.actor.getQuat().xform(self.character.step))
+        self.place_actor()
+        self.character.drop_weapon()
+        for dropped in self.character.dropped.values():
+            dropped.advance(dropped.fall_time)
 
     def place_actor(self):
         self.actor.setPos(self.place)
@@ -95,6 +112,11 @@ class Enemy(Combatant):
             self.drop_action()
             self.rest_for(self.hurt_rest)
 
+    def crush(self):
+        super().crush()
+        self.pinned = True
+        self.obstacle.stash()
+
     def advance(self, dt, rival, battle):
         self.rest = max(0.0, self.rest - dt)
         self.surprise = max(0.0, self.surprise - dt)
@@ -102,7 +124,8 @@ class Enemy(Combatant):
         if self.exposed:
             self.act(dt, battle)
         self.character.advance(dt)
-        self.walker.move(self.actor.getQuat().xform(self.character.step) + self.elbow_room(dt, battle))
+        if not self.pinned:
+            self.walker.move(self.actor.getQuat().xform(self.character.step) + self.elbow_room(dt, battle))
         self.recoil.advance(dt)
         self.place_actor()
         self.still = 0.0 if self.alive else self.still + dt
@@ -197,7 +220,6 @@ class Rebel(Enemy):
     def __init__(self, character, marker, level):
         blows = {"swing": Blow(20, 1.60, 60), "smash": Blow(28, 1.60, 30), "jab": Blow(14, 1.65, 25)}
         super().__init__(character, marker, level, 45.0, blows, CollisionCapsule(0, 0, 0.35, 0, 0, 1.45, 0.28), tall=True)
-        self.alarmed = False
         self.seeing_distance = 7.0
         self.seeing_half_angle = 70.0
         self.blocking_distance = 2.4

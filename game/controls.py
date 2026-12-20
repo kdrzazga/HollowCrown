@@ -26,7 +26,7 @@ class FirstPersonControls:
         self.crouch_keys = KeyboardButton.control(), key("c")
         self.guard_keys = (MouseButton.three(),)
         self.action_keys = {"mouse1": "strike", "f": "lunge", "g": "feint", "q": "riposte", "x": "dodge", "space": "jump", "e": "use"}
-        self.action_keys.update({str(slot): f"weapon {slot}" for slot in range(1, 10)})
+        self.action_keys.update({key: f"belt {key}" for key in "1234567890"})
         self.requested = []
         self.captured = False
         self.settled = False
