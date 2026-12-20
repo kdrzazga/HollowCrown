@@ -2,18 +2,22 @@ from direct.gui.DirectGui import DirectFrame
 from direct.gui.OnscreenText import OnscreenText
 from panda3d.core import TextNode
 
+from game.voice import Voice
+
 
 class Line:
-    def __init__(self, speaker, text, gesture=None):
+    def __init__(self, speaker, text, gesture=None, mp3=None):
         self.speaker = speaker
         self.text = text
         self.gesture = gesture
+        self.mp3 = mp3
 
 
 class Conversation:
     def __init__(self, app, font, lines, choices=()):
         self.lines = list(lines)
         self.choices = list(choices)
+        self.voice = Voice(app.loader)
         self.keys = [f"belt {number}" for number in range(1, len(self.choices) + 1)]
         self.continuing_actions = {"strike", "use", "jump"}
         self.shortest_time = 0.4
@@ -45,6 +49,7 @@ class Conversation:
         return not self.line and not self.choices
 
     def say(self):
+        self.voice.speak(self.line)
         if self.line:
             self.name.setText(self.line.speaker)
             self.words.setText(self.line.text)
@@ -66,9 +71,12 @@ class Conversation:
 
     def show(self):
         self.panel.show()
+        self.voice.resume()
 
     def hide(self):
         self.panel.hide()
+        self.voice.pause()
 
     def remove(self):
+        self.voice.stop()
         self.panel.destroy()

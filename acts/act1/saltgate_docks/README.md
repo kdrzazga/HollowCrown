@@ -77,7 +77,7 @@ Object names tell the game what to do with them:
 - `game/level.py`, `game/lighting.py`: the place and its lanterns.
 - `game/battle.py`: who fights whom, and how many attack at once. `game/combatant.py`, `game/hero.py`, `game/enemy.py`: health, blows and behaviour of Aldren, rebels and dogs.
 - `game/walker.py`, `game/pathways.py`, `game/sight.py`: how enemies move, find their way and see.
-- `game/hud.py`: the health bar and the prompt. `game/belt.py` and `game/belt_bar.py`: the ten belt slots and how they are drawn. `game/conversation.py`: talks and choices. `game/houses.py`: doors that open. `game/archery.py`: aiming and bolts. `game/lever.py`: a lever on a wall. `game/usable.py`: anything Aldren can use with E.
+- `game/hud.py`: the health bar and the prompt. `game/belt.py` and `game/belt_bar.py`: the ten belt slots and how they are drawn. `game/conversation.py`: talks and choices. `game/voice.py`: plays the recording of a `Line` when its `mp3` file exists (path from the project root); a line without one is text only. `game/houses.py`: doors that open. `game/archery.py`: aiming and bolts. `game/lever.py`: a lever on a wall. `game/usable.py`: anything Aldren can use with E.
 - `game/build_icons.py`: draws the belt pictures in Blender from the real sword, crossbow and keys.
 - `game/player.py`, `game/avatar.py`, `game/view.py`, `game/controls.py`: how the player moves, Aldren's body, the camera (from behind or through his eyes) and the keys.
 - `game` is shared by all missions. Speeds, heights and mouse sensitivity are set in the `__init__` methods.

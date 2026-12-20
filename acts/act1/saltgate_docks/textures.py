@@ -74,6 +74,8 @@ class DockMaterials:
             "straw": self.create("Straw", maker.patterned("Straw", (0.62, 0.52, 0.28), 24, 6, 2), 0.95),
             "water": self.create("Water", maker.plain("Water", (0.05, 0.09, 0.11)), 0.25),
             "flame": self.create("Flame", maker.plain("Flame", (1.0, 0.78, 0.42)), 0.60, glow=(1.0, 0.55, 0.20)),
+            "greywood": self.create("GreyWood", maker.patterned("GreyWood", (0.50, 0.51, 0.53), 6, 1, 4), 0.75),
+            "darkgreywood": self.create("DarkGreyWood", maker.patterned("DarkGreyWood", (0.36, 0.37, 0.39), 8, 1, 3), 0.80),
         }
 
     def create(self, name, image, roughness, glow=None):

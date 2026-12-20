@@ -100,13 +100,13 @@ class Hoist:
         _, y, floor = self.cabinet
         top = floor + self.cabinet_height
         cabinet = self.part("Solid_Cabinet")
-        cabinet.box((6.4, 7.06), (y - 0.40, y + 0.40), (floor + 0.08, top - 0.05), "crate")
-        cabinet.box((6.4, 7.0), (y - 0.37, y + 0.37), (floor, floor + 0.08), "planks")
-        cabinet.box((6.4, 7.11), (y - 0.44, y + 0.44), (top - 0.05, top), "planks")
+        cabinet.box((6.4, 7.06), (y - 0.40, y + 0.40), (floor + 0.08, top - 0.05), "greywood")
+        cabinet.box((6.4, 7.0), (y - 0.37, y + 0.37), (floor, floor + 0.08), "darkgreywood")
+        cabinet.box((6.4, 7.11), (y - 0.44, y + 0.44), (top - 0.05, top), "darkgreywood")
         details = self.part("Decor_CabinetDetails")
         for side in (-1, 1):
             low, high = sorted((y + side * 0.015, y + side * 0.37))
-            details.box((7.06, 7.085), (low, high), (floor + 0.13, top - 0.10), "planks")
+            details.box((7.06, 7.085), (low, high), (floor + 0.13, top - 0.10), "darkgreywood")
             details.box((7.085, 7.11), tuple(sorted((y + side * 0.05, y + side * 0.075))), (floor + 0.62, floor + 0.78), "brass")
             for height in (0.28, 1.05):
                 details.box((7.085, 7.092), tuple(sorted((y + side * 0.20, y + side * 0.37))), (floor + height, floor + height + 0.04), "iron")

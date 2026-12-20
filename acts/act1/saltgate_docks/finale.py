@@ -23,25 +23,32 @@ class Finale:
     def opening_lines(self):
         return [
             Line(self.knight, "Crates with Mercy you stole are safe now. They will be used to good cause."),
-            Line(self.woman, "Who do you think the elixir was going to?", "ask"),
+            Line(self.woman, "Who do you think the elixir was going to?", "ask", mp3='acts/act1/saltgate_docks/resources/finale/woman1.mp3'),
             Line(self.knight, "To the worthy. The Church decides who they are."),
-            Line(self.woman, "Worthy! In my street the Greying turned nine people to ash this winter. We begged the Church for one bottle. Nobody came.", "leave_knife"),
-            Line(self.woman, "So we took it, to give to the dying. That is the whole of our heresy.", "ask"),
+            Line(self.woman, "Worthy! In my street the Greying turned nine people to ash this winter. We begged the Church for one bottle. Nobody came."
+                 , "leave_knife", mp3='acts/act1/saltgate_docks/resources/finale/woman2.mp3'),
+            Line(self.woman, "So we took it, to give to the dying. That is the whole of our heresy."
+                 , "ask", mp3='acts/act1/saltgate_docks/resources/finale/woman3.mp3'),
             Line(self.knight, "You broke the Crown's law. Your people raised their clubs against me."),
-            Line(self.woman, "Fishermen and coopers, boy. They stood between you and those crates because their children are sick. Now they are dead."),
-            Line(self.woman, "Look where the crates go next, and count who drinks from them. Then tell me you are on the right side.", "ask"),
-            Line(self.woman, "You guard a locked door and never ask who was left outside. I won't fight you. Take me, or let me go.", "offer_wrists"),
+            Line(self.woman, "Fishermen and coopers, boy. They stood between you and those crates because their children are sick. Now they are dead."
+                 , mp3='acts/act1/saltgate_docks/resources/finale/woman4.mp3'),
+            Line(self.woman, "Look where the crates go next, and count who drinks from them. Then tell me you are on the right side.", "ask"
+                 , mp3='acts/act1/saltgate_docks/resources/finale/woman5.mp3'),
+            Line(self.woman, "You guard a locked door and never ask who was left outside. I won't fight you. Take me, or let me go."
+                 , "offer_wrists", mp3='acts/act1/saltgate_docks/resources/finale/woman6.mp3'),
         ]
 
     def closing_lines(self):
         if self.outcome == self.arrest:
             return [
-                Line(self.woman, "Then take me. But keep my question, knight. It will be heavier than my chains.", "offer_wrists"),
+                Line(self.woman, "Then take me. But keep my question, knight. It will be heavier than my chains."
+                     , "offer_wrists", mp3='acts/act1/saltgate_docks/resources/finale/woman7.mp3'),
                 Line(self.knight, "You will answer to the Crown."),
             ]
         return [
             Line(self.knight, "Go. Before the other Wardens come."),
-            Line(self.woman, "The sea pays back what it is given, boy. And so do I.", "thank"),
+            Line(self.woman, "The sea pays back what it is given, boy. And so do I."
+                 , "thank", mp3='acts/act1/saltgate_docks/resources/finale/woman8.mp3'),
         ]
 
     def ending(self):
