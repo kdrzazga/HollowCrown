@@ -47,7 +47,7 @@ class Reunion(TalkPlot):
         self.seated = True
         self.rune = None
         self.safe_distance, self.door_to_corner = 3.2, 1.4
-        self.watching_distance = 2.2
+        self.framing = 0.68
         self.since_death, self.mourning_time = 0.0, 3.0
         self.caelan.character.set_gait("sit")
         self.caelan.appear()
@@ -180,14 +180,11 @@ class Reunion(TalkPlot):
 
     @property
     def in_the_open(self):
-        eyes = Vec3(0, 0, 1.4)
-        near, far = self.mission.player.body.getPos() + eyes, self.caelan.place + eyes
-        seen = [near, far, self.caelan.place + Vec3(0, 0, 0.6)]
-        aside = (far - near).cross(Vec3(0, 0, 1))
-        aside.normalize()
-        sight = self.mission.battle.sight
-        watchers = [(near + far) / 2 + aside * distance for distance in (-self.watching_distance, self.watching_distance)]
-        return any(all(sight.clear(watcher, place) for place in seen) for watcher in watchers)
+        knight, brother = self.mission.player.body.getPos(), self.caelan.place
+        watcher = self.mission.view.talk_place(brother, self.camera_turn, self.company)
+        seen = [knight + Vec3(0, 0, 1.4), *(brother + Vec3(0, 0, height) for height in (0.6, 0.9, 1.4))]
+        both_in_frame = (watcher - (knight + brother) / 2).getXy().length() > self.framing * (brother - knight).getXy().length()
+        return both_in_frame and all(self.mission.battle.sight.clear(watcher, place) for place in seen)
 
     def hear_the_word(self, dt, intent):
         self.converse(dt, intent)

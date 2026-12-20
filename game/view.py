@@ -53,21 +53,24 @@ class PlayerView:
         if not self.outside:
             self.switch()
         near = self.player.body.getPos()
-        middle = (near + partner) / 2
+        self.camera.setPos(self.level.root, self.talk_place(partner, turn, company))
+        self.camera.lookAt(self.level.root, (near + partner) / 2 + Vec3(0, 0, self.talk_aim))
+        if company:
+            self.center_on([near, *company])
+        self.avatar.character.actor.show()
+
+    def talk_place(self, partner, turn, company):
+        near = self.player.body.getPos()
         along = Vec3(partner - near)
         along.z = 0
         along.normalize()
-        eyes = middle + Vec3(0, 0, self.talk_height)
+        eyes = (near + partner) / 2 + Vec3(0, 0, self.talk_height)
         distance = self.group_distance if company else self.talk_distance
         sides = [Quat(), Quat()]
         for side, angle in zip(sides, (-90 - turn, 90 + turn)):
             side.setFromAxisAngle(angle, Vec3(0, 0, 1))
         ways = [self.free_part(eyes, side.xform(along) * distance) for side in sides]
-        self.camera.setPos(self.level.root, eyes + max(ways, key=lambda way: round(way.length(), 1)))
-        self.camera.lookAt(self.level.root, middle + Vec3(0, 0, self.talk_aim))
-        if company:
-            self.center_on([near, *company])
-        self.avatar.character.actor.show()
+        return eyes + max(ways, key=lambda way: round(way.length(), 1))
 
     def center_on(self, places):
         seen = [self.camera.getRelativePoint(self.level.root, place) for place in places]
