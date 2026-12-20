@@ -37,7 +37,7 @@ class Ambush(TalkPlot):
         self.koobah.advance(dt)
         if self.ready_to_talk:
             self.begin([
-                Line(self.knight, "It's you! You are with the rebels!"),
+                Line(self.knight, "It's you! You are with the rebels!", mp3='acts/act1/tollhouse/resources/ambush-k1.mp3'),
                 Line(self.informant, "You will die! Guards!", "give_directions"),
             ])
             self.stage = self.talk

@@ -29,12 +29,13 @@ class Meeting(TalkPlot):
     def opening_lines(self):
         return [
             Line(self.older, "Aldren! You are late, younger brother. Mother would have sent me out with a lantern."),
-            Line(self.younger, "You tell me so, older brother. I remember nothing of her, Caelan. Only your stories."),
+            Line(self.younger, "You tell me so, older brother. I remember nothing of her, Caelan. Only your stories."
+                 , mp3='acts/act1/tollhouse/resources/meet-y1.mp3'),
             Line(self.older, "Then I will keep telling them. Three years we have served side by side, Aldren, and you still forget to eat before a fight."),
-            Line(self.younger, "Three years, Caelan, and you still talk before one."),
+            Line(self.younger, "Three years, Caelan, and you still talk before one.", mp3='acts/act1/tollhouse/resources/meet-y2.mp3'),
             *self.fisherwoman_lines(),
             Line(self.older, "And today? What does the Order want from you here, Aldren?"),
-            Line(self.younger, "It's secret, Caelan. You know the procedures."),
+            Line(self.younger, "It's secret. You know the procedures.", mp3='acts/act1/tollhouse/resources/meet-y3.mp3'),
             Line(self.older, "I do. I taught you half of them. Go, then, and come back in one piece, younger brother."),
         ]
 
