@@ -1,6 +1,6 @@
 from direct.gui.OnscreenText import OnscreenText
 from direct.interval.IntervalGlobal import Func, Sequence, Wait
-from panda3d.core import Filename, MovieAudio, TextNode
+from panda3d.core import Filename, MovieAudio, SamplerState, TextNode
 
 
 class SpokenPart:
@@ -20,7 +20,7 @@ class Caption:
         self.sharpness = 80
         self.font = app.loader.loadFont(Filename.fromOsSpecific(str(font_path)).getFullpath())
         if self.font.getPixelsPerUnit() != self.sharpness:
-            self.font.setPixelsPerUnit(self.sharpness)
+            self.prepare_font()
         self.label = OnscreenText(
             parent=app.a2dTopCenter,
             pos=(0, -self.top_margin),
@@ -32,6 +32,12 @@ class Caption:
         )
         self.fit_to_window()
         app.accept("aspectRatioChanged", self.fit_to_window)
+
+    def prepare_font(self):
+        self.font.setPixelsPerUnit(self.sharpness)
+        self.font.setPageSize(512, 512)
+        self.font.setTextureMargin(8)
+        self.font.setMinfilter(SamplerState.FT_linear_mipmap_linear)
 
     def fit_to_window(self):
         width = self.app.a2dRight - self.app.a2dLeft - 2 * self.side_margin

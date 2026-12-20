@@ -6,6 +6,7 @@ class Level:
         if not path.exists():
             raise FileNotFoundError(f"{path} is missing; run the level's build script in Blender")
         self.solid_mask = BitMask32.bit(1)
+        self.people_mask = BitMask32.bit(2)
         self.smallest_area = 1e-6
         self.group_size = 12
         self.root = parent.attachNewNode(path.stem)
@@ -24,10 +25,11 @@ class Level:
 
     def create_solids(self, part):
         place = part.getMat(self.root)
+        name = part.getParent().getName()
         for geom in part.node().getGeoms():
             corners = [triangle for triangle in self.triangles(geom, place) if self.area(triangle) > self.smallest_area]
             for start in range(0, len(corners), self.group_size):
-                self.add_solid_group(part.getName(), corners[start:start + self.group_size])
+                self.add_solid_group(name, corners[start:start + self.group_size])
 
     def add_solid_group(self, name, triangles):
         node = CollisionNode(name)
@@ -50,6 +52,18 @@ class Level:
             for index in range(plain.getNumPrimitives()):
                 start = plain.getPrimitiveStart(index)
                 yield [points[plain.getVertex(start + corner)] for corner in range(3)]
+
+    def parts(self):
+        return self.model.findAllMatches("**/+GeomNode")
+
+    def part(self, name):
+        part = self.model.find(f"**/{name}")
+        if part.isEmpty():
+            raise ValueError(f"{self.root.getName()} has no part {name}")
+        return part
+
+    def solids_of(self, name):
+        return self.solids.findAllMatches(f"**/{name}")
 
     def marker(self, name):
         marker = self.model.find(f"**/{name}")

@@ -12,8 +12,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from common.modelling.cape import Cape
 from common.modelling.character import SwordsmanBuilder
 from common.modelling.head import HeadSculpt
+from common.modelling.leaps import Jump
 from common.modelling.outfit import Outfit
 from common.modelling.sculpting import MaterialLibrary, bump, fractal_noise, monotone_curve, polyline_distance, smoothstep, superellipse
+from common.modelling.sneakplay import CrouchIdle, CrouchWalk
 from common.modelling.wardenplay import WardenDraw, WardenStance, warden_moves
 from common.modelling.weapons import Longsword
 
@@ -330,6 +332,9 @@ class AldrenVeyBuilder(SwordsmanBuilder):
         skeleton = super().create_skeleton()
         skeleton.forearm_twist = 0.5
         return skeleton
+
+    def create_motions(self):
+        return [*super().create_motions(), CrouchIdle(), CrouchWalk(), Jump()]
 
     def create_draw(self):
         return WardenDraw(self.weapon.blade_length, self.girth)

@@ -1,14 +1,16 @@
-from panda3d.core import KeyboardButton, ModifierButtons, WindowProperties
+from panda3d.core import KeyboardButton, ModifierButtons, MouseButton, WindowProperties
 
 
 class Intent:
-    def __init__(self, forward=0, aside=0, quiet=False, crouched=False, turn=0.0, tilt=0.0):
+    def __init__(self, forward=0, aside=0, quiet=False, crouched=False, turn=0.0, tilt=0.0, actions=(), guarding=False):
         self.forward = forward
         self.aside = aside
         self.quiet = quiet
         self.crouched = crouched
         self.turn = turn
         self.tilt = tilt
+        self.actions = actions
+        self.guarding = guarding
 
 
 class FirstPersonControls:
@@ -22,6 +24,10 @@ class FirstPersonControls:
         self.right_keys = key("d"), KeyboardButton.right()
         self.quiet_keys = (KeyboardButton.shift(),)
         self.crouch_keys = KeyboardButton.control(), key("c")
+        self.guard_keys = (MouseButton.three(),)
+        self.action_keys = {"mouse1": "strike", "f": "lunge", "g": "feint", "q": "riposte", "x": "dodge", "space": "jump", "e": "use"}
+        self.action_keys.update({str(slot): f"weapon {slot}" for slot in range(1, 10)})
+        self.requested = []
         self.captured = False
         self.settled = False
         self.ignore_modifiers()
@@ -33,10 +39,15 @@ class FirstPersonControls:
     def capture(self):
         self.captured = True
         self.settled = False
+        self.requested.clear()
+        for key, action in self.action_keys.items():
+            self.app.accept(key, self.requested.append, [action])
         self.show_pointer(False)
 
     def release(self):
         self.captured = False
+        for key in self.action_keys:
+            self.app.ignore(key)
         self.show_pointer(True)
 
     def show_pointer(self, visible):
@@ -50,6 +61,8 @@ class FirstPersonControls:
 
     def read(self):
         turn, tilt = self.read_pointer()
+        actions = tuple(self.requested)
+        self.requested.clear()
         return Intent(
             forward=self.held(self.forward_keys) - self.held(self.backward_keys),
             aside=self.held(self.right_keys) - self.held(self.left_keys),
@@ -57,6 +70,8 @@ class FirstPersonControls:
             crouched=self.held(self.crouch_keys),
             turn=turn,
             tilt=tilt,
+            actions=actions,
+            guarding=self.held(self.guard_keys),
         )
 
     def held(self, keys):

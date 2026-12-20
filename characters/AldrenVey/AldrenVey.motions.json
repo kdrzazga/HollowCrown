@@ -191,6 +191,24 @@
       ]
     }
   },
+  "crouch_idle": {
+    "frames": 120,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
+  "crouch_walk": {
+    "frames": 36,
+    "loops": true,
+    "speed": 0.7828,
+    "events": {}
+  },
+  "jump": {
+    "frames": 30,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
   "knockdown_back": {
     "frames": 78,
     "loops": false,

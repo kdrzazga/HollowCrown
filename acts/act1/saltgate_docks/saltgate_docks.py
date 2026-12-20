@@ -1,91 +1,117 @@
 from pathlib import Path
 
-from panda3d.core import AmbientLight, ClockObject, DirectionalLight, Fog, PointLight
+from panda3d.core import Fog
 
-from acts.narration import Caption
-from game.controls import FirstPersonControls
-from game.level import Level
+from acts.act1.saltgate_docks.dog_cage import DogCage
+from game.avatar import Avatar
+from game.battle import Battle
+from game.cast import AldrenVey, GuardDog, LowDetailLoader, UnboundRebel
+from game.controls import Intent
+from game.hero import Hero
+from game.lighting import LevelLighting
+from game.mission import Mission
 from game.player import Player
+from game.sight import Sight
+from game.view import PlayerView
 
 
-class SaltgateDocks:
+class SaltgateDocks(Mission):
     def __init__(self, app):
-        self.app = app
-        self.folder = Path(__file__).resolve().parent
-        self.font = self.folder.parents[1] / "intro" / "resources" / "BLKCHCRY.TTF"
+        folder = Path(__file__).resolve().parent
+        super().__init__(
+            app,
+            folder / "SaltgateDocks.glb",
+            folder.parents[1] / "intro" / "resources" / "BLKCHCRY.TTF",
+            "Warehouses at the harbor were taken over by rebels.",
+            ["Kill all rebels.", "Arrest their leader."],
+        )
         self.sky = (0.026, 0.033, 0.048, 1)
         self.drowning_height = -2.6
-        self.longest_frame = 0.1
-        self.help_seconds = 9.0
-        self.help_text = "Mouse look     W A S D run     Shift walk     Ctrl or C crouch     Esc menu"
+        self.fallen_seconds, self.since_fallen = 5.0, 0.0
 
-        self.level = Level(app.loader, app.render, self.folder / "SaltgateDocks.glb")
-        self.controls = FirstPersonControls(app)
-        self.player = Player(self.level, app.camera)
-        self.caption = Caption(app, self.font)
-        self.lights = []
-        self.build_lights()
+        self.prepare_sky()
+        self.lighting = LevelLighting(self.level)
+        loader = LowDetailLoader(app.loader)
+        self.player = Player(self.level)
         self.player.place(self.level.marker("Start_Player"))
+        self.avatar = Avatar(AldrenVey(loader, self.level.root), self.player)
+        self.view = PlayerView(app.camera, self.level, self.player, self.avatar)
+        self.avatar.place()
+        self.cage = DogCage(self.level)
+        self.hero = Hero(self.avatar)
+        self.battle = self.cage.without_bars(self.create_battle)
+        self.create_enemies(loader)
 
-    def build_lights(self):
+    def prepare_sky(self):
         self.app.setBackgroundColor(*self.sky)
         self.app.camLens.setNearFar(0.08, 220)
         self.app.camLens.setMinFov(56)
-        ambient = AmbientLight("night-sky")
-        ambient.setColor((0.38, 0.43, 0.55, 1))
-        self.add_light(ambient)
-        moon = DirectionalLight("moon")
-        moon.setColor((0.95, 1.10, 1.45, 1))
-        self.add_light(moon).setHpr(-35, -48, 0)
-        for marker in self.level.markers("Light"):
-            lantern = PointLight(marker.getName())
-            lantern.setColor((9.0, 5.4, 2.4, 1))
-            lantern.setAttenuation((1, 0, 0.35))
-            self.add_light(lantern).setPos(marker.getPos(self.level.root))
         self.fog = Fog("harbour-mist")
         self.fog.setColor(*self.sky[:3])
         self.fog.setExpDensity(0.014)
         self.level.root.setFog(self.fog)
 
-    def add_light(self, light):
-        node = self.level.root.attachNewNode(light)
-        self.level.root.setLight(node)
-        self.lights.append(node)
-        return node
+    def create_battle(self):
+        return Battle(self.level, self.lighting, Sight(self.level), self.hero)
+
+    def create_enemies(self, loader):
+        for post in ("CorridorRebel", "StreetRebel"):
+            for marker in self.level.markers(post):
+                self.battle.add_rebel(UnboundRebel(loader, self.level.root), marker)
+        for marker in self.level.markers("Dog"):
+            self.battle.add_dog(GuardDog(loader, self.level.root), marker)
 
     @property
-    def running(self):
-        return self.app.taskMgr.hasTaskNamed("saltgate-docks")
+    def over(self):
+        return self.since_fallen > self.fallen_seconds
 
-    def start(self):
-        self.caption.show(self.help_text)
-        self.app.taskMgr.doMethodLater(self.help_seconds, self.hide_help, "saltgate-help")
-        self.resume()
+    def begin(self):
+        super().begin()
+        self.app.accept("v", self.change_view)
 
-    def hide_help(self, task):
-        self.caption.clear()
-        return task.done
+    def change_view(self):
+        if self.running and self.hero.alive:
+            self.view.switch()
 
-    def resume(self):
-        self.controls.capture()
-        self.app.taskMgr.add(self.advance, "saltgate-docks")
-
-    def pause(self):
-        self.app.taskMgr.remove("saltgate-docks")
-        self.controls.release()
-
-    def advance(self, task):
-        if not self.controls.window_active:
-            self.app.open_menu()
-            return task.done
-        self.player.advance(min(self.longest_frame, ClockObject.getGlobalClock().getDt()), self.controls.read())
+    def advance_world(self, dt, intent):
+        if not self.hero.alive:
+            intent = self.mourn(dt, intent)
+        elif self.hero.character.action:
+            intent.crouched = False
+        self.use(intent)
+        self.hero.obey(dt, intent)
+        self.player.advance(dt, intent)
         if self.player.body.getZ() < self.drowning_height:
             self.player.return_to_footing()
-        return task.cont
+            self.avatar.place()
+        self.avatar.advance(dt, intent)
+        self.hero.carry_player(dt)
+        self.hero.advance(dt)
+        self.view.follow()
+        self.lighting.light(self.avatar.character.actor, self.player.body.getPos())
+        self.cage.advance(dt)
+        if self.cage.open and not self.battle.dogs_loose:
+            self.battle.release_dogs()
+        self.battle.advance(dt)
+        self.hud.show_health(self.hero.health / self.hero.full_health)
+
+    def use(self, intent):
+        in_reach = self.hero.alive and self.cage.in_reach(self.player)
+        self.hud.show_prompt("E     pull the lever" if in_reach else "")
+        if in_reach and "use" in intent.actions:
+            self.cage.pull()
+
+    def mourn(self, dt, intent):
+        if not self.since_fallen:
+            self.announce("Aldren has fallen")
+            if not self.view.outside:
+                self.view.switch()
+        self.since_fallen += dt
+        return Intent(turn=intent.turn, tilt=intent.tilt)
 
     def stop(self):
-        self.pause()
-        self.app.taskMgr.remove("saltgate-help")
-        self.caption.remove()
+        self.app.ignore("v")
+        self.battle.remove()
+        self.avatar.remove()
         self.player.remove()
-        self.level.remove()
+        super().stop()

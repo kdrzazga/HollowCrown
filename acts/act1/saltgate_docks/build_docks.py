@@ -82,6 +82,7 @@ class SaltgateDocksBuilder:
         self.water_level = -1.5
         self.seabed = -3.0
         self.jetty = -1.1
+        self.lever = 48.1, 7.8, 1.25
 
     def part(self, name):
         part = Part(name, self.materials)
@@ -104,6 +105,10 @@ class SaltgateDocksBuilder:
         self.build_yard()
         self.build_warehouse()
         self.build_loft()
+        self.build_annex()
+        self.build_annex_rooms()
+        self.build_cage()
+        self.build_lever()
         self.build_cargo()
         self.build_town()
         self.build_boats()
@@ -130,8 +135,10 @@ class SaltgateDocksBuilder:
         route = self.part("Solid_WaterRoute")
         route.box((-1.5, 0), (-2, 0), (self.seabed, 0), "stone")
         route.stairs((3.0, self.jetty - 0.1833), -1, (-2, 0), 6, 0.5, 0.1833, self.seabed, "stone")
-        route.box((3, 24), (-2, 0), (self.jetty - 0.2, self.jetty), "planks")
-        for x in range(4, 25, 5):
+        route.box((3, 40), (-2, 0), (self.jetty - 0.2, self.jetty), "planks")
+        route.stairs((40, self.jetty), 1, (-2, 0), 6, 0.5, 0.1833, self.seabed, "stone")
+        route.box((43, 45.4), (-2, 0), (self.seabed, 0), "stone")
+        for x in range(4, 40, 5):
             route.block((x, -2.1, self.seabed), (0.25, 0.25, 2.6), "planks")
         route.box((17, 23), (0, 6.4), (self.seabed, self.jetty), "stone")
         for step in range(6):
@@ -152,7 +159,8 @@ class SaltgateDocksBuilder:
         for x in ((17, 19), (21, 23)):
             house.box(x, (0, 0.4), (self.jetty, top), "brick")
         house.box((19, 21), (0, 0.4), (0.15, top), "brick")
-        house.box((29.6, 30), (0.4, 20), (0, top), "brick")
+        for y, bottom in (((0.4, 8.2), 0), ((8.2, 9.7), 2.5), ((9.7, 20), 0)):
+            house.box((29.6, 30), y, (bottom, top), "brick")
         for x, bottom in (((6, 24), 0), ((24, 25.3), 2.3), ((25.3, 30), 0)):
             house.box(x, (19.6, 20), (bottom, top), "brick")
         for y, bottom in (((0.4, 9), 0), ((9, 13), 3.6), ((13, 19.6), 0)):
@@ -187,17 +195,83 @@ class SaltgateDocksBuilder:
             loft.box((22, 22.15), y, (floor + bottom, 6.0), "planks")
         loft.block((26.5, 18.6, floor), (1.8, 0.8, 0.8), "crate")
 
+    def build_annex(self):
+        annex = self.part("Solid_Annex")
+        top = 4.0
+        annex.box((34, 54), (0, 20), (self.seabed, 0), "cobble")
+        for x, bottom in (((30, 43.3), 0), ((43.3, 44.5), 1.3), ((44.5, 54), 0)):
+            annex.box(x, (0, 0.4), (bottom, top), "brick")
+        annex.box((30, 54), (19.6, 20), (0, top), "brick")
+        annex.box((53.6, 54), (0.4, 19.6), (0, top), "brick")
+        for x, bottom in (((30, 38), 0), ((38, 39.3), 2.3), ((39.3, 53.6), 0)):
+            annex.box(x, (12, 12.2), (bottom, top), "plaster")
+        for x, bottom in (((30, 42), 0), ((42, 43.3), 2.3), ((43.3, 53.6), 0)):
+            annex.box(x, (7.8, 8), (bottom, top), "plaster")
+        cover = self.part("Decor_AnnexRoof")
+        cover.box((30, 53.6), (0.4, 19.6), (3.4, 3.55), "planks")
+        cover.gable_roof((30.5, 54), (0, 20), top, 5.9, "roof", "brick")
+        for x in range(32, 54, 3):
+            cover.box((x - 0.1, x + 0.1), (0.4, 19.6), (3.2, 3.4), "planks")
+
+    def build_annex_rooms(self):
+        rooms = self.part("Solid_AnnexRooms")
+        for y in (19.2, 12.6):
+            for x in (33.0, 36.2, 43.0, 46.2) if y > 15 else (43.0, 46.2):
+                for height in (0.5, 1.2, 1.9):
+                    rooms.box((x - 1.5, x + 1.5), (y - 0.35, y + 0.35), (height, height + 0.06), "planks")
+                for end in (-1.45, 1.45):
+                    rooms.block((x + end, y, 0), (0.1, 0.7, 2.1), "planks")
+        for x, y, floor, size in ((32.0, 14.0, 0, 1.3), (33.4, 13.9, 0, 1.2), (32.6, 13.9, 1.3, 1.0), (50.5, 17.8, 0, 1.4), (52.0, 17.9, 0, 1.2), (51.2, 17.8, 1.4, 1.1), (51.8, 14.0, 0, 1.3), (35.2, 16.6, 0, 1.1)):
+            rooms.block((x, y, floor), (size, size, size), "crate")
+        for x in (32.0, 34.6, 37.2, 46.8, 49.4):
+            rooms.box((x - 0.5, x + 0.5), (0.5, 2.6), (0.35, 0.50), "planks")
+            rooms.box((x - 0.45, x + 0.45), (0.55, 2.5), (0.50, 0.62), "plaster")
+            for y in (0.55, 2.55):
+                rooms.block((x, y, 0), (1.0, 0.1, 0.8), "planks")
+        rooms.box((38.8, 41.2), (3.5, 4.6), (0.72, 0.80), "planks")
+        for x in (39.0, 41.0):
+            rooms.block((x, 4.05, 0), (0.12, 0.9, 0.72), "planks")
+        for y in (2.9, 5.2):
+            rooms.box((38.9, 41.1), (y - 0.15, y + 0.15), (0.38, 0.45), "planks")
+            for x in (39.1, 40.9):
+                rooms.block((x, y, 0), (0.1, 0.28, 0.38), "planks")
+        for x, y in ((31.0, 7.0), (51.5, 6.6), (52.6, 6.7)):
+            rooms.block((x, y, 0), (0.9, 0.9, 0.9), "crate")
+
+    def build_cage(self):
+        bars = self.part("Solid_AnnexBars")
+        gap = 0.16
+        for step in range(25):
+            y = 8 + gap / 2 + step * gap
+            if y < 12:
+                bars.block((48, y, 0), (0.045, 0.045, 3.4), "steel")
+        for height in (0.12, 1.7, 3.2):
+            bars.box((47.96, 48.04), (8, 12), (height, height + 0.07), "steel")
+        cage = self.part("Solid_AnnexCage")
+        cage.box((51.8, 53.6), (10.6, 12), (0, 0.06), "straw")
+        cage.block((52.6, 8.5, 0), (0.6, 0.5, 0.18), "planks")
+
+    def build_lever(self):
+        x, wall, height = self.lever
+        plate = self.part("Decor_LeverPlate")
+        plate.box((x - 0.16, x + 0.16), (wall - 0.04, wall), (height - 0.32, height + 0.32), "iron")
+        for side in (-0.07, 0.07):
+            plate.box((x + side - 0.02, x + side + 0.02), (wall - 0.12, wall - 0.04), (height - 0.08, height + 0.08), "steel")
+        handle = self.part("Decor_LeverHandle")
+        handle.box((x - 0.022, x + 0.022), (wall - 0.50, wall - 0.06), (height - 0.022, height + 0.022), "steel")
+        handle.box((x - 0.045, x + 0.045), (wall - 0.62, wall - 0.50), (height - 0.045, height + 0.045), "planks")
+
     def build_cargo(self):
         cargo = self.part("Solid_Cargo")
         stacks = (
             (9.0, 3.0, 0, 1.3), (10.4, 3.1, 0, 1.2), (9.6, 3.0, 1.3, 1.1), (9.1, 6.2, 0, 1.2), (13.5, 10.2, 0, 1.3), (14.9, 10.3, 0, 1.2), (14.0, 10.2, 1.3, 1.1),
             (13.6, 4.2, 0, 1.2), (19.2, 11.2, 0, 1.3), (20.6, 11.0, 0, 1.1), (25.6, 4.0, 0, 1.3), (27.0, 4.2, 0, 1.2), (26.2, 4.1, 1.3, 1.1), (18.6, 17.6, 0, 1.2), (9.0, 17.8, 0, 1.3),
             (-10.5, 7.0, 0, 1.3), (-9.0, 7.1, 0, 1.2), (-9.8, 7.0, 1.3, 1.1), (-4.0, 18.0, 0, 1.3), (-2.6, 18.2, 0, 1.2), (-11.5, 22.5, 0, 1.4), (1.8, 23.8, 0, 1.3), (3.2, 23.9, 0, 1.2),
-            (-25.5, 3.2, 0, 1.2), (-25.4, 4.6, 0, 1.3), (-8.0, 2.8, 0, 1.2), (31.6, 2.0, 0, 1.3), (31.4, 12.5, 0, 1.2), (12.0, 21.0, 0, 1.2), (17.5, 33.0, 0, 1.4),
+            (-25.5, 3.2, 0, 1.2), (-25.4, 4.6, 0, 1.3), (-8.0, 2.8, 0, 1.2), (31.6, 21.0, 0, 1.3), (12.0, 21.0, 0, 1.2), (17.5, 33.0, 0, 1.4),
         )
         for x, y, floor, size in stacks:
             cargo.block((x, y, floor), (size, size, size), "crate")
-        for x, y, floor in ((25.4, 9.6, 0), (26.7, 9.6, 0), (25.4, 11.0, 0), (26.7, 11.0, 0), (26.0, 10.2, 1.0), (27.9, 10.3, 0)):
+        for x, y, floor in ((25.4, 10.8, 0), (26.7, 10.8, 0), (25.4, 12.2, 0), (26.7, 12.2, 0), (26.0, 11.4, 1.0), (27.9, 11.6, 0)):
             cargo.block((x, y, floor), (1.1, 1.1, 1.0), "mercy")
         cargo.box((-6.5, -3.3), (12.4, 14.2), (0.6, 0.8), "planks")
         for x in (-5.9, -3.9):
@@ -221,7 +295,7 @@ class SaltgateDocksBuilder:
             for offset in (-2.5, 2.5):
                 details.box((-28, -27.95), (middle + offset - 0.5, middle + offset + 0.5), (height - 2.4, height - 1.2), "iron")
             details.gable_roof((-34, -28), (start, end), height, height + 2.6, "roof", "plaster")
-        houses.box((33, 34), (0, 34), (0, 5), "stone")
+        houses.box((33, 34), (20, 34), (0, 5), "stone")
 
     def build_boats(self):
         boats = self.part("Decor_Boats")
@@ -242,28 +316,46 @@ class SaltgateDocksBuilder:
 
     def build_lanterns(self):
         posts, lamps = self.part("Solid_LanternPosts"), self.part("Decor_Lanterns")
-        for name, x, y in (("Pier", -16.8, 1.2), ("Gate", -14.6, 9.2), ("SideDoor", 23.2, 20.9), ("Street", -22.0, 24.0)):
+        for name, x, y in (("Pier", -16.8, 1.2), ("Gate", -14.6, 9.2), ("SideDoor", 23.2, 20.9), ("Street", -22.0, 24.0), ("BunkroomGate", 45.1, -1.75)):
             posts.block((x, y, 0), (0.16, 0.16, 2.6), "iron")
             lamps.block((x, y, 2.6), (0.26, 0.26, 0.36), "flame")
             lamps.block((x, y, 2.96), (0.34, 0.34, 0.06), "iron")
         lamps.block((18, 9.5, 3.9), (0.3, 0.3, 0.4), "flame")
         lamps.block((18, 9.5, 4.3), (0.04, 0.04, 1.7), "iron")
-        for name, place in (("Pier", (-16.8, 1.2, 2.9)), ("Gate", (-14.6, 9.2, 2.9)), ("SideDoor", (23.2, 20.9, 2.9)), ("Warehouse", (18, 9.5, 3.7))):
+        for x, y in ((35.5, 10), (45.5, 10), (40, 16), (40, 4)):
+            lamps.block((x, y, 2.75), (0.24, 0.24, 0.32), "flame")
+            lamps.block((x, y, 3.07), (0.04, 0.04, 0.33), "iron")
+        for name, place in (("Pier", (-16.8, 1.2, 2.9)), ("Gate", (-14.6, 9.2, 2.9)), ("SideDoor", (23.2, 20.9, 2.9)), ("Warehouse", (18, 9.5, 3.7)), ("CorridorNear", (35.5, 10, 2.7)), ("CorridorFar", (45.5, 10, 2.7)), ("Storeroom", (40, 16, 2.6)), ("Bunkroom", (40, 4, 2.6)), ("BunkroomGate", (45.1, -1.75, 2.9))):
             self.marker(f"Light_{name}", place)
 
     def place_markers(self):
         self.marker("Start_Player", (-19.5, -16.0, 0))
         for index, (place, heading) in enumerate((((2.5, 11.0, 0), 90), ((11.5, 8.0, 0), 180), ((22.0, 8.6, 0), 60), ((17.5, 16.5, 3.2), 180), ((-6.0, 21.0, 0), 200)), 1):
             self.marker(f"Rebel_{index}", place, heading)
+        for index, (x, y, heading) in enumerate(((33.0, 11.2, 95), (34.8, 8.8, 80), (36.8, 11.1, 100), (40.6, 11.2, 70), (41.2, 8.8, 110), (44.6, 8.9, 85), (46.4, 11.0, 100)), 1):
+            self.marker(f"CorridorRebel_{index}", (x, y, 0), heading)
+        for index, (x, y, heading) in enumerate(((49.4, 9.0, 95), (50.4, 10.2, 80), (49.3, 11.2, 100), (51.6, 9.0, 100), (52.4, 10.2, 85), (51.3, 11.4, 75)), 1):
+            self.marker(f"Dog_{index}", (x, y, 0), heading)
+        self.marker("StreetRebel_1", (0.0, 30.0, 0), 90)
+        self.marker("StreetRebel_2", (-12.8, 27.3, 0), 100)
+        self.marker("Lever", self.lever)
+        ways = (
+            (31.0, 9.0, 0), (34.0, 10.0, 0), (38.65, 10.0, 0), (42.65, 10.0, 0), (46.5, 10.0, 0), (50.0, 10.0, 0), (38.65, 13.2, 0), (38.65, 15.8, 0), (44.5, 15.8, 0), (49.0, 15.0, 0), (38.65, 17.7, 0), (33.5, 17.8, 0),
+            (42.65, 6.6, 0), (36.0, 6.4, 0), (33.0, 5.0, 0), (43.9, 3.4, 0), (48.0, 5.4, 0), (51.8, 3.0, 0), (28.6, 8.95, 0), (23.0, 8.95, 0), (16.0, 8.5, 0), (11.5, 8.3, 0), (8.0, 11.0, 0), (11.5, 12.2, 0),
+            (16.5, 12.6, 0), (22.0, 13.4, 0), (24.65, 18.4, 0), (24.65, 21.6, 0), (20.0, 2.9, -1.1), (20.0, 7.4, 0), (7.1, 13.85, 0), (14.5, 13.9, 3.2), (14.5, 16.4, 3.2), (21.0, 17.1, 3.2), (24.5, 17.1, 3.2),
+            (3.0, 11.0, 0), (-2.0, 10.5, 0), (-8.0, 11.0, 0), (-17.0, 12.0, 0), (-19.5, 3.0, 0), (-9.5, 1.4, 0), (-0.75, 3.0, 0), (-0.75, -1.0, 0), (5.0, -1.0, self.jetty), (15.0, -1.0, self.jetty), (26.0, -1.0, self.jetty), (38.0, -1.0, self.jetty), (43.9, -1.0, 0), (-17.0, 20.0, 0), (-17.0, 28.5, 0), (-7.0, 29.0, 0), (3.0, 29.0, 0), (14.0, 29.0, 0), (24.6, 29.0, 0),
+        )
+        for index, place in enumerate(ways, 1):
+            self.marker(f"Way_{index}", place)
         self.marker("Fisherwoman", (26.5, 17.4, 3.2), 90)
         self.marker("DockGuard", (21.5, 22.0, 0), 0)
-        for name, place, size in (("Alley", (31.5, 10, 1.5), (3, 20, 3)), ("LoadingBay", (20, 3.2, 0), (6, 6, 2.4)), ("UnderLoft", (10, 17.2, 1.5), (7, 4.8, 3)), ("Jetty", (14, -1, 0), (20, 2, 2.4))):
+        for name, place, size in (("Alley", (31.0, 27, 1.5), (4, 13, 3)), ("LoadingBay", (20, 3.2, 0), (6, 6, 2.4)), ("UnderLoft", (10, 17.2, 1.5), (7, 4.8, 3)), ("Jetty", (14, -1, 0), (20, 2, 2.4))):
             self.marker(f"Dark_{name}", place, size=size)
 
     def save(self):
         bpy.ops.wm.save_as_mainfile(filepath=str(self.folder / "SaltgateDocks.blend"), compress=True)
         bpy.ops.object.select_all(action="SELECT")
-        bpy.ops.export_scene.gltf(filepath=str(self.folder / "SaltgateDocks.glb"), export_format="GLB", use_selection=True, export_yup=True, export_animations=False)
+        bpy.ops.export_scene.gltf(filepath=str(self.folder / "SaltgateDocks.glb"), export_format="GLB", use_selection=True, export_yup=True, export_tangents=True, export_animations=False)
         print("DOCKS", len(self.parts), "parts", sum(len(part.faces) for part in self.parts), "faces")
 
 

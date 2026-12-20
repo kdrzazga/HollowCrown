@@ -36,7 +36,7 @@ class HollowCrown(ShowBase):
     def start_renderer(self):
         if not self.renderer:
             self.renderer = simplepbr.init(
-                msaa_samples=2, max_lights=5, use_normal_maps=False, use_emission_maps=True, enable_fog=True, enable_shadows=False, use_hardware_skinning=True,
+                msaa_samples=2, max_lights=5, use_normal_maps=True, use_emission_maps=True, enable_fog=True, enable_shadows=False, use_hardware_skinning=True,
             )
 
     def start_new_game(self):

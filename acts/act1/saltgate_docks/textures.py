@@ -60,6 +60,8 @@ class DockMaterials:
             "plaster": self.create("Plaster", maker.plain("Plaster", (0.56, 0.52, 0.45)), 0.95),
             "roof": self.create("Roof", maker.patterned("Roof", (0.24, 0.22, 0.25), 10, 8, 4), 0.85),
             "iron": self.create("Iron", maker.plain("Iron", (0.16, 0.16, 0.18)), 0.55),
+            "steel": self.create("Steel", maker.plain("Steel", (0.52, 0.54, 0.58)), 0.40),
+            "straw": self.create("Straw", maker.patterned("Straw", (0.62, 0.52, 0.28), 24, 6, 2), 0.95),
             "water": self.create("Water", maker.plain("Water", (0.05, 0.09, 0.11)), 0.25),
             "flame": self.create("Flame", maker.plain("Flame", (1.0, 0.78, 0.42)), 0.60, glow=(1.0, 0.55, 0.20)),
         }

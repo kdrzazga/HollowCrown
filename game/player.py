@@ -14,18 +14,22 @@ from panda3d.core import (
 
 
 class Player:
-    def __init__(self, level, camera):
+    def __init__(self, level):
         self.level = level
-        self.camera = camera
         self.run_speed = 3.2
         self.walk_speed = 1.2
-        self.crouch_speed = 0.9
+        self.crouch_speed = 0.8
         self.standing_height = 1.80
-        self.crouched_height = 1.15
+        self.crouched_height = 1.22
         self.eye_drop = 0.10
         self.radius = 0.30
         self.step_height = 0.40
         self.acceleration = 12.0
+        self.air_acceleration = 3.0
+        self.jump_height = 0.75
+        self.shortest_flight = 0.12
+        self.rising_gap = 0.001
+        self.since_grounded = 0.0
         self.crouch_pace = 3.5
         self.eye_pace = 12.0
         self.farthest_tilt = 85.0
@@ -40,6 +44,8 @@ class Player:
         self.heading = 0.0
         self.tilt = 0.0
         self.grounded = True
+        self.pace = 1.0
+        self.carry = Vec3(0)
         self.eye_height = 0.0
         self.footings = []
         self.since_footing = 0.0
@@ -56,7 +62,7 @@ class Player:
         self.above = self.add_ray("above", 1)
 
     def add_sphere(self, name, height):
-        node = self.probe_node(name, CollisionSphere(0, 0, 0, self.radius))
+        node = self.probe_node(name, CollisionSphere(0, 0, 0, self.radius), self.level.solid_mask | self.level.people_mask)
         sphere = self.body.attachNewNode(node)
         sphere.setZ(height)
         self.pusher.addCollider(sphere, self.body)
@@ -64,17 +70,17 @@ class Player:
         return sphere
 
     def add_ray(self, name, direction):
-        node = self.probe_node(name, CollisionRay(0, 0, 0, 0, 0, direction))
+        node = self.probe_node(name, CollisionRay(0, 0, 0, 0, 0, direction), self.level.solid_mask)
         ray = self.body.attachNewNode(node)
         ray.setZ(self.step_height + 0.1)
         hits = CollisionHandlerQueue()
         self.probes.addCollider(ray, hits)
         return hits
 
-    def probe_node(self, name, solid):
+    def probe_node(self, name, solid, mask):
         node = CollisionNode(name)
         node.addSolid(solid)
-        node.setFromCollideMask(self.level.solid_mask)
+        node.setFromCollideMask(mask)
         node.setIntoCollideMask(BitMask32.allOff())
         return node
 
@@ -85,23 +91,33 @@ class Player:
         self.fall_speed = 0.0
         self.footings = [self.body.getPos()]
         self.eye_height = self.body.getZ() + self.height - self.eye_drop
-        self.move_camera()
 
     def advance(self, dt, intent):
         self.look(intent)
         self.probe()
         self.change_height(dt, intent.crouched)
         self.steer(dt, intent)
-        moves = max(1, math.ceil(max(self.velocity.length(), self.fall_speed) * dt / self.longest_move))
+        moves = max(1, math.ceil((max(self.velocity.length(), abs(self.fall_speed)) * dt + self.carry.length()) / self.longest_move))
         for _ in range(moves):
-            self.move(dt / moves)
+            self.move(dt / moves, self.carry / moves)
+        self.carry = Vec3(0)
+        self.since_grounded = 0.0 if self.grounded else self.since_grounded + dt
         self.remember_footing(dt)
         self.follow_with_eyes(dt)
-        self.move_camera()
 
     def look(self, intent):
         self.heading = (self.heading + intent.turn) % 360
         self.tilt = max(-self.farthest_tilt, min(self.farthest_tilt, self.tilt + intent.tilt))
+
+    @property
+    def airborne(self):
+        return self.since_grounded > self.shortest_flight
+
+    def jump(self):
+        if self.grounded and not self.crouched:
+            self.fall_speed = -math.sqrt(2 * self.gravity * self.jump_height)
+            self.grounded = False
+            self.since_grounded = self.shortest_flight
 
     @property
     def crouched(self):
@@ -123,12 +139,12 @@ class Player:
             wish.normalize()
         speed = self.crouch_speed if self.crouched else self.walk_speed if intent.quiet else self.run_speed
         turn = math.radians(self.heading)
-        wish = Vec3(wish.x * math.cos(turn) - wish.y * math.sin(turn), wish.x * math.sin(turn) + wish.y * math.cos(turn), 0) * speed
-        if self.grounded:
-            self.velocity += (wish - self.velocity) * min(1.0, self.acceleration * dt)
+        wish = Vec3(wish.x * math.cos(turn) - wish.y * math.sin(turn), wish.x * math.sin(turn) + wish.y * math.cos(turn), 0) * speed * self.pace
+        acceleration = self.acceleration if self.grounded else self.air_acceleration
+        self.velocity += (wish - self.velocity) * min(1.0, acceleration * dt)
 
-    def move(self, dt):
-        self.body.setPos(self.body.getPos() + self.velocity * dt)
+    def move(self, dt, carry):
+        self.body.setPos(self.body.getPos() + self.velocity * dt + carry)
         self.walls.traverse(self.level.solids)
         self.probe()
         self.settle(dt)
@@ -142,8 +158,10 @@ class Player:
     def settle(self, dt):
         floor = max((self.hit_height(hit) for hit in self.below.getEntries()), default=-math.inf)
         feet = self.body.getZ()
-        reach = self.step_height if self.grounded else 0.0
+        reach = self.step_height if self.grounded else -self.rising_gap if self.fall_speed < 0 else 0.0
         self.fall_speed += self.gravity * dt
+        if self.fall_speed < 0 and -self.fall_speed * dt > self.headroom() - self.height:
+            self.fall_speed = 0.0
         if feet - self.fall_speed * dt <= floor or floor >= feet - reach:
             self.body.setZ(floor)
             self.fall_speed = 0.0
@@ -164,14 +182,18 @@ class Player:
         self.fall_speed = 0.0
         self.grounded = True
         self.eye_height = self.body.getZ() + self.height - self.eye_drop
-        self.move_camera()
 
     def follow_with_eyes(self, dt):
         wanted = self.body.getZ() + self.height - self.eye_drop
         self.eye_height += (wanted - self.eye_height) * min(1.0, self.eye_pace * dt) if self.grounded else wanted - self.eye_height
 
-    def move_camera(self):
-        self.camera.setPosHpr(self.level.root, self.body.getX(), self.body.getY(), self.eye_height, self.heading, self.tilt, 0)
+    @property
+    def eyes(self):
+        return Point3(self.body.getX(), self.body.getY(), self.eye_height)
+
+    @property
+    def smooth_feet(self):
+        return self.eye_height - self.height + self.eye_drop
 
     def remove(self):
         self.body.removeNode()

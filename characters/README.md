@@ -153,6 +153,14 @@ Each move lists its windows in `.motions.json`, as frames at 30 per second. `swo
 
 To add a move, subclass `FightMove` with a list of `(frame, stance)` pairs and add it to `fight_moves()`, or to `club_moves()` for a club.
 
+## Crouching
+
+`CrouchIdle` and `CrouchWalk` in `sneakplay.py` give the gaits `crouch_idle` and `crouch_walk`. Only Aldren has them so far; any other humanoid gets them when his builder adds both to `create_motions`.
+
+## Jumping
+
+`Jump` in `leaps.py` gives the gait `jump`, a pose held while the character is in the air. Only Aldren has it so far.
+
 ## Falls
 
 Every builder adds falls on its own to any character that has an `idle_armed` guard. The game calls three methods:
