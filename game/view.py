@@ -1,3 +1,5 @@
+import math
+
 from panda3d.core import BitMask32, CollisionHandlerQueue, CollisionNode, CollisionSegment, CollisionTraverser, Point3, Quat, Vec3
 
 
@@ -12,6 +14,7 @@ class PlayerView:
         self.above = 0.12
         self.wall_gap = 0.22
         self.closest = 0.55
+        self.group_distance = 3.5
         self.talk_distance, self.talk_height, self.talk_aim = 2.9, 1.50, 1.15
         self.outside = True
         self.build_probe()
@@ -46,7 +49,7 @@ class PlayerView:
         else:
             self.avatar.character.actor.show()
 
-    def watch_talk(self, partner):
+    def watch_talk(self, partner, turn, company):
         if not self.outside:
             self.switch()
         near = self.player.body.getPos()
@@ -55,10 +58,21 @@ class PlayerView:
         along.z = 0
         along.normalize()
         eyes = middle + Vec3(0, 0, self.talk_height)
-        sides = [Vec3(along.y, -along.x, 0) * self.talk_distance, Vec3(-along.y, along.x, 0) * self.talk_distance]
-        self.camera.setPos(self.level.root, eyes + max((self.free_part(eyes, side) for side in sides), key=lambda way: round(way.length(), 1)))
+        distance = self.group_distance if company else self.talk_distance
+        sides = [Quat(), Quat()]
+        for side, angle in zip(sides, (-90 - turn, 90 + turn)):
+            side.setFromAxisAngle(angle, Vec3(0, 0, 1))
+        ways = [self.free_part(eyes, side.xform(along) * distance) for side in sides]
+        self.camera.setPos(self.level.root, eyes + max(ways, key=lambda way: round(way.length(), 1)))
         self.camera.lookAt(self.level.root, middle + Vec3(0, 0, self.talk_aim))
+        if company:
+            self.center_on([near, *company])
         self.avatar.character.actor.show()
+
+    def center_on(self, places):
+        seen = [self.camera.getRelativePoint(self.level.root, place) for place in places]
+        bearings = [math.degrees(math.atan2(-place.x, place.y)) for place in seen]
+        self.camera.setH(self.camera.getH() + (min(bearings) + max(bearings)) / 2)
 
     def place_behind(self, eyes, turn):
         return eyes + self.free_part(eyes, Vec3(turn.xform(Vec3(self.shoulder, -self.distance, self.above))))

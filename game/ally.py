@@ -45,7 +45,9 @@ class Ally(SwordBearer, Enemy):
         self.place_actor()
 
     def lower_weapon(self):
-        if self.character.armed and not self.character.action and self.calm > self.sheathing_time:
+        if self.order and self.order.storming:
+            self.ready_weapon()
+        elif self.character.armed and not self.character.action and self.calm > self.sheathing_time:
             self.character.toggle_sword()
 
     def act(self, dt, battle):
@@ -67,7 +69,12 @@ class Ally(SwordBearer, Enemy):
         hero = battle.hero
         goal = (self.order or Order()).goal(self, hero, battle)
         if goal is not None:
-            self.look_ahead(goal, dt, battle)
-            self.walk_to(self.next_place(goal, dt, battle), self.distance_to(goal), dt)
+            self.walk_to(self.step_towards(goal, dt, battle), self.distance_to(goal), dt)
         elif self.distance_to(hero.place) < self.greeting_distance and not self.order:
             self.turn_to(hero.place, dt)
+
+    def step_towards(self, goal, dt, battle):
+        if self.order and self.order.storming:
+            return goal
+        self.look_ahead(goal, dt, battle)
+        return self.next_place(goal, dt, battle)

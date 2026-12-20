@@ -4,6 +4,10 @@ from panda3d.core import Vec3
 
 
 class Order:
+    @property
+    def storming(self):
+        return False
+
     def goal(self, ally, hero, battle):
         return None
 
@@ -61,6 +65,18 @@ class LeadTheWay(Order):
 
     def picks(self, foes):
         return foes
+
+
+class Storm(Order):
+    def __init__(self, place):
+        self.place = place
+
+    @property
+    def storming(self):
+        return True
+
+    def goal(self, ally, hero, battle):
+        return self.place
 
 
 class GoAway(Order):

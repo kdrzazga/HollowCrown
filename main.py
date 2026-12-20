@@ -4,6 +4,7 @@ import simplepbr
 from direct.showbase.ShowBase import ShowBase
 from panda3d.core import GraphicsPipeSelection, loadPrcFileData
 
+from acts.act1.ravenmoor_abbey.ravenmoor_abbey import RavenmoorAbbey
 from acts.act1.saltgate_docks.saltgate_docks import SaltgateDocks
 from acts.act1.tollhouse.tollhouse import Tollhouse
 from acts.intro.intro import Intro
@@ -19,7 +20,7 @@ class HollowCrown(ShowBase):
         super().__init__()
         self.disableMouse()
         self.setBackgroundColor(0, 0, 0)
-        self.missions = [SaltgateDocks, Tollhouse]
+        self.missions = [SaltgateDocks, Tollhouse, RavenmoorAbbey]
         self.first_mission, self.mission_number = first_mission, first_mission
         self.mission = None
         self.story = {}
@@ -112,5 +113,5 @@ class HollowCrown(ShowBase):
 if __name__ == "__main__":
     args = [arg.lower() for arg in sys.argv[1:]]
     windowed = any(arg in ("w", "window", "windowed") for arg in args)
-    first_mission = next((int(arg) - 1 for arg in args if arg in ("1", "2")), 0)
+    first_mission = next((int(arg) - 1 for arg in args if arg in ("1", "2", "3")), 0)
     HollowCrown(windowed=windowed, first_mission=first_mission).run()

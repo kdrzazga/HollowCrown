@@ -10,6 +10,7 @@ class Usable:
         self.half_angle = 50.0
         self.highest, self.lowest = 2.0, 0.0
         self.available = True
+        self.clickable = False
 
     @property
     def prompt(self):

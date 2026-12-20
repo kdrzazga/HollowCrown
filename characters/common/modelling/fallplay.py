@@ -313,3 +313,7 @@ class ShieldedForward(Forward):
 def fall_motions(guard, blade_length=0.0, courses=None):
     courses = courses or (Backward() if blade_length else EmptyHandedBackward(), Forward())
     return [*(Knockdown(guard, course, blade_length) for course in courses), *(Death(guard, course) for course in courses)]
+
+
+def unarmed_deaths(calm):
+    return [Death(calm, EmptyHandedBackward()), Death(calm, Forward())]

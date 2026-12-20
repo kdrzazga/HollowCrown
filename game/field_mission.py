@@ -100,7 +100,7 @@ class FieldMission(Mission):
         super().resume()
         if self.plot.holds_player:
             self.hud.hide()
-            self.plot.show()
+        self.plot.show()
 
     def pause(self):
         super().pause()
@@ -164,13 +164,15 @@ class FieldMission(Mission):
         speaker = self.plot.speaker_place
         self.player.heading += self.hero.bearing(speaker)
         self.player.tilt = 0.0
-        self.view.watch_talk(speaker)
+        self.view.watch_talk(speaker, self.plot.camera_turn, [person.place for person in self.plot.company])
 
     def use(self, intent):
         usable = min((usable for usable in self.usables if self.hero.alive and usable.in_reach(self.player, self.battle.sight)), key=lambda usable: usable.awkwardness(self.player), default=None)
         self.hud.show_prompt(usable.prompt if usable else "")
-        wanted = {"use", "strike"} if self.hero.character.keys_in_hand else {"use"}
+        wanted = {"use", "strike"} if self.hero.character.keys_in_hand or (usable and usable.clickable) else {"use"}
         if usable and wanted.intersection(intent.actions):
+            if usable.clickable:
+                intent.actions = tuple(action for action in intent.actions if action not in wanted)
             usable.take()
 
     def take_keys(self):

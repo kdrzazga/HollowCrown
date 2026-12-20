@@ -33,6 +33,7 @@ class Enemy(Combatant):
         self.alarmed = False
         self.side = "rebels"
         self.seeing_distance, self.seeing_half_angle = 7.0, 70.0
+        self.visible_distance = 40.0
         self.spreading_pace = 8.0
         self.route = []
         self.route_found = False

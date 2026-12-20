@@ -14,7 +14,6 @@ class Battle:
         self.pathways = {tall: Pathways(level, sight, tall) for tall in (True, False)}
         self.detours = self.pathways
         self.chance = random.Random(5)
-        self.visible_distance = 40.0
         self.hunting_distance = 30.0
         self.alarm_distance = 9.0
         self.hidden_penalty = 6.0
@@ -220,7 +219,7 @@ class Battle:
         rival = self.choices.get(enemy)
         if rival and not rival.alive:
             rival = self.choices[enemy] = None
-        hidden = enemy.distance_to(self.hero.place) > self.visible_distance
+        hidden = enemy.distance_to(self.hero.place) > enemy.visible_distance
         if hidden:
             enemy.actor.hide()
         else:

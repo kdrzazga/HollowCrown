@@ -1,0 +1,149 @@
+import random
+from pathlib import Path
+
+from panda3d.core import Vec3
+
+from acts.act1.ravenmoor_abbey.assault import Assault
+from acts.act1.ravenmoor_abbey.gate_mine import GateMine, MinedSight
+from acts.act1.ravenmoor_abbey.infirmary import Infirmary, Patient, Resident
+from acts.act1.ravenmoor_abbey.worship import Worship
+from game.ally import Ally
+from game.battle import Battle
+from game.bystander import Bystander
+from game.cast import Churchman, CrownSoldier, GreyingSick, GuardDog, LanternWarden, Townsman, Townswoman, UnboundRebel
+from game.conversation import Line
+from game.field_mission import FieldMission
+from game.laid_body import LaidBody
+from game.plot import Storyline
+from game.remark import Remark
+from game.usable import Usable
+
+
+class RavenmoorAbbey(FieldMission):
+    def __init__(self, app):
+        super().__init__(
+            app,
+            Path(__file__).resolve().parent / "RavenmoorAbbey.glb",
+            "The Unbound hide in Ravenmoor Abbey. The Order wants their leader dead.",
+            ["Find the leader of the Unbound.", "Kill him."],
+        )
+
+    def prepare_place(self):
+        self.drowning_height = -6.0
+        self.noticing_distance = 14.0
+        self.hero.receive_crossbow()
+        self.mine = GateMine(self.level, self.level.marker("Mine"), self.app.loader)
+        self.victims = [
+            self.lay("Victim_1", "laid_folded", face="1", stage="half stone", shift="linen"),
+            self.lay("Victim_2", "laid_reaching", face="3", stage="half stone", shift="brown"),
+            self.lay("Victim_3", "laid_straight", face="4", stage="half stone", shift="ash grey"),
+        ]
+
+    def lay(self, marker, pose, **clothes):
+        person = GreyingSick(self.loader, self.level.root)
+        person.wardrobe.wear(**clothes)
+        return LaidBody(person, pose, self.level.marker(marker), self.level, self.lighting)
+
+    def create_battle(self):
+        return Battle(self.level, self.lighting, MinedSight(self.level, self.mine), self.hero)
+
+    def create_enemies(self):
+        for marker in self.level.markers("AbbeyRebel"):
+            self.battle.add_rebel(UnboundRebel(self.loader, self.level.root), marker)
+        for marker in self.level.markers("AbbeyDog"):
+            self.battle.add_rebel_dog(GuardDog(self.loader, self.level.root), marker)
+        self.warden = self.add_ally(LanternWarden, "Warden", face="1", headgear="lantern helm")
+        self.soldiers = [
+            self.add_ally(CrownSoldier, "Soldier_1", face="2", headgear="nasal helm", livery="crimson"),
+            self.add_ally(CrownSoldier, "Soldier_2", face="4", headgear="nasal helm", livery="crimson"),
+        ]
+        soldier = self.soldiers[0].character
+        self.warden.character.set_general_speed(soldier.general_speed * soldier.stature / self.warden.character.stature)
+
+    def add_ally(self, person, marker, **clothes):
+        ally = Ally(person(self.loader, self.level.root), self.level.marker(marker), self.level)
+        ally.visible_distance = 75.0
+        self.battle.add_ally(ally)
+        ally.character.wardrobe.wear(**clothes)
+        return ally
+
+    def monk(self, marker, height, **clothes):
+        churchman = Churchman(self.loader, self.level.root)
+        churchman.set_height(height)
+        churchman.wardrobe.wear(**clothes)
+        return Bystander(churchman, self.level.marker(marker), self.level, self.lighting)
+
+    def create_plot(self):
+        remark = self.create_remark()
+        self.worship = Worship(self, [
+            self.monk("Monk_1", "short", face="2", hat="tonsure", rank="priest"),
+            self.monk("Monk_2", "middle", face="3", hat="skullcap", rank="canon"),
+        ], remark)
+        gate = [self.mine.place + Vec3(*offset) for offset in ((0.6, 0, 0), (0, 1.1, 0), (0, -1.1, 0))]
+        self.assault = Assault(self, self.warden, self.soldiers, gate)
+        self.infirmary = self.create_infirmary()
+        surprise = Line("Ser Aldren Vey", "Ser Aldren Vey: The crates from the docks. So the Mercy did go to the dying.", duration=6.0)
+        return Storyline([self.assault, remark, self.worship, self.infirmary, Remark(self, surprise, self.enters_infirmary)])
+
+    def create_infirmary(self):
+        chance = random.Random(17)
+        patients = [
+            self.patient("Bed_1", "laid_straight", face="1", stage="crusted", shift="linen"),
+            self.patient("Bed_2", "laid_folded", face="2", stage="patches", shift="ash grey"),
+            self.patient("Bed_3", "laid_straight", face="3", stage="half stone", shift="brown"),
+            self.patient("Bed_4", "laid_folded", face="4", stage="crusted", shift="linen"),
+            self.patient("Bed_5", "laid_straight", face="2", stage="half stone", shift="linen"),
+        ]
+        carer = self.resident(Townswoman, "Carer_1", ("talk", "give_directions"), chance, face="3", headgear="kerchief", layer="apron", colour="undyed")
+        residents = [
+            carer,
+            self.resident(Townsman, "Carer_2", ("talk", "cough"), chance, face="4", headgear="coif", layer="apron", colour="slate"),
+            self.resident(GreyingSick, "Sick_1", ("look_at_hands", "cough"), chance, face="4", stage="crusted", shift="brown"),
+            self.resident(GreyingSick, "Sick_2", ("cough", "beg", "look_at_hands"), chance, face="1", stage="patches", shift="ash grey"),
+        ]
+        return Infirmary(self, patients, residents, carer)
+
+    def patient(self, marker, pose, **clothes):
+        person = GreyingSick(self.loader, self.level.root)
+        person.wardrobe.wear(**clothes)
+        return Patient(person, pose, self.level.marker(marker), self.level, self.lighting)
+
+    def resident(self, kind, marker, habits, chance, **clothes):
+        person = kind(self.loader, self.level.root)
+        person.wardrobe.wear(**clothes)
+        return Resident(person, self.level.marker(marker), self.level, self.lighting, habits, chance)
+
+    def enters_infirmary(self):
+        place = self.player.body.getPos()
+        return 36.6 < place.x < 49.5 and -5.5 < place.y < 3.8 and abs(place.z) < 1.0
+
+    def advance_place(self, dt):
+        self.mine.advance(dt, self.hero, self.battle.allies)
+
+    def create_remark(self):
+        words = "\n".join((
+            "Ser Aldren Vey: Dead bodies!",
+            "People killed by the Greying!",
+            "Normally they would stink, but the plague partially changed them to stone.",
+        ))
+        return Remark(self, Line("Ser Aldren Vey", words, mp3="acts/act1/ravenmoor_abbey/resources/catacombs.mp3", duration=7.30), self.sees_the_dead)
+
+    def sees_the_dead(self):
+        eyes = self.player.eyes
+        if not self.player.grounded or eyes.z > 0:
+            return False
+        above = Vec3(0, 0, 0.3)
+        return any((body.middle - eyes).length() < self.noticing_distance and self.battle.sight.clear(eyes, body.middle + above) for body in self.victims)
+
+    def create_usables(self):
+        altar = self.level.marker("Altar").getPos(self.level.root)
+        return [Usable("E     search the altar", altar, self.search_altar), *self.worship.usables, *self.infirmary.usables]
+
+    def search_altar(self):
+        self.complete("The candles are still burning. Someone prayed here a moment ago.", ["You reached the altar of Ravenmoor."])
+
+    def stop(self):
+        self.mine.remove()
+        for body in self.victims:
+            body.remove()
+        super().stop()

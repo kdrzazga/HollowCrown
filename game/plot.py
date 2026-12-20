@@ -8,6 +8,14 @@ class Plot:
         return None
 
     @property
+    def company(self):
+        return []
+
+    @property
+    def camera_turn(self):
+        return 0.0
+
+    @property
     def targets(self):
         return []
 
@@ -42,6 +50,14 @@ class Storyline(Plot):
     @property
     def speaker_place(self):
         return self.holder.speaker_place
+
+    @property
+    def company(self):
+        return self.holder.company
+
+    @property
+    def camera_turn(self):
+        return self.holder.camera_turn
 
     @property
     def targets(self):

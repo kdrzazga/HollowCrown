@@ -67,6 +67,14 @@ class GreyingSick(Villager):
             self.cast.uncover(self.actor)
         self.turned_to_stone = statue
 
+    def lie(self, pose):
+        self.dead = True
+        self.current_clip = pose
+        for clip in self.clips:
+            self.weights[clip] = 1.0 if clip == pose else 0.0
+            self.actor.setControlEffect(clip, self.weights[clip])
+        self.control(pose).pose(0)
+
     def advance(self, dt):
         super().advance(0.0 if self.turned_to_stone else dt)
         if self.turned_to_stone:
