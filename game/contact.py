@@ -14,6 +14,9 @@ class Contact(TalkPlot):
         self.topics = topics
         self.farewell = farewell
         self.decisions, self.replies, self.consequences = {}, {}, {}
+        self.partings = {farewell[0]}
+        self.news = []
+        self.led = False
         self.met = False
         self.watching_distance = 6.0
         self.usable = Usable(f"E     talk to {self.name}", partner.place + Vec3(0, 0, 1.2), self.start)
@@ -23,7 +26,8 @@ class Contact(TalkPlot):
         partner.appear()
 
     def start(self):
-        self.begin(self.returning if self.met else self.greeting, self.questions)
+        self.begin([*self.news, *(self.returning if self.met else self.greeting)], self.questions)
+        self.news = []
         self.met = True
         self.stage = self.listen
 
@@ -34,7 +38,8 @@ class Contact(TalkPlot):
     def advance(self, dt, intent):
         player = self.mission.player.body.getPos()
         near = (self.partner.place - player).length() < self.watching_distance
-        self.partner.advance(dt, player if near else None)
+        if not self.led:
+            self.partner.advance(dt, player if near else None)
         self.stage(dt, intent)
 
     def listen(self, dt, intent):
@@ -45,7 +50,7 @@ class Contact(TalkPlot):
         lines = self.topics.get(choice) or self.replies.get(choice) or self.farewell[1]
         if choice in self.consequences:
             self.consequences[choice]()
-        self.begin(lines, () if choice == self.farewell[0] else self.decisions.get(choice) or self.questions)
+        self.begin(lines, () if choice in self.partings else self.decisions.get(choice) or self.questions)
 
     def player_intent(self, intent):
         intent = super().player_intent(intent)
@@ -107,7 +112,7 @@ class ContactLines:
                 self.say(thief, "A Warden's face on the wanted boards needs a better pass than most. That costs.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             ],
             "What do you want?": [
-                self.say(thief, "Papers. Locked in the Chancery, behind clerks, guards and two doors I can't open.", "count_favours", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+                self.say(thief, "Papers. Locked in the Archive's house next door, behind clerks, guards and two doors I can't open.", "count_favours", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
                 self.say(thief, "You bring them out, I make you whoever you want to be.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             ],
             "Why help a hunted man?": [

@@ -77,6 +77,11 @@ class Battle:
         self.settle(Sentry(character, marker, self.level), self.rebels)
         return self.rebels[-1]
 
+    def add_hunter(self, hunter):
+        hunter.start_anywhere(self.chance.random())
+        self.lighting.light(hunter.actor, hunter.place)
+        self.rebels.append(hunter)
+
     def add_carrier(self, character, marker, health):
         self.settle(BribedGuard(character, marker, self.level), self.rebels)
         carrier = self.rebels[-1]

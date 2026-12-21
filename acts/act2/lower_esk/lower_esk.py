@@ -2,8 +2,10 @@ import random
 from pathlib import Path
 
 from acts.act2.lower_esk.cold_iron import ColdIron
+from acts.act2.lower_esk.escape import Escape
 from acts.act2.lower_esk.fresh_dead import FreshDead
 from acts.act2.lower_esk.hay_fire import HayFire
+from acts.act2.lower_esk.manhunt import Manhunt
 from acts.act2.lower_esk.opening import Opening
 from acts.act2.lower_esk.paper_trail import PaperTrail
 from game.blaze import Blaze
@@ -36,7 +38,13 @@ class LowerEsk(FieldMission):
         for lantern in self.lighting.lanterns:
             if lantern.getName().startswith("Light_Ruin"):
                 lantern.node().setColor(self.ruin_light_color)
+        for number in (3, 6):
+            food = self.level.model.findAllMatches(f"**/Decor_Food_*_{number}_*")
+            self.lighting.light_room(f"HouseLight_{number}", [self.level.part(f"Solid_Room_{number}"), *food])
         self.fresh_dead = self.lay_fresh_dead()
+        if self.app.story.get("tessaly"):
+            self.player.place(self.level.marker("Refuge_1"))
+            self.avatar.place()
 
     def lay_fresh_dead(self):
         return [
@@ -106,13 +114,23 @@ class LowerEsk(FieldMission):
         self.fresh_dead_quest = self.create_fresh_dead_quest()
         self.paper_trail = PaperTrail(self, self.contacts[1], self.sentries)
         self.cold_iron = ColdIron(self, self.contacts[2], self.courier, self.battle.dogs)
+        self.manhunt = self.create_manhunt()
+        self.escape = Escape(self, self.contacts[0])
+        self.manhunt.on_arrival.append(self.escape.offer)
+        sighting = Remark(self, self.manhunt.lines.sighting(), self.manhunt.recognised)
         scenes = [self.opening.hunters, self.opening.arrival] if self.opening else []
-        return Storyline([*scenes, *self.contacts, catacombs, self.fresh_dead_quest, self.paper_trail, self.cold_iron])
+        return Storyline([*scenes, *self.contacts, catacombs, self.fresh_dead_quest, self.paper_trail, self.cold_iron, self.manhunt, sighting, self.escape])
 
     def discuss_street_fights(self):
         for contact, topic in zip(self.contacts, self.street_fights):
             contact.topics.update(topic)
         self.street_fights = []
+
+    def create_manhunt(self):
+        gunnar, mara = GunnarHollis(self.loader, self.level.root), MaraVenn(self.loader, self.level.root)
+        for hunter in (gunnar, mara):
+            hunter.actor.hide()
+        return Manhunt(self, self.paper_trail, self.contacts, gunnar, mara, random.Random(31))
 
     def create_crowd(self):
         chance = random.Random(23)
@@ -143,17 +161,20 @@ class LowerEsk(FieldMission):
 
     @property
     def tally(self):
+        if self.escape.tracker:
+            return self.escape.tracker
         quests = [self.paper_trail, self.fresh_dead_quest, self.cold_iron]
         place = self.player.body.getPos()
         nearby = self.fresh_dead_quest if place.z < -1.0 else self.cold_iron if place.x < 0 else self.paper_trail
-        return next((quest.tracker for quest in (nearby, *quests) if quest.tracker), "")
+        way_out = "Find a way out" if self.manhunt.aware else ""
+        return next((quest.tracker for quest in (nearby, *quests) if quest.tracker), way_out)
 
     def contact(self, kind, marker, lines):
         person = Bystander(kind(self.loader, self.level.root), self.level.marker(marker), self.level, self.lighting)
         return Contact(self, person, *lines)
 
     def create_usables(self):
-        return [self.hay_fire.usable, *(contact.usable for contact in self.contacts), *self.fresh_dead_quest.usables, *self.paper_trail.usables, *self.cold_iron.usables]
+        return [self.hay_fire.usable, self.manhunt.gossip, *(contact.usable for contact in self.contacts), *self.fresh_dead_quest.usables, *self.paper_trail.usables, *self.cold_iron.usables]
 
     def local(self, kind, marker, **clothes):
         person = kind(self.loader, self.level.root)

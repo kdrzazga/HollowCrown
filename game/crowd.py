@@ -165,6 +165,8 @@ class Crowd:
         self.pathways = Pathways(level, sight, True, "Stroll")
         self.people = list(strollers)
         self.chats, self.brawls = [], []
+        self.menaces, self.captives = [], []
+        self.westmost = -math.inf
         self.blood_spilled = False
         self.brawl_interval, self.until_brawl = 30.0, 30.0
         self.visible_distance = 45.0
@@ -190,7 +192,7 @@ class Crowd:
         return (place - self.nearest_threat(place)).length() < self.shy_distance
 
     def nearest_threat(self, place):
-        threats = [self.hero_place, *(brawl.place for brawl in self.brawls)]
+        threats = [self.hero_place, *(brawl.place for brawl in self.brawls), *(menace.place for menace in self.menaces if menace.alive)]
         return min(threats, key=lambda threat: (place - threat).length())
 
     def busy_with_hero(self, host):
@@ -208,7 +210,7 @@ class Crowd:
             self.until_meeting = self.meeting_interval
             self.introduce_neighbours()
         for person in self.people:
-            if self.distance_to_hero(person.place) > self.visible_distance:
+            if self.distance_to_hero(person.place) > self.visible_distance and person not in self.captives:
                 person.actor.hide()
             else:
                 person.actor.show()
@@ -275,6 +277,29 @@ class Crowd:
             if isinstance(person, Stroller):
                 self.dismiss(person)
 
+    def give_up(self, stroller):
+        chat = next((chat for chat in self.chats if stroller in chat.people), None)
+        if chat:
+            self.end_chat(chat)
+        stroller.leave_host()
+        self.strollers = [other for other in self.strollers if other is not stroller]
+        self.captives.append(stroller)
+
+    def take_back(self, stroller):
+        self.captives.remove(stroller)
+        self.strollers.append(stroller)
+        stroller.actor.setP(0)
+        self.dismiss(stroller)
+
+    def forget_host(self, person):
+        host = next(host for host in self.hosts if host.person is person)
+        self.hosts.remove(host)
+        for chat in [chat for chat in self.chats if host in chat.people]:
+            self.end_chat(chat)
+        for stroller in self.strollers:
+            if stroller.host is host:
+                self.plan_walk(stroller)
+
     def dismiss(self, stroller):
         stroller.unsociable = self.chance.uniform(8.0, 18.0)
         self.plan_walk(stroller)
@@ -308,7 +333,7 @@ class Crowd:
         return self.chance.choice(waiting) if waiting else None
 
     def choose_place(self, stroller):
-        places = self.pathways.places
+        places = [place for place in self.pathways.places if place.x > self.westmost]
         away = stroller.place - self.nearest_threat(stroller.place)
         if away.length() < self.fleeing_distance:
             places = [place for place in places if (place - stroller.place).dot(away) > 0 and stroller.distance_to(place) > self.shy_distance] or places

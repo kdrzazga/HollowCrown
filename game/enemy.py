@@ -246,6 +246,24 @@ class SwordBearer:
             self.character.toggle_sword()
 
 
+class PostKeeper:
+    def keep_this_post(self):
+        self.post, self.post_heading = Point3(self.place), self.heading
+        self.post_reach = 0.5
+        self.haste = 0.0
+
+    def march(self, place, dt, battle):
+        self.look_ahead(place, dt, battle)
+        self.walk_to(self.next_place(place, dt, battle), self.distance_to(place), dt)
+
+    def keep_post(self, dt, battle):
+        if self.distance_to(self.post) > self.post_reach:
+            self.look_ahead(self.post, dt, battle)
+            self.walk_to(self.next_place(self.post, dt, battle), self.haste, dt)
+        else:
+            self.heading += ((self.post_heading - self.heading + 180) % 360 - 180) * min(1.0, self.turn_pace * dt)
+
+
 class Rebel(Enemy):
     def __init__(self, character, marker, level):
         blows = {"swing": Blow(20, 1.60, 60), "smash": Blow(28, 1.60, 30), "jab": Blow(14, 1.65, 25)}
@@ -274,14 +292,12 @@ class BribedGuard(SwordBearer, Rebel):
         return
 
 
-class Sentry(BribedGuard):
+class Sentry(PostKeeper, BribedGuard):
     def __init__(self, character, marker, level):
         super().__init__(character, marker, level)
         self.full_health = self.health = 70.0
         self.height = 1.75
-        self.post, self.post_heading = Point3(self.place), self.heading
-        self.post_reach = 0.5
-        self.haste = 0.0
+        self.keep_this_post()
         self.watched = None
 
     def notices(self, stranger, sight):
@@ -302,11 +318,8 @@ class Sentry(BribedGuard):
             return
         if self.watched is not None:
             self.turn_to(self.watched, dt)
-        elif self.distance_to(self.post) > self.post_reach:
-            self.look_ahead(self.post, dt, battle)
-            self.walk_to(self.next_place(self.post, dt, battle), self.haste, dt)
         else:
-            self.heading += ((self.post_heading - self.heading + 180) % 360 - 180) * min(1.0, self.turn_pace * dt)
+            self.keep_post(dt, battle)
 
     def hurry_to(self, marker):
         root = self.level.root

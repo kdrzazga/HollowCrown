@@ -1,6 +1,9 @@
+from pathlib import Path
+
 from game.modelling.houses import House
 from game.modelling.key_ring import KeyRing
 from game.modelling.masonry import Masonry
+from game.modelling.signboard import Lettering, Signboard
 
 
 class Chancery:
@@ -18,10 +21,14 @@ class Chancery:
         self.archive_edge = 88.2, 88.5
         self.windows = (89.0, 89.9), (90.3, 91.2)
         self.sill, self.lintel = 1.1, 2.4
+        self.sign_x, self.sign_y, self.sign_z = (78.25, 89.75), (3.85, 3.95), (2.6, 5.5)
+        self.sign_lamps = 81.2, 86.8
+        self.sign_font = Path(__file__).resolve().parents[3] / "menu_actions" / "MagicSchoolOne.ttf"
 
     def build(self):
         self.build_shell()
         self.build_windows()
+        self.build_sign()
         self.build_doors()
         self.build_office()
         self.build_records()
@@ -41,9 +48,19 @@ class Chancery:
         self.part("Decor_ChanceryRoof").gable_roof(self.x, self.y, self.height, self.height + 3.0, "roof", "sandstone")
         self.part("Decor_ChanceryFloor").box((west + wall, east - wall), (south + wall, north - wall), (0, 0.02), "planks")
         front = self.part("Decor_ChanceryFront")
-        front.box((83.0, 85.0), (south - 0.06, south), (2.6, 3.3), "brass")
         for x in (79.5, 88.5):
-            front.box((x - 0.5, x + 0.5), (south - 0.06, south), (1.5, 2.9), "iron")
+            front.box((x - 0.5, x + 0.5), (south - 0.06, south), (1.2, 2.4), "iron")
+
+    def build_sign(self):
+        sign = self.part("Decor_ChancerySign")
+        Signboard(Lettering(self.sign_font), ("ROYAL ALCHEMY", "ARCHIVE")).build(sign, self.sign_x, self.sign_y, self.sign_z)
+        irons, (low, high), back = self.part("Decor_ChancerySignIrons"), self.sign_z, self.sign_y[1]
+        for x in (79.0, 82.4, 85.6, 89.0):
+            irons.box((x - 0.04, x + 0.04), (back, self.y[0]), (low + 0.1, low + 0.18), "iron")
+            irons.box((x - 0.04, x + 0.04), (back, self.y[0] + 2.0), (high - 0.5, high - 0.42), "iron")
+        for x in self.sign_lamps:
+            irons.box((x - 0.03, x + 0.03), (2.2, back), (low - 0.06, low), "iron")
+            irons.block((x, 2.2, low - 0.3), (0.24, 0.24, 0.26), "brass")
 
     def build_windows(self):
         north = self.y[1]
@@ -93,6 +110,8 @@ class Chancery:
         self.marker("Sentry_2", (78.6, 5.6, 0), -90)
         self.marker("Clerk_1", (80.5, 11.35, 0), 180)
         self.marker("Clerk_2", (87.5, 11.35, 0), 180)
+        for number, x in enumerate(self.sign_lamps, 1):
+            self.marker(f"Light_Sign_{number}", (x, 2.2, self.sign_z[0] + 0.1))
         for number, (x, y) in enumerate(((81.0, 7.5), (88.0, 8.5), (81.0, 15.2), (86.8, 19.0), (90.1, 18.0)), 1):
             self.marker(f"Light_Chancery_{number}", (x, y, 3.2))
 

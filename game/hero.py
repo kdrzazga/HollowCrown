@@ -19,6 +19,7 @@ class Hero(Combatant):
         self.side = "crown"
         self.invincible = False
         self.concealed = False
+        self.width = 0.36
         self.strong_arms, self.wardweave = 0, 0
         self.deflecting = random.Random(37)
         self.deflecting_share = 0.5

@@ -29,8 +29,8 @@ class FreshDeadLines(ErrandLines):
         return [
             self.ask("Poor folk from the city. They were given Mercy, and they died of the Greying within days.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             self.answer("Mercy holds the Greying back. It does not hurry it.", "touch_graft", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            self.ask("Hired men carried them here. They were paid by the body, under the seal of the Royal Chancery.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            self.answer("The Chancery. So the Crown buys its corpses by the piece.", "warn", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            self.ask("Hired men carried them here. They were paid by the body, under the seal of the Royal Alchemy Archive.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            self.answer("The Archive. They keep a house here, on this very street. So the Crown buys its corpses by the piece.", "warn", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             self.answer("Is that all you saw? You breathe like a man who is still holding something.", "listen", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
         ]
 
@@ -39,7 +39,7 @@ class FreshDeadLines(ErrandLines):
             self.ask("There was blue dust on their lips. It looked like ley-iron, ground fine.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             self.answer("Ley-iron. In their mouths. Saints forgive us, then this is no plague from heaven.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             self.answer("You could have kept that. A hound would have. Take the whole map, Aldren, down to the oldest city.", "offer_map", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            self.answer("And find a way into the Chancery's papers. Tessaly Ruhn, under the tavern sign, knows about paper.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            self.answer("And find a way to the papers in the Archive's house. Tessaly Ruhn, under the tavern sign, knows about paper.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
         ]
 
     def kept_back(self):
@@ -47,12 +47,12 @@ class FreshDeadLines(ErrandLines):
             self.ask("That is all.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             self.answer("Your heart says otherwise. But a bargain is a bargain.", "touch_graft", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             self.answer("Here are the upper tunnels. The deep ones I keep, until you trust me.", "offer_map", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            self.answer("If you want the Chancery's papers, ask Tessaly Ruhn, under the tavern sign.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            self.answer("If you want the papers in the Archive's house, ask Tessaly Ruhn, under the tavern sign.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
         ]
 
     def after(self, outcome):
         if outcome == "trusted":
-            return [self.answer("Every tunnel I ever touched is on it. The road under the Chancery too.", "offer_map", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")]
+            return [self.answer("Every tunnel I ever touched is on it. The road under the Archive's house too.", "offer_map", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")]
         return [self.answer("The upper tunnels are yours. The deep ones wait for an honest word.", "warn", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")]
 
 
@@ -69,7 +69,7 @@ class FreshDead(Errand):
         self.clues = [
             self.clue(bodies[0], "A woman, a weaver by her hands. Blue-grey dust at the corners of her mouth, fine as flour. It hums when I touch it. Ley-iron."),
             self.clue(bodies[5], "He still holds a vial of Mercy, with the Church's seal. Empty. He drank it, and the Greying took him all the same."),
-            self.clue(bodies[6], "A linen tag on the ankle. A number, a date three days old, and the stamp of the Royal Chancery. Someone keeps count."),
+            self.clue(bodies[6], "A linen tag on the ankle. A number, a date three days old, and the stamp of the Royal Alchemy Archive. Someone keeps count."),
         ]
         self.writ = Usable("E     search the carrier", Vec3(0), self.read_writ)
         self.writ.reach = 2.2
@@ -134,7 +134,7 @@ class FreshDead(Errand):
     def read_writ(self):
         self.stage = self.rest
         self.mission.experience.earn("Carriers' writ found", self.writ_points)
-        self.mission.tell("A writ with the Chancery's seal: Eight silver for each body, laid in the old crypt by night. Ilsen should hear this.", self.reading_seconds)
+        self.mission.tell("A writ with the seal of the Royal Alchemy Archive: Eight silver for each body, laid in the old crypt by night. Ilsen should hear this.", self.reading_seconds)
         self.solve()
 
     def remove(self):

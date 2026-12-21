@@ -9,6 +9,8 @@ from game.modelling.level_builder import LevelBuilder
 from game.modelling.masonry import Masonry
 from hay_yard import HayYard
 from moor import MoorWreck
+from old_tunnel import OldTunnel
+from open_house import OpenHouse
 
 
 class LowerEskBuilder(LevelBuilder):
@@ -30,6 +32,7 @@ class LowerEskBuilder(LevelBuilder):
         self.chancery = Chancery(self.part, self.marker)
         self.wreck = MoorWreck(self.part, self.marker)
         self.yard = HayYard(self.part, self.marker)
+        self.tunnel = OldTunnel(self.part, self.marker, self.crypt_floor)
         self.north_houses = (
             (2.0, 9.0, 6.5), (11.5, 7.0, 8.0), (19.5, 10.0, 6.0), (30.5, 6.5, 7.5), (38.0, 5.5, 6.0),
             (67.0, 8.0, 7.0),
@@ -38,6 +41,18 @@ class LowerEskBuilder(LevelBuilder):
             (2.0, 7.5, 7.0), (10.5, 9.0, 6.0), (21.0, 8.0, 8.0), (30.0, 13.0, 6.5),
             (67.0, 6.0, 6.0), (74.0, 8.0, 7.5),
         )
+
+        self.open_houses = {
+            3: self.open_house(3, ("bread", "sausage", "chicken", "bread", "bread", "sausage", "chicken")),
+            6: self.open_house(6, ("chicken", "bread", "sausage", "sausage", "chicken", "bread", "bread")),
+        }
+
+    def open_house(self, number, meal):
+        x, width, height = self.north_houses[number - 1]
+        return OpenHouse(number, (x, x + width), self.street[1] + 0.5, 22.0, height, self.facade(number), meal)
+
+    def facade(self, number):
+        return "ochreplaster" if number % 3 else "sandstone"
 
     def build(self):
         self.build_ground()
@@ -50,6 +65,7 @@ class LowerEskBuilder(LevelBuilder):
         self.build_catacomb_door()
         self.build_forge()
         self.build_catacombs()
+        self.tunnel.build()
         self.build_ruin()
         self.build_lanterns()
         self.place_markers()
@@ -81,18 +97,24 @@ class LowerEskBuilder(LevelBuilder):
 
     def build_houses(self):
         for number, (x, width, height) in enumerate(self.north_houses, 1):
-            self.house(f"North_{number}", (x, x + width), (self.street[1] + 0.5, 22.0), height, number)
+            self.house(f"North_{number}", (x, x + width), (self.street[1] + 0.5, 22.0), height, number, self.open_houses.get(number))
         for number, (x, width, height) in enumerate(self.south_houses, 1):
             self.house(f"South_{number}", (x, x + width), (-22.0, self.street[0] - 0.5), height, number)
 
-    def house(self, name, x, y, height, number):
-        walls = self.part(f"Solid_House_{name}")
-        walls.box(x, y, (0, height), "ochreplaster" if number % 3 else "sandstone")
+    def house(self, name, x, y, height, number, opened=None):
+        if opened:
+            opened.build(self.part)
+            self.marker(f"HouseLight_{number}", opened.lamp())
+            for kind, place in opened.servings():
+                self.serve(kind, place, number)
+        else:
+            self.part(f"Solid_House_{name}").box(x, y, (0, height), self.facade(number))
         front = y[0] if y[0] > 0 else y[1]
         outward = -1 if y[0] > 0 else 1
         middle = (x[0] + x[1]) / 2
         details = self.part(f"Decor_House_{name}")
-        details.box((middle - 0.6, middle + 0.6), tuple(sorted((front, front + outward * 0.08))), (0, 2.2), "darkgreywood")
+        if not opened:
+            details.box((middle - 0.6, middle + 0.6), tuple(sorted((front, front + outward * 0.08))), (0, 2.2), "darkgreywood")
         for offset in (-1.8, 1.8):
             if x[0] + 1 < middle + offset < x[1] - 1:
                 details.box((middle + offset - 0.45, middle + offset + 0.45), tuple(sorted((front, front + outward * 0.06))), (3.0, 4.1), "iron")
@@ -114,8 +136,8 @@ class LowerEskBuilder(LevelBuilder):
                 stalls.block((x + dx, y, 0.95), (0.12, 0.12, 1.4), "greywood")
             stalls.block((x, y, 2.35), (2.9, 1.7, 0.08), "darkgreywood")
         sign = self.part("Decor_TavernSign")
-        sign.block((70.0, self.street[1] + 1.6, 3.4), (0.1, 1.6, 0.1), "iron")
-        sign.block((70.0, self.street[1] + 1.0, 2.5), (0.08, 1.0, 0.8), "darkgreywood")
+        sign.block((70.0, self.street[1] - 0.3, 3.4), (0.1, 1.6, 0.1), "iron")
+        sign.block((70.0, self.street[1] - 0.5, 2.5), (0.08, 1.0, 0.8), "darkgreywood")
 
     def build_catacomb_door(self):
         (west, east), (south, north) = self.crypt_house
@@ -140,7 +162,7 @@ class LowerEskBuilder(LevelBuilder):
         walls = Masonry(self.part("Solid_CatacombWalls"))
         walls.wall_along_x((west - 0.4, east + 0.4), (north, north + 0.4), (floor, ceiling), "tuff")
         walls.wall_along_x((west - 0.4, east + 0.4), (south - 0.4, south), (floor, ceiling), "tuff")
-        walls.wall_along_y((west - 0.4, west), (south, north), (floor, ceiling), "tuff")
+        walls.wall_along_y((west - 0.4, west), (south, north), (floor, ceiling), "tuff", [self.tunnel.gap])
         walls.wall_along_y((east, east + 0.4), (south, north), (floor, ceiling), "tuff")
         (top, bottom), side = self.crypt_stairs
         self.part("Solid_CatacombStairs").stairs((top, 0), -1, side, self.crypt_steps, (top - bottom) / self.crypt_steps, floor / self.crypt_steps, floor, "tuff")
@@ -153,7 +175,7 @@ class LowerEskBuilder(LevelBuilder):
             for level in (0.4, 1.3, 2.2, 3.1):
                 niches.box((x + 0.15, x + 1.65), (south, south + 0.05), (floor + level, floor + level + 0.6), "iron")
                 niches.block((x + 0.9, south + 0.25, floor + level), (1.2, 0.35, 0.12), "bone")
-        for y in range(-22, -12, 2):
+        for y in (-22, -20, -16, -14):
             for level in (0.6, 1.6, 2.6):
                 niches.box((west, west + 0.05), (y + 0.15, y + 1.65), (floor + level, floor + level + 0.6), "iron")
                 niches.block((west + 0.25, y + 0.9, floor + level), (0.35, 1.2, 0.1), "bone")
@@ -201,7 +223,7 @@ class LowerEskBuilder(LevelBuilder):
         return ((x - 8, y + 6.2), (x - 3.5, y + 3.4), (x + 5.5, y + 4.8), (x - 12.5, y + 3.0), (x + 9.5, y + 6.6), (x - 0.5, y + 7.4))
 
     def build_lanterns(self):
-        for number, x in enumerate((8, 22, 36, 50, 60, 74, 88), 1):
+        for number, x in enumerate((8, 22, 36, 50, 60, 74, 91), 1):
             y = self.street[1] + 0.3 if number % 2 else self.street[0] - 0.3
             post = self.part(f"Decor_Lamp_{number}")
             post.block((x, y, 0), (0.14, 0.14, 3.0), "iron")
@@ -221,6 +243,9 @@ class LowerEskBuilder(LevelBuilder):
         self.chancery.place_markers()
         self.wreck.place_markers()
         self.yard.place_markers()
+        self.tunnel.place_markers()
+        self.marker("GateGunnar", (-3.4, -1.1, 0), -90)
+        self.marker("GateMara", (-5.6, 1.3, 0), -90)
         self.marker("Start_Player", (-26.0, 0.0, 0), -90)
         self.marker("ArrivalEnd", (20.0, 0.0, 0))
         self.marker("Ilsen", (87.0, -5.1, 0), 0)
@@ -258,7 +283,8 @@ class LowerEskBuilder(LevelBuilder):
         floor = self.crypt_floor
         hall = [(82.9, -12.6, floor), (72.6, -17.4, floor), (72.6, -14.4, floor)]
         hall += [(x, y, floor) for x in (76.0, 80.0, 84.0, 88.0) for y in (-14.3, -17.4, -20.1)]
-        return street + crypt_house + hall + self.chancery.ways() + self.wreck.ways() + self.yard.ways()
+        houses = [way for house in self.open_houses.values() for way in house.ways()]
+        return street + houses + crypt_house + hall + self.chancery.ways() + self.wreck.ways() + self.yard.ways()
 
 
 if __name__ == "__main__":

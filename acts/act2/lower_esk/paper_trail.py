@@ -6,13 +6,13 @@ from game.usable import Usable
 
 class PaperTrailLines(ErrandLines):
     def __init__(self):
-        super().__init__("Tessaly Ruhn", "What do you want?", "How do I get at the papers?", "I have your papers.", "What about the Archive?")
+        super().__init__("Tessaly Ruhn", "What do you want?", "How do I get at the papers?", "I have your papers.", "What about the Great Archive?")
         self.hand_over = "Hand over everything."
         self.burn_names = "Burn the list of names first."
 
     def offered(self):
         return [
-            self.answer("Papers. Locked in the Chancery's records room, behind two doors I can't open.", "count_favours", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            self.answer("Papers. The Royal Alchemy Archive keeps a house in Esk, and a records room in it, behind two doors I can't open.", "count_favours", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             self.ask("What is in them?", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             self.answer("Debts and deeds. Nothing that should trouble a Warden's sleep.", "shrug", lie=True, mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             self.answer("Here, a pass. You are a wool merchant with a tax complaint. The sentry will let you stand in the front office.", "show_pass", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
@@ -22,7 +22,7 @@ class PaperTrailLines(ErrandLines):
 
     def reminded(self):
         return [
-            self.answer("It's the big house next door, with the brass plate. The keys hang behind the counter, on the left.", "check_street", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            self.answer("It's the big house next door, with the great sign over the door. The keys hang behind the counter, on the left.", "check_street", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             self.answer("Go round the right end of the counter and keep to the back wall. I paid the clerks to look at their ink.", "count_favours", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             self.answer("The same keys open the side door, in the alley right here. Both sentries stand out front, so nobody watches it.", "check_street", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             self.answer("Or give them all a reason to leave. There's a haystack behind the house, right under two windows that don't shut.", "shrug", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
@@ -32,7 +32,7 @@ class PaperTrailLines(ErrandLines):
         return [
             self.answer("Quick, before the street sees. Is it all there?", "check_street", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             self.ask("Debts and deeds, you said. It is a register of the dead. Doses, days, bodies. They call them trials.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            self.ask("All of it signed for by the Royal Alchemy Archive. And there is a list. Forty names, still alive.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            self.ask("The house here only counts them. The orders come from the Great Archive. And there is a list. Forty names, still alive.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             self.answer("Forty names somebody would pay to see. Or to hide. Give it here, Warden.", "count_favours", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
         ]
 
@@ -40,7 +40,7 @@ class PaperTrailLines(ErrandLines):
         return [
             self.ask("Take it. What happens to the names?", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             self.answer("They'll be safe with me. Nobody will ever hear them.", "shrug", lie=True, mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            self.answer("Your seal, as promised. It will pass at the Archive's gate, if you don't let them hold it to the light.", "show_seals", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            self.answer("Your seal, as promised. It will pass at the gate of the Great Archive, if you don't let them hold it to the light.", "show_seals", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
         ]
 
     def burnt(self):
@@ -48,13 +48,13 @@ class PaperTrailLines(ErrandLines):
             self.ask("The register is yours. The names go in the lamp.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             self.answer("Do you know what that was worth? No. You do, don't you.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             self.answer("My sister's name was on it. I wanted to see if you would sell her.", "shrug", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            self.answer("Here. My best seal, not the one I had ready for you. It opens the Archive, and it stands the light.", "show_seals", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            self.answer("Here. My best seal, not the one I had ready for you. It opens the Great Archive, and it stands the light.", "show_seals", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
         ]
 
     def after(self, outcome):
         if outcome == "respected":
-            return [self.answer("Whoever signed for those bodies sits in the Royal Alchemy Archive. My seal gets you in. Come back alive, Warden.", "show_pass", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")]
-        return [self.answer("The Royal Alchemy Archive signed for the bodies. You have a seal. We're even.", "shrug", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")]
+            return [self.answer("This house only keeps the count. Whoever ordered those deaths sits in the Great Archive. My seal gets you in. Come back alive, Warden.", "show_pass", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")]
+        return [self.answer("The Great Archive gave the orders, and this house kept the count. You have a seal for the gate. We're even.", "shrug", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")]
 
 
 class PaperTrail(Errand):
@@ -101,6 +101,10 @@ class PaperTrail(Errand):
         if self.has_keys:
             return "Take the papers"
         return "Find the keys" if self.accepted else ""
+
+    @property
+    def papers_taken(self):
+        return self.solved or bool(self.outcome)
 
     @property
     def steps_outside(self):
@@ -185,15 +189,15 @@ class PaperTrail(Errand):
 
     def take_papers(self):
         self.papers.hide()
-        self.mission.experience.earn("Chancery papers taken", self.papers_points)
+        self.mission.experience.earn("Archive papers taken", self.papers_points)
         if self.mission.hay_fire.burning:
             self.mission.experience.earn("Papers stolen under cover of smoke", self.smoke_points)
-        self.mission.tell("A register of the dead: dose, days, body, the word trial beside each. Signed for by the Royal Alchemy Archive. And a list of forty names, still living, for the next trial.", self.reading_seconds)
+        self.mission.tell("A register of the dead: dose, days, body, the word trial beside each. Every page goes to the Great Archive, outside the city, for approval. And a list of forty names, still living, for the next trial.", self.reading_seconds)
         self.solve()
 
     def finish(self, outcome, points):
         if not self.raised_alarm:
-            self.mission.experience.earn("Unseen in the Chancery", self.unseen_points)
+            self.mission.experience.earn("Unseen in the Archive's house", self.unseen_points)
         elif all(sentry.alive for sentry in self.sentries):
-            self.mission.experience.earn("No blood in the Chancery", self.bloodless_points)
+            self.mission.experience.earn("No blood in the Archive's house", self.bloodless_points)
         super().finish(outcome, points)
