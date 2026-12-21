@@ -323,6 +323,18 @@
       "key_turned": 24
     }
   },
+  "rune_fails_forward": {
+    "frames": 118,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "fall": {
+      "kind": "rune_fails",
+      "direction": "forward",
+      "lands": 30,
+      "rests": 100
+    }
+  },
   "knockdown_back": {
     "frames": 78,
     "loops": false,

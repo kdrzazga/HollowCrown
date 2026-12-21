@@ -4,6 +4,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "characters"))
 
 from AldrenVey.aldren import AldrenVey
+from BrotherIlsen.ilsen import BrotherIlsen
 from CaelanVey.caelan import CaelanVey
 from CrownSoldier.crown_soldier import CrownSoldier
 from Churchman.churchman import Churchman
@@ -11,11 +12,15 @@ from common.runtime.low_detail import LowDetailLoader
 from DockGuard.dock_guard import DockGuard
 from Fisherwoman.fisherwoman import Fisherwoman
 from GreyingSick.greying_sick import GreyingSick
+from GunnarHollis.gunnar import GunnarHollis
 from GuardDog.guard_dog import GuardDog
 from LanternWarden.lantern_warden import LanternWarden
+from MasterOduvar.oduvar import MasterOduvar
+from MaraVenn.mara import MaraVenn
 from RebelInformant.informant import RebelInformant
+from TessalyRuhn.tessaly import TessalyRuhn
 from Townsman.townsman import Townsman
 from Townswoman.townswoman import Townswoman
 from UnboundRebel.unbound_rebel import UnboundRebel
 
-__all__ = ["AldrenVey", "CaelanVey", "Churchman", "CrownSoldier", "DockGuard", "Fisherwoman", "GreyingSick", "GuardDog", "LanternWarden", "LowDetailLoader", "RebelInformant", "Townsman", "Townswoman", "UnboundRebel"]
+__all__ = ["AldrenVey", "BrotherIlsen", "CaelanVey", "Churchman", "CrownSoldier", "DockGuard", "Fisherwoman", "GreyingSick", "GuardDog", "GunnarHollis", "LanternWarden", "LowDetailLoader", "MaraVenn", "MasterOduvar", "RebelInformant", "TessalyRuhn", "Townsman", "Townswoman", "UnboundRebel"]

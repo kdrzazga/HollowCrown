@@ -11,6 +11,8 @@ from common.modelling.cape import Cape
 from common.modelling.character import KnifeFighterBuilder
 from common.modelling.head import EYE_Z, VariedHead
 from common.modelling.outfit import Outfit
+from common.modelling.runeplay import rune_motions
+from common.modelling.seatedplay import seated_motions
 from common.modelling.sculpting import MaterialLibrary, bump, fractal_noise, monotone_curve, polyline_distance, smoothstep, superellipse, tear_depth, value_noise
 from common.modelling.weapons import Dagger, ThrowingKnife
 
@@ -375,6 +377,9 @@ class CaelanVeyBuilder(KnifeFighterBuilder):
         skeleton = super().create_skeleton()
         skeleton.forearm_twist = 0.5
         return skeleton
+
+    def create_motions(self):
+        return [*super().create_motions(), *seated_motions(), *rune_motions()]
 
     def create_weapon(self):
         return Dagger(mouth=(0.212, -0.104, 1.050), direction=(0.080, 0.600, -0.796), flat_hint=(1, 0, 0))

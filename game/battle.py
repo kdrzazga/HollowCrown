@@ -20,7 +20,6 @@ class Battle:
         self.loyalty = 0.7
         self.shortest_surprise, self.longest_surprise = 2.0, 4.0
         self.shortest_start, self.longest_start = 0.8, 1.8
-        self.attackers_at_once = 2
         self.choice_interval = 0.4
         self.due_choices, self.next_choice = 0.0, 0
         self.watch_interval, self.since_watch = 0.4, 1.0
@@ -130,6 +129,8 @@ class Battle:
 
     def rivals_of(self, enemy):
         foes = [other for other in self.everyone if other.side != enemy.side and self.at_large(other)]
+        if enemy.dominated:
+            return foes
         if enemy.side == "crown":
             return enemy.picks(foes)
         if enemy.side == "wild":
@@ -177,7 +178,7 @@ class Battle:
         self.attackers = set()
         for rival, group in groups.items():
             group.sort(key=lambda enemy: enemy.distance_to(rival.place))
-            self.attackers.update(group[:self.attackers_at_once])
+            self.attackers.update(group[:rival.attackers_at_once])
 
     def spread_alarm(self, witness):
         for rebel in self.watchers:
@@ -185,7 +186,7 @@ class Battle:
                 rebel.alarmed = True
 
     def watch_for_hero(self):
-        strangers = [self.hero, *self.allies]
+        strangers = [*([] if self.hero.concealed else [self.hero]), *self.allies]
         for rebel in self.watchers:
             if rebel.alive and not rebel.alarmed and any(rebel.notices(stranger, self.sight) for stranger in strangers):
                 self.spread_alarm(rebel)

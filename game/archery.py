@@ -20,7 +20,7 @@ class Archery:
         start = self.camera.getPos(self.level.root)
         start += ahead * max(0.0, (eyes - start).dot(ahead))
         end = self.sight.first_hit(start, start + ahead * self.range)
-        _, place = self.nearest_target(start, end, targets)
+        _, place = first_struck(start, end, targets)
         self.bolt.target = Point3(place or end)
 
     def advance(self, targets):
@@ -28,21 +28,23 @@ class Archery:
             return
         start, end = self.bolt.last_place, self.bolt.flight.getPos()
         stop = self.sight.first_hit(start, end)
-        target, _ = self.nearest_target(start, stop, targets)
+        target, _ = first_struck(start, stop, targets)
         if target:
             self.hero.attacked.add(target)
             target.receive(self.blow, self.hero)
         if target or stop != end:
             self.bolt.put_away()
 
-    def nearest_target(self, start, end, targets):
-        path = Vec3(end - start)
-        length = path.getXy().lengthSquared()
-        nearest, earliest, place = None, 2.0, None
-        for target in targets:
-            offset = Vec3(target.place - start)
-            share = max(0.0, min(1.0, offset.getXy().dot(path.getXy()) / length)) if length else 0.0
-            passing = start + path * share
-            if share < earliest and (passing - target.place).getXy().length() < target.width and 0 < passing.z - target.place.z < target.height:
-                nearest, earliest, place = target, share, passing
-        return nearest, place
+
+
+def first_struck(start, end, targets):
+    path = Vec3(end - start)
+    length = path.getXy().lengthSquared()
+    nearest, earliest, place = None, 2.0, None
+    for target in targets:
+        offset = Vec3(target.place - start)
+        share = max(0.0, min(1.0, offset.getXy().dot(path.getXy()) / length)) if length else 0.0
+        passing = start + path * share
+        if share < earliest and (passing - target.place).getXy().length() < target.width and 0 < passing.z - target.place.z < target.height:
+            nearest, earliest, place = target, share, passing
+    return nearest, place

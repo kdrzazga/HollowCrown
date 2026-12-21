@@ -113,7 +113,7 @@ class Character:
 class Humanoid(Character):
     def __init__(self, loader, parent, folder, name):
         super().__init__(loader, parent, folder, name)
-        self.gaits = tuple(gait for gait in ("idle", "walk", "run", "crouch_idle", "crouch_walk", "jump") if gait in self.clips)
+        self.gaits = tuple(gait for gait in ("idle", "walk", "run", "crouch_idle", "crouch_walk", "jump", "sit", "rune_kneel") if gait in self.clips)
         self.gait = "idle"
         self.action = None
         self.travelled = 0.0

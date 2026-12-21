@@ -16,6 +16,10 @@ class Plot:
         return 0.0
 
     @property
+    def camera_shot(self):
+        return None
+
+    @property
     def targets(self):
         return []
 
@@ -58,6 +62,10 @@ class Storyline(Plot):
     @property
     def camera_turn(self):
         return self.holder.camera_turn
+
+    @property
+    def camera_shot(self):
+        return self.holder.camera_shot
 
     @property
     def targets(self):

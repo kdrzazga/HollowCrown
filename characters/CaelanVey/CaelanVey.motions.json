@@ -198,6 +198,70 @@
       ]
     }
   },
+  "sit": {
+    "frames": 120,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
+  "sit_talk": {
+    "frames": 96,
+    "loops": false,
+    "speed": 0.0,
+    "events": {}
+  },
+  "stand_up": {
+    "frames": 54,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "travel": [
+      0.0,
+      -0.365
+    ],
+    "travel_frames": [
+      10,
+      44
+    ]
+  },
+  "rune_forward": {
+    "frames": 46,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "fall": {
+      "kind": "rune",
+      "direction": "forward",
+      "lands": 30,
+      "rests": 46
+    }
+  },
+  "rune_kneel": {
+    "frames": 90,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
+  "rune_death_forward": {
+    "frames": 42,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "travel": [
+      0.0,
+      -0.42
+    ],
+    "travel_frames": [
+      2,
+      26
+    ],
+    "fall": {
+      "kind": "rune_death",
+      "direction": "forward",
+      "lands": 22,
+      "rests": 42
+    }
+  },
   "knockdown_back": {
     "frames": 78,
     "loops": false,

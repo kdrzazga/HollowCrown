@@ -9,13 +9,18 @@ class Console:
         self.app = app
         self.commands = {
             "god": self.switch_god,
+            "hold timer": self.switch_timer,
             "level1.2 option A": lambda: self.visit_tollhouse("arrested"),
             "level1.2 option B": lambda: self.visit_tollhouse("freed"),
+            "level2.1 option A": lambda: self.visit_lower_esk({"caelan_choice": "captured", "caelan": "dead"}),
+            "level2.1 option B": lambda: self.visit_lower_esk({"caelan_choice": "escaping", "caelan": "dead"}),
+            "level2.1 option C": lambda: self.visit_lower_esk({"caelan_choice": "escaping", "caelan": "alive"}),
         }
+        self.adding_experience = "addxp"
         self.rows, self.row_height, self.margin = 8, 0.055, 0.04
         self.text_scale = 0.042
         self.opened = False
-        self.replies = [f"Commands: {', '.join(self.commands)}"]
+        self.replies = [f"Commands: {', '.join(self.commands)}, add xp <points>"]
         self.height = (self.rows + 1) * self.row_height + 2 * self.margin
         self.panel = DirectFrame(parent=app.a2dTopLeft, frameColor=(0.02, 0.02, 0.03, 0.88), frameSize=(0, 4.0, -self.height, 0), suppressKeys=0)
         self.history = OnscreenText(
@@ -29,6 +34,8 @@ class Console:
         app.accept("tab", self.toggle)
 
     def toggle(self):
+        if self.app.stats.opened:
+            return
         if self.opened:
             self.close()
             self.app.mission.resume()
@@ -59,6 +66,9 @@ class Console:
         if command:
             self.reply(f"> {text.strip()}")
             command()
+        elif wanted.startswith(self.adding_experience) and wanted[len(self.adding_experience):].lstrip("-").isdigit():
+            self.reply(f"> {text.strip()}")
+            self.add_experience(int(wanted[len(self.adding_experience):]))
         elif wanted:
             self.reply(f"Unknown command: {text.strip()}")
         if self.opened:
@@ -78,6 +88,18 @@ class Console:
         self.app.set_invincible(not self.app.invincible)
         self.reply(f"Invincibility {'on' if self.app.invincible else 'off'}")
 
+    def add_experience(self, points):
+        self.app.mission.experience.earn("Added in the console", points)
+        self.reply(f"Experience {points:+d}, total {self.app.mission.experience.total}")
+
+    def switch_timer(self):
+        self.app.timer_held = not self.app.timer_held
+        self.reply(f"Timer {'held' if self.app.timer_held else 'running'}")
+
     def visit_tollhouse(self, fate):
         self.close()
         self.app.travel(1, {"fisherwoman": fate})
+
+    def visit_lower_esk(self, story):
+        self.close()
+        self.app.travel(3, story)

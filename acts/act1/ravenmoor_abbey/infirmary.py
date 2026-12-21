@@ -64,7 +64,7 @@ class Resident(Unarmed):
 
 
 class Infirmary(Plot):
-    def __init__(self, mission, patients, residents, carer):
+    def __init__(self, mission, patients, residents, carer, crates):
         self.mission = mission
         self.patients, self.residents = patients, residents
         self.carer = carer
@@ -81,6 +81,9 @@ class Infirmary(Plot):
         self.speaking_time = 6.0
         self.since_words = self.speaking_time
         self.spoken = 0
+        self.mercy_seen = False
+        self.crates = crates
+        self.noticing_distance = 7.0
         self.talk = Usable("E     speak to the woman", carer.place + Vec3(0, 0, 1.2), self.speak)
         self.usables = [self.talk]
 
@@ -92,9 +95,23 @@ class Infirmary(Plot):
     def targets(self):
         return [person for person in self.people if person.exposed]
 
+    @property
+    def understood(self):
+        return self.mercy_seen and (self.spoken > 0 or self.carer.dead or self.carer.afraid)
+
+    @property
+    def silent(self):
+        return self.since_words >= self.speaking_time
+
+    def sees_mercy(self):
+        eyes = self.mission.player.eyes
+        near = (self.crates - eyes).length() < self.noticing_distance
+        self.mercy_seen = self.mercy_seen or (near and self.mission.battle.sight.clear(eyes, self.crates))
+        return self.mercy_seen
+
     def speak(self):
-        self.mission.tell(f"Woman: {self.words[self.spoken]}", self.speaking_time)
-        self.spoken = (self.spoken + 1) % len(self.words)
+        self.mission.tell(f"Woman: {self.words[self.spoken % len(self.words)]}", self.speaking_time)
+        self.spoken += 1
         self.since_words = 0.0
 
     def sees_threat(self, person):

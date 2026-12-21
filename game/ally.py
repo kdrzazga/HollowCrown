@@ -18,6 +18,7 @@ class Ally(SwordBearer, Enemy):
         self.calm, self.sheathing_time = 0.0, 4.0
         self.order = None
         self.gone = False
+        self.answers_to_hero = True
 
     @property
     def threatening(self):
@@ -74,7 +75,7 @@ class Ally(SwordBearer, Enemy):
             self.turn_to(hero.place, dt)
 
     def step_towards(self, goal, dt, battle):
-        if self.order and self.order.storming:
+        if self.order and self.order.headlong:
             return goal
         self.look_ahead(goal, dt, battle)
         return self.next_place(goal, dt, battle)

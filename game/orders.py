@@ -8,6 +8,10 @@ class Order:
     def storming(self):
         return False
 
+    @property
+    def headlong(self):
+        return False
+
     def goal(self, ally, hero, battle):
         return None
 
@@ -68,15 +72,26 @@ class LeadTheWay(Order):
 
 
 class Storm(Order):
-    def __init__(self, place):
-        self.place = place
+    def __init__(self, squad, rally, place):
+        self.squad = squad
+        self.rally, self.place = rally, place
 
     @property
     def storming(self):
         return True
 
+    @property
+    def headlong(self):
+        return self.squad.charging
+
     def goal(self, ally, hero, battle):
-        return self.place
+        target = self.squad.target
+        if target:
+            return target.place
+        return self.place if self.squad.charging else self.rally
+
+    def picks(self, foes):
+        return [foe for foe in foes if foe is self.squad.target]
 
 
 class GoAway(Order):
