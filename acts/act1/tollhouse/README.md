@@ -13,6 +13,10 @@ To start with this mission, run `main.py w 2` and choose New Game. Or press Tab 
 5. The last room. Koobah's guards come in through the outside door, which stays open. The keys on the nail open the Tollhouse behind it.
 6. The ledger lies in the back room of the Tollhouse. Reading it completes the mission.
 
+## Silver
+
+The Crown soldier carries 8 silver and the bribed dock guard 10. Once they are dead, search them with E (`game/pockets.py`). The silver is kept when the mission is completed, and Master Oduvar takes it in Lower Esk.
+
 ## Changing the level
 
 `Tollhouse.blend` is generated, so change the builder and run it in Blender:

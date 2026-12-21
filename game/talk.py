@@ -9,6 +9,7 @@ class TalkPlot(Plot):
         self.partner = partner
         self.talking_distance = 2.4
         self.disarming = True
+        self.needs_peace = True
         self.conversation = None
         self.stage = self.rest
 
@@ -24,7 +25,7 @@ class TalkPlot(Plot):
     def ready_to_talk(self):
         mission = self.mission
         near = (self.partner.place - mission.player.body.getPos()).length() < self.talking_distance
-        return near and mission.hero.alive and mission.player.grounded and not mission.battle.hero_hunted
+        return near and mission.hero.alive and mission.player.grounded and not (self.needs_peace and mission.battle.hero_hunted)
 
     def begin(self, lines, choices=()):
         if self.conversation:

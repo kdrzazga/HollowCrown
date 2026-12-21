@@ -1,4 +1,4 @@
-from common.runtime.character import Villager
+from common.runtime.character import KnifeCarrier, Villager
 from common.runtime.wardrobe import Wardrobe
 
 
@@ -27,3 +27,28 @@ class Townsfolk(Villager):
 
     def dye(self, main, trim, legs):
         return {"DyedWool": main, "SecondWool": trim, "FolkTrousers": legs}
+
+
+class ArmedTownsfolk(Townsfolk, KnifeCarrier):
+    def __init__(self, loader, parent, folder, name, headgear, layers, complexions):
+        super().__init__(loader, parent, folder, name, headgear, layers, complexions)
+        self.gestures = [clip for clip in self.gestures if clip not in (*self.fight_moves, "draw", "sheathe")]
+
+    def perform(self, move):
+        if move in self.fight_moves:
+            self.gesture = None
+            KnifeCarrier.perform(self, move)
+        elif not self.action:
+            Townsfolk.perform(self, move)
+
+    def die(self, from_behind=False):
+        self.gesture = None
+        KnifeCarrier.die(self, from_behind)
+
+    def gait_clip(self):
+        return self.gesture or KnifeCarrier.gait_clip(self)
+
+    def advance(self, dt):
+        if self.gesture and not self.control(self.gesture).isPlaying():
+            self.gesture = None
+        KnifeCarrier.advance(self, dt)

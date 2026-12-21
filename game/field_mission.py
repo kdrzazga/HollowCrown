@@ -15,6 +15,7 @@ from game.lighting import LevelLighting
 from game.mission import Mission
 from game.player import Player
 from game.plot import Plot
+from game.purse import Purse
 from game.sight import Sight
 from game.usable import Food, LockedDoor
 from game.view import PlayerView
@@ -40,17 +41,14 @@ class FieldMission(Mission):
         self.avatar.place()
         self.hero = Hero(self.avatar)
         self.hero.invincible = app.invincible
-        self.hero.full_health = self.hero.health = app.sheet.full_health
-        for blow in self.hero.blows.values():
-            blow.damage *= app.sheet.blade_share
+        self.purse = Purse(app.story)
         self.street = Street(self.level, self.lighting)
         self.prepare_place()
         self.battle = self.with_open_ways(self.create_battle)
         self.create_enemies()
-        for enemy in self.battle.enemies:
-            enemy.visible_distance *= app.sheet.noticing_share
         self.archery = Archery(app.camera, self.level, self.battle.sight, self.hero)
-        self.archery.blow.damage *= app.sheet.crossbow_share
+        self.blade_share = self.crossbow_share = self.noticing_share = 1.0
+        self.apply_training()
         self.deeds = self.create_deeds()
         self.plot = self.create_plot()
         self.usables = [
@@ -60,6 +58,21 @@ class FieldMission(Mission):
         ]
         self.hud.show_belt(self.hero.belt)
         self.grafts = GraftPowers(self)
+
+    def apply_training(self):
+        sheet, hero = self.app.sheet, self.hero
+        hero.health += sheet.full_health - hero.full_health
+        hero.full_health = sheet.full_health
+        for blow in hero.blows.values():
+            blow.damage *= sheet.blade_share / self.blade_share
+        for enemy in self.battle.enemies:
+            enemy.visible_distance *= sheet.noticing_share / self.noticing_share
+        self.archery.blow.damage *= sheet.crossbow_share / self.crossbow_share
+        self.blade_share, self.crossbow_share, self.noticing_share = sheet.blade_share, sheet.crossbow_share, sheet.noticing_share
+
+    def apply_sheet(self):
+        self.apply_training()
+        self.grafts.apply_passive_powers()
 
     def prepare_sky(self):
         self.app.setBackgroundColor(*self.sky)
@@ -168,6 +181,7 @@ class FieldMission(Mission):
         self.hud.show_health(self.hero.health / self.hero.full_health)
         self.hud.show_tally(self.tally)
         self.hud.show_experience(self.experience.total)
+        self.hud.show_silver(self.purse.silver)
         self.hud.show_aim(self.hero.alive and self.hero.character.crossbow_in_hand)
         self.hud.refresh()
 
@@ -203,6 +217,7 @@ class FieldMission(Mission):
 
     def complete(self, message, lines):
         self.deeds.judge_weapons()
+        self.purse.bank()
         super().complete(message, lines)
 
     def stop(self):

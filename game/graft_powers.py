@@ -50,6 +50,7 @@ class GraftPowers:
             "dog": ("Meat. Fear. Meat.", "Stranger. Bite the stranger.", "Master is angry. Angry is good."),
             "ally": ("Stay behind the knight and you live to see morning.", "So that's what a full Crown Graft looks like.", "Orders are orders."),
         }
+        self.natural_speed, self.natural_jump = mission.player.run_speed, mission.player.jump_height
         self.apply_passive_powers()
 
     def rank(self, option_name):
@@ -57,8 +58,8 @@ class GraftPowers:
 
     def apply_passive_powers(self):
         player, hero = self.mission.player, self.mission.hero
-        player.run_speed *= self.stride_shares[self.rank("Stormstride")]
-        player.jump_height += self.feather_jumps[self.rank("Featherfall")]
+        player.run_speed = self.natural_speed * self.stride_shares[self.rank("Stormstride")]
+        player.jump_height = self.natural_jump + self.feather_jumps[self.rank("Featherfall")]
         hero.strong_arms = self.rank("Ironhand")
         hero.wardweave = self.rank("Wardweave")
         if self.rank("Ironhand") > 1:

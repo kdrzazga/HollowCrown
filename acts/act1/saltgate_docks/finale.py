@@ -6,6 +6,7 @@ class Finale(TalkPlot):
     def __init__(self, mission, leader):
         super().__init__(mission, leader)
         self.leader = leader
+        self.needs_peace = False
         self.mourning_time = 3.0
         self.since_death = 0.0
         self.knight, self.woman = "Ser Aldren Vey", "The Fisherwoman"

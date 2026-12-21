@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from common.modelling.blindplay import MAP_AXIS, MAP_HOLD, STAFF_ABOVE_HAND, STAFF_BELOW_HAND, blind_motions
 from common.modelling.character import HumanoidBuilder
+from common.modelling.fallplay import Death, StaffForward
 from common.modelling.head import CHIN_HEIGHT, EYE_X, EYE_Z, VariedHead
 from common.modelling.sculpting import MaterialLibrary, bump, fractal_noise, monotone_curve, smoothstep, superellipse, value_noise
 from common.modelling.skeleton import HumanoidSkeleton
@@ -391,6 +392,9 @@ class BrotherIlsenBuilder(HumanoidBuilder):
 
     def create_motions(self):
         return blind_motions()
+
+    def create_falls(self):
+        return [Death(self.motions[0], StaffForward())]
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 import math
 import random
 
-from game.enemy import BribedGuard, Dog, Rebel, RebelDog
+from game.enemy import BribedGuard, Dog, Rebel, RebelDog, Sentry
 from game.pathways import Pathways
 
 
@@ -30,6 +30,7 @@ class Battle:
         self.house_guards = {}
         self.attackers = set()
         self.dogs_loose = False
+        self.stairway = None
 
     @property
     def enemies(self):
@@ -67,6 +68,27 @@ class Battle:
     def add_bribed_guard(self, character, marker, house):
         self.settle(BribedGuard(character, marker, self.level), self.rebels)
         self.shut_in(self.rebels[-1], house)
+
+    def add_fallen(self, character, marker, from_behind):
+        self.add_rebel(character, marker)
+        self.rebels[-1].lie_dead(from_behind)
+        return self.rebels[-1]
+
+    def add_sentry(self, character, marker):
+        self.settle(Sentry(character, marker, self.level), self.rebels)
+        return self.rebels[-1]
+
+    def add_hunter(self, hunter):
+        hunter.start_anywhere(self.chance.random())
+        self.lighting.light(hunter.actor, hunter.place)
+        self.rebels.append(hunter)
+
+    def add_carrier(self, character, marker, health):
+        self.settle(BribedGuard(character, marker, self.level), self.rebels)
+        carrier = self.rebels[-1]
+        carrier.full_health = carrier.health = health
+        carrier.alarmed = carrier.loose = True
+        return carrier
 
     def add_dead_rebel(self, character, marker, house, from_behind):
         self.add_house_rebel(character, marker, house)
@@ -167,7 +189,7 @@ class Battle:
     def efforts(self, enemy):
         for rival in self.rivals_of(enemy):
             distance = enemy.distance_to(rival.place)
-            if rival.alive and distance < self.hunting_distance:
+            if rival.alive and distance < max(self.hunting_distance, enemy.tracking_distance):
                 yield distance * (self.loyalty if rival is self.choices.get(enemy) else 1.0), rival
 
     def choose_attackers(self):

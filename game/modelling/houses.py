@@ -9,6 +9,7 @@ class House:
         self.rebels = rebels
         self.meal = meal
         self.mauled = False
+        self.facade = "plaster"
         self.mirror = 1 if number % 2 else -1
         self.wall = 0.25
         self.lining = 0.06
@@ -46,13 +47,13 @@ class House:
     def build_shell(self, part):
         half, door = self.width / 2, self.door_half
         top = self.ceiling + self.lining
-        self.box(part, (-half, half), (0, self.depth), (top, self.height), "plaster")
+        self.box(part, (-half, half), (0, self.depth), (top, self.height), self.facade)
         for aside in ((-half, -door), (door, half)):
-            self.box(part, aside, (0, self.wall), (0, top), "plaster")
-        self.box(part, (-door, door), (0, self.wall), (self.door_height, top), "plaster")
-        self.box(part, (-half, half), (self.depth - self.wall, self.depth), (0, top), "plaster")
+            self.box(part, aside, (0, self.wall), (0, top), self.facade)
+        self.box(part, (-door, door), (0, self.wall), (self.door_height, top), self.facade)
+        self.box(part, (-half, half), (self.depth - self.wall, self.depth), (0, top), self.facade)
         for aside in ((-half, self.wall - half), (half - self.wall, half)):
-            self.box(part, aside, (self.wall, self.depth - self.wall), (0, top), "plaster")
+            self.box(part, aside, (self.wall, self.depth - self.wall), (0, top), self.facade)
 
     def build_front(self, part):
         for offset in (-2.5, 2.5):

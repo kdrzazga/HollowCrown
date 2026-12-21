@@ -14,6 +14,7 @@ class Puff:
         self.lifetime = lifetime
         self.age = -delay
         self.weight, self.drag = weight, drag
+        self.floor = 0.05
         self.node.hide()
 
     @property
@@ -38,7 +39,7 @@ class Puff:
         self.speed *= max(0.0, 1 - self.drag * dt)
         self.speed.z -= self.weight * dt
         self.place += self.speed * dt
-        self.place.z = max(0.05, self.place.z)
+        self.place.z = max(self.floor, self.place.z)
         first, last = self.sizes
         self.node.setPos(self.place)
         self.node.setScale(first + (last - first) * math.sqrt(share))

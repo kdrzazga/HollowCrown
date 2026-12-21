@@ -1,4 +1,4 @@
-from panda3d.core import BitMask32, CollisionCapsule, CollisionNode, Vec3
+from panda3d.core import BitMask32, CollisionCapsule, CollisionNode, Point3, Vec3
 
 from game.combatant import Blow, Combatant
 from game.walker import Walker
@@ -35,6 +35,7 @@ class Enemy(Combatant):
         self.side = "rebels"
         self.seeing_distance, self.seeing_half_angle = 7.0, 70.0
         self.visible_distance = 40.0
+        self.tracking_distance = 0.0
         self.spreading_pace = 8.0
         self.route = []
         self.route_found = False
@@ -170,8 +171,18 @@ class Enemy(Combatant):
         if self.since_look > self.look_interval:
             self.since_look = battle.chance.uniform(0.0, 0.05)
             self.path_clear = abs(target.z - self.place.z) < 1.0 and battle.sight.walkable(self.place, target, self.tall)
+        if self.distance_to(target) > self.near and self.stair_step(target, battle):
+            self.path_clear = False
+
+    def stair_step(self, target, battle):
+        return battle.stairway.next_step(self.place, target) if battle.stairway else None
 
     def next_place(self, target, dt, battle):
+        step = self.stair_step(target, battle)
+        if step:
+            self.route = []
+            self.route_age = self.route_interval
+            return step
         if self.path_clear:
             self.route = []
             self.route_age = self.route_interval
@@ -245,6 +256,24 @@ class SwordBearer:
             self.character.toggle_sword()
 
 
+class PostKeeper:
+    def keep_this_post(self):
+        self.post, self.post_heading = Point3(self.place), self.heading
+        self.post_reach = 0.5
+        self.haste = 0.0
+
+    def march(self, place, dt, battle):
+        self.look_ahead(place, dt, battle)
+        self.walk_to(self.next_place(place, dt, battle), self.distance_to(place), dt)
+
+    def keep_post(self, dt, battle):
+        if self.distance_to(self.post) > self.post_reach:
+            self.look_ahead(self.post, dt, battle)
+            self.walk_to(self.next_place(self.post, dt, battle), self.haste, dt)
+        else:
+            self.heading += ((self.post_heading - self.heading + 180) % 360 - 180) * min(1.0, self.turn_pace * dt)
+
+
 class Rebel(Enemy):
     def __init__(self, character, marker, level):
         blows = {"swing": Blow(20, 1.60, 60), "smash": Blow(28, 1.60, 30), "jab": Blow(14, 1.65, 25)}
@@ -271,6 +300,45 @@ class BribedGuard(SwordBearer, Rebel):
 
     def lower_weapon(self):
         return
+
+
+class Sentry(PostKeeper, BribedGuard):
+    def __init__(self, character, marker, level):
+        super().__init__(character, marker, level)
+        self.full_health = self.health = 70.0
+        self.height = 1.75
+        self.keep_this_post()
+        self.watched = None
+
+    def notices(self, stranger, sight):
+        return False
+
+    def spots(self, hero, sight):
+        if not self.exposed or not hero.alive or hero.concealed or self.distance_to(hero.place) > self.seeing_distance:
+            return False
+        return abs(self.bearing(hero.place)) < self.seeing_half_angle and sight.sees(self.place, hero.place)
+
+    def lower_weapon(self):
+        if self.character.armed and not self.character.action:
+            self.character.toggle_sword()
+
+    def act(self, dt, battle):
+        super().act(dt, battle)
+        if self.rival or self.character.action:
+            return
+        if self.watched is not None:
+            self.turn_to(self.watched, dt)
+        else:
+            self.keep_post(dt, battle)
+
+    def hurry_to(self, marker):
+        root = self.level.root
+        self.post, self.post_heading = marker.getPos(root), marker.getH(root)
+        self.haste = self.running_distance * 2
+
+    def stand_down(self):
+        self.alarmed = False
+        self.watched = None
 
 
 class Dog(Enemy):

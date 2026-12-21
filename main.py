@@ -25,7 +25,6 @@ class HollowCrown(ShowBase):
         self.setBackgroundColor(0, 0, 0)
         self.missions = [SaltgateDocks, Tollhouse, RavenmoorAbbey, LowerEsk]
         self.mission_acts = [1, 1, 1, 2]
-        self.last_act = 3
         self.act_titles = {1: "Act I: The Loyal Knight", 2: "Act II: The Hunted", 3: "Act III: The Hollow Crown"}
         self.first_mission, self.mission_number = first_mission, first_mission
         self.mission = None
@@ -74,8 +73,7 @@ class HollowCrown(ShowBase):
     @property
     def ends_act(self):
         act = self.mission_acts[self.mission_number]
-        following = self.mission_acts[self.mission_number + 1] if not self.last_mission else None
-        return act < self.last_act and following != act
+        return not self.last_mission and self.mission_acts[self.mission_number + 1] != act
 
     def start_new_game(self):
         self.mission_number = self.first_mission
