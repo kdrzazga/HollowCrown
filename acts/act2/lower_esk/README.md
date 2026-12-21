@@ -26,7 +26,8 @@ The first mission of Act II and the start of the hub city.
 - Third quest, Cold Iron (`cold_iron.py`), given by Master Oduvar under "Can you make me stronger?":
   1. Go out through the gate to the wrecked wagon in the north-west corner of the moor (`moor.py`). Three wild dogs attack within 10 m of the dead Warden courier.
   2. Search the courier (10 XP): a bar of ley-iron, and a letter signed by the Ninth Bell.
-  3. Choose what Oduvar does with the iron: work it into the grafts (3 Ley points and 10 XP, `story["oduvar"] = "strengthened"`), or read the kill-rune (40 XP, `"read"`), which shows it was cut false on purpose by the Ninth Bell. The Ley points are spent at the end of the act, like all others.
+  3. Choose what Oduvar does with the iron: work it into the grafts (3 Ley points and 10 XP, `story["oduvar"] = "strengthened"`), or read the kill-rune (40 XP, `"read"`), which shows it was cut false on purpose by the Ninth Bell. The Ley points can be spent at once, because the forge opens when the talk ends.
+- Oduvar's services (`workshop.py`): "I want to buy your services." opens the character screen. One Ley point costs 5 silver, and training and grafts bought there work at once. The purse (`game/purse.py`) is shown above the XP. Silver comes from the dead courier (15), the dead carriers (16), Tessaly's fee (20), dead sentries (10 each) and dead townsfolk (3 each), searched with E (`game/pockets.py`), and from missions 1.2 (up to 18) and 1.3 (21). Finishing a quest or paying Oduvar banks the silver, so dying later doesn't undo it.
 - Catacombs under the crypt house at the east end of the street (south side, door next to Ilsen): stairs down to a tuff hall with pillars, bone niches and four biers. Seven fresh Greying dead lie on the biers and the floor, only patched or crusted, not stone. Aldren remarks on them the first time he reaches the bottom.
 - Town walls and houses use warm sandstone and ochre plaster (`sandstone`, `ochreplaster`, `tuff` in `game/modelling/materials.py`), so Esk doesn't look like the grey abbey. The Ravenmoor ruin of the opening keeps grey stone.
 
@@ -38,7 +39,8 @@ Two houses on the north side of the street stand open (`open_house.py`): the san
 
 Taking the Archive's papers brings Ser Gunnar Hollis and Ser Mara Venn to the gate 3 seconds later (`manhunt.py`, `game/gate_hunter.py`).
 
-- They stand outside the gate. Gunnar fights Aldren outside the gate or within 4 m; Mara shoots at him within 34 m if she sees him, and draws her sword within 3.2 m.
+- They cannot be killed: blows only shake them or knock them down. The first time Aldren hits either of them, both leave the gate and hunt him through the whole city and the catacombs until he is dead.
+- Until then they stand outside the gate. Gunnar fights Aldren outside the gate or within 4 m; Mara shoots at him within 34 m if she sees him, and draws her sword within 3.2 m.
 - Each kills one or two strollers in the first 26 m of the street: Gunnar walks in with the hammer and goes back to his post, Mara shoots from hers. After the first, each waits for Aldren to be within 60 m, or 90 seconds.
 - Ilsen, Tessaly and Oduvar tell the news first when talked to. Everyone else in town can be asked with E. Seeing the hunters within 40 m also makes Aldren aware.
 - Only Ilsen offers the way out, under "Is there another way out of the city?". Once Aldren agrees, he walks down to the west wall of the catacombs (`escape.py`). When Aldren stands beside him, he prays, and a stone slab sinks (`game/resources/stone.wav`, made by `game/build_stone_sound.py`).
@@ -52,6 +54,12 @@ Build the level after changing markers:
 Console shortcuts (TAB): `level2.1 option A` (Caelan turned in, died), `level2.1 option B` (helped to escape, died), `level2.1 option C` (saved, hiding). Or start with `main.py w 4`.
 
 All voiced lines use the stub `acts/act1/ravenmoor_abbey/resources/disturb.mp3`.
+
+## The fire trap
+
+A button on the east wall of the catacombs, opposite the hidden passage, fires a pipe on the wall beside the foot of the stairs (`fire_trap.py`, `trap_fittings.py`). For 5 seconds the flames kill everyone near the foot of the stairs, Aldren included; Gunnar and Mara are only knocked down. It works again 2 seconds later. It also kills Brother Ilsen on his way to the passage, and then the mission fails (`Escape.lose_monk`). The sound is `game/resources/flame.wav`, made by `game/build_flame_sound.py`.
+
+`Way_*` markers on the stairs let pursuers follow Aldren down; without them they turned back on the upper steps. Once on the stairs, a pursuer walks straight to the end (`game/stairway.py`) and only then turns towards Aldren, unless he is within reach of a blow. The moor dogs do the same: once roused, they chase Aldren up to 60 m away, so he can lead them down to the fire.
 
 ## The hay fire
 

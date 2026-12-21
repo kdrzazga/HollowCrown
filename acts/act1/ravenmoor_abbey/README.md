@@ -6,7 +6,7 @@ To start with this mission, run `main.py w 3` and choose New Game.
 
 ## The ways in
 
-1. **The gate.** It looks like the straight way in, but it is mined: whoever steps into the passage dies, and everyone within 7 m with him. The mine works every time, from both sides. Sparks jump from the sides of the passage as a warning.
+1. **The gate.** It looks like the straight way in, but it is mined: whoever steps into the passage dies, and everyone within 7 m with him. The mine works every time, from both sides. Sparks jump from the sides of the passage as a warning. The dead Lantern Warden carries 20 silver and one of his soldiers 1; the blast throws them clear of the passage, so search them from outside it.
 2. **The drain.** Stairs in a low stone frame on the moor, north of the path. The tunnel ends in the crypt, and stairs lead up beside the altar.
 3. **The breach.** Follow the abbey wall south and around the corner. Over the rubble, then through the refectory or the infirmary into the cloister.
 

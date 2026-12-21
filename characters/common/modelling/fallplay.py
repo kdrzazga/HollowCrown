@@ -310,6 +310,11 @@ class ShieldedForward(Forward):
         return [(frame, posture.vary(left_wrist=(0.520, -1.060, 0.09), left_hand=(0, 0, 0)), rests) for frame, posture, rests in super().lifeless()]
 
 
+class StaffForward(Forward):
+    def lifeless(self):
+        return [(frame, posture.vary(sword=(-0.470, -1.000, 0.07), blade=(0.35, -0.94, 0.0), edge=(-0.94, -0.35, 0.0)), rests) for frame, posture, rests in super().lifeless()]
+
+
 def fall_motions(guard, blade_length=0.0, courses=None):
     courses = courses or (Backward() if blade_length else EmptyHandedBackward(), Forward())
     return [*(Knockdown(guard, course, blade_length) for course in courses), *(Death(guard, course) for course in courses)]

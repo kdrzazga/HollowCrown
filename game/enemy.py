@@ -171,8 +171,18 @@ class Enemy(Combatant):
         if self.since_look > self.look_interval:
             self.since_look = battle.chance.uniform(0.0, 0.05)
             self.path_clear = abs(target.z - self.place.z) < 1.0 and battle.sight.walkable(self.place, target, self.tall)
+        if self.distance_to(target) > self.near and self.stair_step(target, battle):
+            self.path_clear = False
+
+    def stair_step(self, target, battle):
+        return battle.stairway.next_step(self.place, target) if battle.stairway else None
 
     def next_place(self, target, dt, battle):
+        step = self.stair_step(target, battle)
+        if step:
+            self.route = []
+            self.route_age = self.route_interval
+            return step
         if self.path_clear:
             self.route = []
             self.route_age = self.route_interval

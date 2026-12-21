@@ -20,6 +20,7 @@ class StatsScreen:
         self.opened = False
         self.spending = False
         self.after_spending = None
+        self.purse, self.point_price = None, 0
         font_path = Path(__file__).resolve().parents[1] / "acts" / "intro" / "resources" / "BLKCHCRY.TTF"
         self.font = app.loader.loadFont(Filename.fromOsSpecific(str(font_path)).getFullpath())
         self.panel = DirectFrame(parent=app.aspect2d, frameColor=(0.05, 0.04, 0.04, 0.94), frameSize=(-self.width / 2, self.width / 2, -self.height / 2, self.height / 2))
@@ -56,8 +57,27 @@ class StatsScreen:
         self.spending, self.after_spending = True, after
         self.open()
 
+    def open_for_service(self, purse, point_price, after):
+        self.purse, self.point_price = purse, point_price
+        self.spending, self.after_spending = True, after
+        self.open()
+
+    def buy_point(self):
+        if self.purse.can_pay(self.point_price):
+            self.sheet.ley_points += 1
+            self.purse.pay(self.point_price)
+
+    @property
+    def hint(self):
+        if self.purse:
+            return f"Master Oduvar sells one Ley point for {self.point_price} silver. Spend Ley points on training and grafts."
+        if self.spending:
+            return "Spend your Ley points before the next act."
+        return "Spend Ley points at the end of an act, or with Master Oduvar in Lower Esk.     I  close"
+
     def finish_training(self):
         self.spending = False
+        self.purse = None
         self.close()
         self.after_spending()
 
@@ -67,9 +87,9 @@ class StatsScreen:
         self.content = self.panel.attachNewNode("stats")
         top = self.height / 2 - 0.12
         self.write("SER ALDREN VEY", (0, top), self.title_scale, self.gold, TextNode.ACenter)
-        self.write(f"Experience: {self.app.experience}      Ley points: {self.sheet.ley_points}", (0, top - 0.09), self.text_scale, self.ink, TextNode.ACenter)
-        hint = "Spend your Ley points before the next act." if self.spending else "Ley points can be spent only at the end of an act.     I  close"
-        self.write(hint, (0, top - 0.16), self.small_scale, self.dim_ink, TextNode.ACenter)
+        silver = f"      Silver: {self.purse.silver}" if self.purse else ""
+        self.write(f"Experience: {self.app.experience}      Ley points: {self.sheet.ley_points}{silver}", (0, top - 0.09), self.text_scale, self.ink, TextNode.ACenter)
+        self.write(self.hint, (0, top - 0.16), self.small_scale, self.dim_ink, TextNode.ACenter)
         row = top - 0.29
         self.write("TRAINING", (self.left, row), self.text_scale, self.gold)
         for training in self.sheet.trainings.values():
@@ -80,8 +100,11 @@ class StatsScreen:
         for slot in self.sheet.grafts:
             row -= self.row_height
             self.show_graft(slot, row)
+        bottom = -self.height / 2 + 0.09
+        if self.purse:
+            self.button(f"Buy 1 Ley point  ({self.point_price} silver)", (-0.55, bottom), lambda: self.spend(self.buy_point), self.purse.can_pay(self.point_price))
         if self.spending:
-            self.button("Continue", (0, -self.height / 2 + 0.09), self.finish_training, True)
+            self.button("Continue", (0.65 if self.purse else 0, bottom), self.finish_training, True)
 
     def show_training(self, training, row):
         ranks = "I" * training.rank + "." * (self.sheet.highest_training - training.rank)

@@ -59,8 +59,8 @@ class ColdIron(Errand):
     def __init__(self, mission, oduvar, courier, dogs):
         super().__init__(mission, oduvar, "oduvar", "Cold iron", ColdIronLines())
         self.courier, self.dogs = courier, dogs
-        self.guarding_distance = 10.0
-        self.iron_points, self.ley_points = 10, 3
+        self.guarding_distance, self.chasing_distance = 10.0, 60.0
+        self.iron_points, self.ley_points, self.courier_silver = 10, 3, 15
         self.case = mission.level.part("Decor_CourierCase")
         self.search = Usable("E     search the courier", courier.place + Vec3(0, 0, 0.35), self.take_iron)
         self.search.reach = 2.2
@@ -90,12 +90,14 @@ class ColdIron(Errand):
         if near or any(dog.health < dog.full_health for dog in self.dogs):
             for dog in self.dogs:
                 dog.loose = True
+                dog.tracking_distance = self.chasing_distance
             self.stage = self.rest
 
     def take_iron(self):
         self.case.hide()
         self.mission.experience.earn("Ley-iron found", self.iron_points)
-        self.mission.tell("Dog bites, but he was dead before they came. No other wound: his kill-rune was spoken. In his case, a bar of ley-iron and a letter: The word will be spoken at Ravenmoor. It will not take. Burn this. The Ninth Bell.", self.reading_seconds)
+        self.mission.purse.add(self.courier_silver)
+        self.mission.tell("Dog bites, but he was dead before they came. No other wound: his kill-rune was spoken. In his case, a bar of ley-iron, 15 silver and a letter: The word will be spoken at Ravenmoor. It will not take. Burn this. The Ninth Bell.", self.reading_seconds)
         self.solve()
 
     def finish(self, outcome, points):

@@ -11,6 +11,7 @@ from game.bystander import Bystander
 from game.cast import CaelanVey, CrownSoldier, DockGuard, GuardDog, RebelInformant, UnboundRebel
 from game.field_mission import FieldMission
 from game.plot import Storyline
+from game.pockets import Pockets
 from game.sight import CarefulSight
 from game.usable import Usable
 
@@ -52,6 +53,7 @@ class Tollhouse(FieldMission):
         for marker in self.level.markers("RowDog"):
             self.battle.add_rebel_dog(GuardDog(loader, root), marker)
         self.battle.add_bribed_guard(DockGuard(loader, root), self.level.marker("Guard_1"), self.ambush_house)
+        self.bribed_guard = self.battle.rebels[-1]
         for name in ("Guard_2", "Guard_3"):
             self.battle.add_house_rebel(UnboundRebel(loader, root), self.level.marker(name), self.ambush_house)
         self.soldier = Ally(CrownSoldier(loader, root), self.level.marker("Soldier"), self.level)
@@ -70,6 +72,8 @@ class Tollhouse(FieldMission):
         return [
             Usable("E     take the keys", self.place_of("Keys"), self.take_keys),
             Usable("E     read the ledger", self.place_of("Ledger") + Vec3(0, 0, 0.10), self.read_ledger),
+            Pockets(self.soldier, 8, self),
+            Pockets(self.bribed_guard, 10, self),
         ]
 
     def read_ledger(self):

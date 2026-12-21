@@ -41,6 +41,7 @@ class PaperTrailLines(ErrandLines):
             self.ask("Take it. What happens to the names?", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             self.answer("They'll be safe with me. Nobody will ever hear them.", "shrug", lie=True, mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             self.answer("Your seal, as promised. It will pass at the gate of the Great Archive, if you don't let them hold it to the light.", "show_seals", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            self.answer("And twenty silver. I pay my debts. Oduvar takes silver, if you want your iron looked at.", "count_favours", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
         ]
 
     def burnt(self):
@@ -49,6 +50,7 @@ class PaperTrailLines(ErrandLines):
             self.answer("Do you know what that was worth? No. You do, don't you.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             self.answer("My sister's name was on it. I wanted to see if you would sell her.", "shrug", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             self.answer("Here. My best seal, not the one I had ready for you. It opens the Great Archive, and it stands the light.", "show_seals", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            self.answer("And twenty silver. I pay my debts. Oduvar takes silver, if you want your iron looked at.", "count_favours", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
         ]
 
     def after(self, outcome):
@@ -62,7 +64,7 @@ class PaperTrail(Errand):
         super().__init__(mission, tessaly, "tessaly", "The paper trail", PaperTrailLines())
         self.sentries = sentries
         self.papers_points, self.unseen_points, self.bloodless_points = 10, 30, 15
-        self.door_points, self.smoke_points = 10, 20
+        self.door_points, self.smoke_points, self.fee = 10, 20, 20
         self.door_opened = False
         self.building = (76.6, 92.0), (4.8, 22.0)
         self.counter = 10.3
@@ -200,4 +202,5 @@ class PaperTrail(Errand):
             self.mission.experience.earn("Unseen in the Archive's house", self.unseen_points)
         elif all(sentry.alive for sentry in self.sentries):
             self.mission.experience.earn("No blood in the Archive's house", self.bloodless_points)
+        self.mission.purse.add(self.fee)
         super().finish(outcome, points)

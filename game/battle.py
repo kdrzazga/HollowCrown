@@ -30,6 +30,7 @@ class Battle:
         self.house_guards = {}
         self.attackers = set()
         self.dogs_loose = False
+        self.stairway = None
 
     @property
     def enemies(self):

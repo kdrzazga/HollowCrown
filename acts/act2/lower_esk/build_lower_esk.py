@@ -11,6 +11,7 @@ from hay_yard import HayYard
 from moor import MoorWreck
 from old_tunnel import OldTunnel
 from open_house import OpenHouse
+from trap_fittings import TrapFittings
 
 
 class LowerEskBuilder(LevelBuilder):
@@ -33,6 +34,7 @@ class LowerEskBuilder(LevelBuilder):
         self.wreck = MoorWreck(self.part, self.marker)
         self.yard = HayYard(self.part, self.marker)
         self.tunnel = OldTunnel(self.part, self.marker, self.crypt_floor)
+        self.trap = TrapFittings(self.part, self.marker, self.crypt_floor)
         self.north_houses = (
             (2.0, 9.0, 6.5), (11.5, 7.0, 8.0), (19.5, 10.0, 6.0), (30.5, 6.5, 7.5), (38.0, 5.5, 6.0),
             (67.0, 8.0, 7.0),
@@ -66,6 +68,7 @@ class LowerEskBuilder(LevelBuilder):
         self.build_forge()
         self.build_catacombs()
         self.tunnel.build()
+        self.trap.build()
         self.build_ruin()
         self.build_lanterns()
         self.place_markers()
@@ -244,6 +247,7 @@ class LowerEskBuilder(LevelBuilder):
         self.wreck.place_markers()
         self.yard.place_markers()
         self.tunnel.place_markers()
+        self.trap.place_markers()
         self.marker("GateGunnar", (-3.4, -1.1, 0), -90)
         self.marker("GateMara", (-5.6, 1.3, 0), -90)
         self.marker("Start_Player", (-26.0, 0.0, 0), -90)
@@ -274,12 +278,18 @@ class LowerEskBuilder(LevelBuilder):
         square = [(x, y, 0) for x, y in ((47.0, 6.0), (47.0, -6.5), (63.0, 6.5), (63.0, -6.5), (47.5, 9.0), (53.0, 9.0), (57.5, -9.0), (62.5, -9.0), (55.0, 6.5), (55.0, -6.0))]
         return street + square + [(2.8, 0.0, 0), (-4.0, -1.2, 0), (-10.0, 1.4, 0)]
 
+    def stair_way(self, step):
+        (top, bottom), (south, north) = self.crypt_stairs
+        run, rise = (top - bottom) / self.crypt_steps, self.crypt_floor / self.crypt_steps
+        return top - (step + 0.5) * run, (south + north) / 2, (step + 1) * rise
+
     def ways(self):
         street = [(-30.0, 0.0, 0), (-12.0, 0.0, 0), (-2.0, 0.0, 0), (4.0, 0.0, 0)]
         street += [(float(x), 0.0, 0) for x in range(14, 92, 10)]
         (west, east), (south, north) = self.square
         street += [(west + 4, north - 7, 0), (west + 4, south + 7, 0), (east - 4, north - 7, 0), (east - 4, south + 7, 0)]
         crypt_house = [(89.0, -2.0, 0), (89.0, -7.4, 0), (89.0, -9.8, 0), (91.6, -10.4, 0), (91.4, -12.6, 0)]
+        crypt_house += [self.stair_way(step) for step in (2, 7, 12, 17, 22)]
         floor = self.crypt_floor
         hall = [(82.9, -12.6, floor), (72.6, -17.4, floor), (72.6, -14.4, floor)]
         hall += [(x, y, floor) for x in (76.0, 80.0, 84.0, 88.0) for y in (-14.3, -17.4, -20.1)]

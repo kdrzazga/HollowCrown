@@ -61,7 +61,7 @@ class FreshDead(Errand):
         super().__init__(mission, ilsen, "ilsen", "The fresh dead", FreshDeadLines())
         self.carriers = carriers
         self.posts = posts
-        self.clue_points, self.writ_points = 5, 10
+        self.clue_points, self.writ_points, self.carriers_silver = 5, 10, 16
         self.until_carriers = 7.0
         self.carrier_health = 65.0
         self.found = 0
@@ -134,7 +134,8 @@ class FreshDead(Errand):
     def read_writ(self):
         self.stage = self.rest
         self.mission.experience.earn("Carriers' writ found", self.writ_points)
-        self.mission.tell("A writ with the seal of the Royal Alchemy Archive: Eight silver for each body, laid in the old crypt by night. Ilsen should hear this.", self.reading_seconds)
+        self.mission.purse.add(self.carriers_silver)
+        self.mission.tell("16 silver, and a writ with the seal of the Royal Alchemy Archive: Eight silver for each body, laid in the old crypt by night. Ilsen should hear this.", self.reading_seconds)
         self.solve()
 
     def remove(self):

@@ -20,6 +20,7 @@ class Hud:
         self.prompt = OnscreenText(parent=app.a2dBottomCenter, pos=(0, 0.32), scale=0.065, font=font, fg=(1, 1, 1, 1), align=TextNode.ACenter, mayChange=True)
         self.tally = OnscreenText(parent=self.frame, pos=(0, self.height + 0.025), scale=0.05, font=font, fg=(1, 1, 1, 1), align=TextNode.ALeft, mayChange=True)
         self.experience = OnscreenText(parent=self.frame, pos=(self.width, self.height + 0.025), scale=0.05, font=font, fg=(0.93, 0.76, 0.42, 1), align=TextNode.ARight, mayChange=True)
+        self.silver = OnscreenText(parent=self.frame, pos=(self.width, self.height + 0.085), scale=0.05, font=font, fg=(0.80, 0.84, 0.90, 1), align=TextNode.ARight, mayChange=True)
         self.aim = DirectFrame(parent=app.aspect2d, frameColor=(0, 0, 0, 0))
         self.aim_marks = self.aim.attachNewNode("aim-marks")
         self.draw_aim()
@@ -46,6 +47,11 @@ class Hud:
         text = f"{points} XP"
         if self.experience.getText() != text:
             self.experience.setText(text)
+
+    def show_silver(self, silver):
+        text = f"{silver} silver" if silver else ""
+        if self.silver.getText() != text:
+            self.silver.setText(text)
 
     def show_belt(self, belt):
         bar = BeltBar(self.app, self.font, belt)

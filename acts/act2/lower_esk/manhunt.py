@@ -15,6 +15,12 @@ class Raids:
         self.fewest_victims, self.most_victims = 1, 2
         self.victims_left, self.until_raid, self.victims = {}, {}, {}
         self.prey = []
+        self.enraged, self.on_provoked = False, None
+
+    def provoke(self):
+        if not self.enraged:
+            self.enraged = True
+            self.on_provoked()
 
     def enlist(self, hunter):
         self.victims_left[hunter] = self.chance.randint(self.fewest_victims, self.most_victims)
@@ -31,7 +37,7 @@ class Raids:
         return not self.victims[hunter] or waited > self.longest_wait or hunter.distance_to(self.hero.place) < self.witness_distance
 
     def quarry(self, hunter, sight):
-        if not self.due(hunter):
+        if self.enraged or not self.due(hunter):
             return None
         within_reach = [person for person in self.crowd.strollers if person.place.x < self.farthest_raid and abs(person.place.y) < self.street_edge and hunter.can_take(person, sight)]
         return min(within_reach, key=lambda person: hunter.distance_to(person.place), default=None)
@@ -90,6 +96,9 @@ class NewsLines:
     def oduvar(self):
         return [Line("Master Oduvar", "Bad news first. Hollis and Venn are at the gate. Old iron, both of them. They are killing townsfolk until someone hands you over.", "inspect", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")]
 
+    def fury(self):
+        return Line("Ser Gunnar Hollis", "There he is! Forget the gate, Mara. We go in, and we don't stop until he is dead.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")
+
     def sighting(self):
         return Line("Ser Aldren Vey", "Ser Aldren Vey: Gunnar. And Mara. So the Order found me. They hold the only gate, and they are killing people to draw me out.", duration=9.0, mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")
 
@@ -118,6 +127,8 @@ class Manhunt(Plot):
         self.gossip_seconds, self.gossip_rest, self.since_gossip = 7.0, 4.0, 0.0
         self.told = 0
         self.on_arrival = []
+        self.raids.on_provoked = self.storm_town
+        self.whole_city = 1000.0
 
     @property
     def here(self):
@@ -158,6 +169,14 @@ class Manhunt(Plot):
         self.gossip.available = True
         for consequence in self.on_arrival:
             consequence()
+
+    def storm_town(self):
+        for hunter in self.hunters:
+            hunter.tracking_distance = self.whole_city
+        self.seen = True
+        line = self.lines.fury()
+        self.voice.speak(line)
+        self.mission.tell(f"{line.speaker}: {line.text}", self.gossip_seconds)
 
     def gossip_told(self):
         person = self.gossip.person

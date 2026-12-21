@@ -63,6 +63,7 @@ class Errand(Plot):
         mission.app.story[self.story_key] = outcome
         mission.experience.earn(self.deed, points)
         mission.app.experience = mission.experience.total
+        mission.purse.bank()
         self.replace_topic(self.lines.report, self.lines.closing, self.lines.after(outcome))
 
     def advance(self, dt, intent):

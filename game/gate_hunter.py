@@ -54,7 +54,18 @@ class GateHunter(PostKeeper, Enemy):
         self.keep_this_post()
 
     def knows(self, rival):
-        return False
+        return self.raids.enraged
+
+    def receive(self, blow, attacker):
+        if attacker is self.raids.hero:
+            self.raids.provoke()
+        super().receive(blow, attacker)
+
+    def lose_health(self, damage, attacker):
+        self.recoil.hit(damage)
+
+    def crush(self):
+        self.recoil.hit(self.health)
 
     def engages(self, rival, hero):
         raise NotImplementedError
@@ -66,7 +77,7 @@ class GateHunter(PostKeeper, Enemy):
         self.turn_to(self.prey.place, dt / 2)
 
     def act(self, dt, battle):
-        if self.rival and self.engages(self.rival, battle.hero):
+        if self.rival and (self.raids.enraged or self.engages(self.rival, battle.hero)):
             self.spare_prey()
             self.fight(dt, battle)
             return
@@ -159,7 +170,14 @@ class CrossbowHunterAtGate(SwordBearer, GateHunter):
             super().fight(dt, battle)
             return
         self.character.set_gait("idle")
-        self.shoot(self.rival, dt, battle)
+        if self.character.action or self.in_line_of_fire(self.rival, battle.sight):
+            self.shoot(self.rival, dt, battle)
+        else:
+            self.march(self.rival.place, dt, battle)
+
+    def in_line_of_fire(self, target, sight):
+        aim = target.place + Vec3(0, 0, target.height * self.aim_share)
+        return self.distance_to(target.place) < self.shooting_range and sight.clear(self.place + self.eyes, aim)
 
     def can_take(self, person, sight):
         return self.distance_to(person.place) < self.shooting_range and sight.sees(self.place, person.place)

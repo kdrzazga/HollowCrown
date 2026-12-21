@@ -3,11 +3,13 @@ from pathlib import Path
 
 from acts.act2.lower_esk.cold_iron import ColdIron
 from acts.act2.lower_esk.escape import Escape
+from acts.act2.lower_esk.fire_trap import FireTrap
 from acts.act2.lower_esk.fresh_dead import FreshDead
 from acts.act2.lower_esk.hay_fire import HayFire
 from acts.act2.lower_esk.manhunt import Manhunt
 from acts.act2.lower_esk.opening import Opening
 from acts.act2.lower_esk.paper_trail import PaperTrail
+from acts.act2.lower_esk.workshop import Workshop
 from game.blaze import Blaze
 from game.bystander import Bystander
 from game.cast import BrotherIlsen, CrownSoldier, DockGuard, GreyingSick, GuardDog, GunnarHollis, LanternWarden, MaraVenn, MasterOduvar, TessalyRuhn, Townsman, Townswoman
@@ -18,6 +20,8 @@ from game.laid_body import LaidBody
 from game.remark import Remark
 from game.field_mission import FieldMission
 from game.plot import Storyline
+from game.pockets import Pockets
+from game.stairway import Stairway
 
 
 class LowerEsk(FieldMission):
@@ -75,6 +79,8 @@ class LowerEsk(FieldMission):
         return [marker.getPos(self.level.root) for marker in self.level.markers(kind)]
 
     def create_enemies(self):
+        root = self.level.root
+        self.battle.stairway = Stairway(self.level.marker("MonkWalk_6").getPos(root), self.level.marker("MonkWalk_7").getPos(root))
         self.sentries = []
         for marker in ("Sentry_1", "Sentry_2"):
             sentry = self.battle.add_sentry(CrownSoldier(self.loader, self.level.root), self.level.marker(marker))
@@ -114,12 +120,14 @@ class LowerEsk(FieldMission):
         self.fresh_dead_quest = self.create_fresh_dead_quest()
         self.paper_trail = PaperTrail(self, self.contacts[1], self.sentries)
         self.cold_iron = ColdIron(self, self.contacts[2], self.courier, self.battle.dogs)
+        self.workshop = Workshop(self, self.contacts[2], self.cold_iron.lines.strengthen)
         self.manhunt = self.create_manhunt()
         self.escape = Escape(self, self.contacts[0])
         self.manhunt.on_arrival.append(self.escape.offer)
+        self.fire_trap = FireTrap(self)
         sighting = Remark(self, self.manhunt.lines.sighting(), self.manhunt.recognised)
         scenes = [self.opening.hunters, self.opening.arrival] if self.opening else []
-        return Storyline([*scenes, *self.contacts, catacombs, self.fresh_dead_quest, self.paper_trail, self.cold_iron, self.manhunt, sighting, self.escape])
+        return Storyline([*scenes, *self.contacts, catacombs, self.fresh_dead_quest, self.paper_trail, self.cold_iron, self.workshop, self.manhunt, sighting, self.escape])
 
     def discuss_street_fights(self):
         for contact, topic in zip(self.contacts, self.street_fights):
@@ -174,7 +182,11 @@ class LowerEsk(FieldMission):
         return Contact(self, person, *lines)
 
     def create_usables(self):
-        return [self.hay_fire.usable, self.manhunt.gossip, *(contact.usable for contact in self.contacts), *self.fresh_dead_quest.usables, *self.paper_trail.usables, *self.cold_iron.usables]
+        return [self.hay_fire.usable, self.fire_trap.usable, self.manhunt.gossip, *(contact.usable for contact in self.contacts), *self.fresh_dead_quest.usables, *self.paper_trail.usables, *self.cold_iron.usables, *self.create_pockets()]
+
+    def create_pockets(self):
+        sentry_silver, townsman_silver = 10, 3
+        return [*(Pockets(sentry, sentry_silver, self) for sentry in self.sentries), *(Pockets(person, townsman_silver, self) for person in self.crowd.people)]
 
     def local(self, kind, marker, **clothes):
         person = kind(self.loader, self.level.root)
@@ -191,6 +203,7 @@ class LowerEsk(FieldMission):
         eyes = self.app.camera.getPos(self.level.root)
         self.ruin_fire.advance(dt, eyes)
         self.hay_fire.advance(dt, eyes)
+        self.fire_trap.advance(dt)
         for local in self.townsfolk:
             local.advance(dt, self.hay_fire.lead(local))
         self.crowd.advance(dt)
@@ -200,6 +213,7 @@ class LowerEsk(FieldMission):
     def stop(self):
         self.ruin_fire.remove()
         self.hay_fire.remove()
+        self.fire_trap.remove()
         for body in self.fresh_dead:
             body.remove()
         for local in self.townsfolk:

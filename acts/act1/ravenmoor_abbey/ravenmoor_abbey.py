@@ -20,6 +20,7 @@ from game.follower import Follower
 from game.houses import Door
 from game.laid_body import LaidBody
 from game.plot import Storyline
+from game.pockets import Pockets
 from game.remark import Remark
 from game.usable import Usable
 
@@ -178,7 +179,8 @@ class RavenmoorAbbey(FieldMission):
 
     def create_usables(self):
         altar = self.level.marker("Altar").getPos(self.level.root)
-        return [Usable("E     search the altar", altar, self.search_altar), *self.worship.usables, *self.infirmary.usables, *self.reunion.usables]
+        pockets = Pockets(self.warden, 20, self), Pockets(self.soldiers[0], 1, self)
+        return [Usable("E     search the altar", altar, self.search_altar), *pockets, *self.worship.usables, *self.infirmary.usables, *self.reunion.usables]
 
     def search_altar(self):
         self.tell("The candles are still burning. Someone prayed here a moment ago.")

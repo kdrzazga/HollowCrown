@@ -106,6 +106,8 @@ class Escape(TalkPlot):
         self.exit = level.marker("TunnelEnd").getPos(level.root)
         self.guide = None
         self.tracker = ""
+        self.stair_foot = level.marker("MonkWalk_7").getPos(level.root)
+        self.tumbling_pace, self.mourning_time, self.since_death = 2.0, 4.0, 0.0
 
     def offer(self):
         contact, lines = self.contact, self.lines
@@ -162,6 +164,33 @@ class Escape(TalkPlot):
         if hero.alive and hero.place.z < self.exit.z + 1.5 and hero.place.x < self.exit.x:
             self.stage = self.rest
             self.finish()
+
+    def lose_monk(self):
+        if self.partner.character.dead:
+            return
+        self.contact.led = True
+        self.contact.usable.available = False
+        self.partner.step_aside()
+        self.partner.character.die(from_behind=True)
+        self.tracker = "Brother Ilsen is dead"
+        self.mission.tell("The fire takes Brother Ilsen.", self.mourning_time)
+        self.stage = self.mourn
+
+    def mourn(self, dt, intent):
+        self.tumble(dt)
+        self.partner.advance(dt)
+        self.since_death += dt
+        if self.since_death > self.mourning_time and self.mission.hero.alive:
+            self.stage = self.rest
+            self.mission.fail("Brother Ilsen burned in the catacombs. No one else knows the prayer that opens the stone.", ["Keep Brother Ilsen away from the fire."])
+
+    def tumble(self, dt):
+        place, foot = self.partner.place, self.stair_foot
+        height, distance = place.z - foot.z, self.partner.distance_to(foot)
+        if height <= 0:
+            return
+        share = min(1.0, self.tumbling_pace * dt / distance) if distance else 1.0
+        self.partner.place = place + (foot - place) * share
 
     def finish(self):
         mission = self.mission
