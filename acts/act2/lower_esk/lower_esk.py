@@ -1,7 +1,9 @@
+import random
 from pathlib import Path
 
 from acts.act2.lower_esk.cold_iron import ColdIron
 from acts.act2.lower_esk.fresh_dead import FreshDead
+from acts.act2.lower_esk.hay_fire import HayFire
 from acts.act2.lower_esk.opening import Opening
 from acts.act2.lower_esk.paper_trail import PaperTrail
 from game.blaze import Blaze
@@ -9,6 +11,7 @@ from game.bystander import Bystander
 from game.cast import BrotherIlsen, CrownSoldier, DockGuard, GreyingSick, GuardDog, GunnarHollis, LanternWarden, MaraVenn, MasterOduvar, TessalyRuhn, Townsman, Townswoman
 from game.contact import Contact, ContactLines
 from game.conversation import Line
+from game.crowd import Crowd, Host, Stroller
 from game.laid_body import LaidBody
 from game.remark import Remark
 from game.field_mission import FieldMission
@@ -87,6 +90,8 @@ class LowerEsk(FieldMission):
             self.local(Townsman, "Clerk_1", face="4", headgear="coif", colour="slate"),
             self.local(Townsman, "Clerk_2", face="1", headgear="cap", colour="slate"),
         ]
+        self.neighbours, clerks = self.townsfolk[:7], self.townsfolk[7:]
+        self.hay_fire = HayFire(self, self.sentries, clerks)
         self.opening = None if self.app.story.get("esk_opening_seen") else self.create_opening()
         lines = ContactLines()
         self.contacts = [
@@ -96,11 +101,33 @@ class LowerEsk(FieldMission):
         ]
         words = "Ser Aldren Vey: These are fresh. Days, not years. Only patches of stone on them. The Greying never kills this fast on its own."
         catacombs = Remark(self, Line("Ser Aldren Vey", words, duration=8.0), self.in_catacombs)
+        self.crowd = self.create_crowd()
+        self.street_fights = lines.street_fights()
         self.fresh_dead_quest = self.create_fresh_dead_quest()
         self.paper_trail = PaperTrail(self, self.contacts[1], self.sentries)
         self.cold_iron = ColdIron(self, self.contacts[2], self.courier, self.battle.dogs)
         scenes = [self.opening.hunters, self.opening.arrival] if self.opening else []
         return Storyline([*scenes, *self.contacts, catacombs, self.fresh_dead_quest, self.paper_trail, self.cold_iron])
+
+    def discuss_street_fights(self):
+        for contact, topic in zip(self.contacts, self.street_fights):
+            contact.topics.update(topic)
+        self.street_fights = []
+
+    def create_crowd(self):
+        chance = random.Random(23)
+        markers = chance.sample(list(self.level.markers("Stroll")), 25)
+        strollers = [self.stroller(Townswoman if number < 2 else Townsman, marker, chance) for number, marker in enumerate(markers)]
+        hosts = [Host(person, ("talk", "cough") if isinstance(person.character, GreyingSick) else ("talk", "give_directions")) for person in self.neighbours]
+        for contact, gestures in zip(self.contacts, (("listen", "warn"), ("shrug", "count_favours"), ("laugh", "name_price"))):
+            hosts.append(Host(contact.partner, gestures))
+        return Crowd(self.level, self.battle.sight, self.player, strollers, hosts, chance)
+
+    def stroller(self, kind, marker, chance):
+        person = kind(self.loader, self.level.root)
+        person.wardrobe.wear_random(chance)
+        person.set_general_speed(person.general_speed * chance.uniform(0.85, 1.1))
+        return Stroller(person, marker, self.level, self.lighting, chance.uniform(0.0, 6.0))
 
     def create_opening(self):
         gunnar = Bystander(GunnarHollis(self.loader, self.level.root), self.level.marker("Gunnar"), self.level, self.lighting)
@@ -126,7 +153,7 @@ class LowerEsk(FieldMission):
         return Contact(self, person, *lines)
 
     def create_usables(self):
-        return [*(contact.usable for contact in self.contacts), *self.fresh_dead_quest.usables, *self.paper_trail.usables, *self.cold_iron.usables]
+        return [self.hay_fire.usable, *(contact.usable for contact in self.contacts), *self.fresh_dead_quest.usables, *self.paper_trail.usables, *self.cold_iron.usables]
 
     def local(self, kind, marker, **clothes):
         person = kind(self.loader, self.level.root)
@@ -140,14 +167,21 @@ class LowerEsk(FieldMission):
         self.close("OBJECTIVES:", self.message, self.objectives, "Click or press E to begin", self.begin)
 
     def advance_place(self, dt):
-        self.ruin_fire.advance(dt, self.app.camera.getPos(self.level.root))
+        eyes = self.app.camera.getPos(self.level.root)
+        self.ruin_fire.advance(dt, eyes)
+        self.hay_fire.advance(dt, eyes)
         for local in self.townsfolk:
-            local.advance(dt)
+            local.advance(dt, self.hay_fire.lead(local))
+        self.crowd.advance(dt)
+        if self.crowd.blood_spilled and self.street_fights:
+            self.discuss_street_fights()
 
     def stop(self):
         self.ruin_fire.remove()
+        self.hay_fire.remove()
         for body in self.fresh_dead:
             body.remove()
         for local in self.townsfolk:
             local.remove()
+        self.crowd.remove()
         super().stop()

@@ -3,13 +3,13 @@ import heapq
 
 
 class Pathways:
-    def __init__(self, level, sight, tall):
+    def __init__(self, level, sight, tall, kind="Way"):
         self.sight = sight
         self.tall = tall
         self.farthest_link = 14.0
         self.entries, self.candidates = 6, sight.ways_searched
         self.arrived = -1
-        self.places = [marker.getPos(level.root) for marker in level.markers("Way")]
+        self.places = [marker.getPos(level.root) for marker in level.markers(kind)]
         self.links = {index: [] for index in range(len(self.places))}
         for first in self.links:
             for second in range(first + 1, len(self.places)):

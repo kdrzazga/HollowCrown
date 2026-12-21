@@ -141,3 +141,11 @@ class ContactLines:
         }
         farewell = ("Not today, smith.", [self.say(smith, "The forge stays hot. Your skull will keep.", "laugh", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")])
         return greeting, returning, topics, farewell
+
+    def street_fights(self):
+        question = "Why do people kill each other in the street?"
+        return [
+            {question: [self.say("Brother Ilsen", "It's a dangerous place, and guards don't care. They only protect government buildings.", "warn", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")]},
+            {question: [self.say("Tessaly Ruhn", "It's a dangerous place, and guards don't care. They only protect government buildings.", "check_street", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")]},
+            {question: [self.say("Master Oduvar", "It's a dangerous place, and guards don't care. They only protect government buildings.", "name_price", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")]},
+        ]

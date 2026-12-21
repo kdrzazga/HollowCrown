@@ -16,9 +16,9 @@ The first mission of Act II and the start of the hub city.
   4. Tell him about the blue dust (40 XP, `story["ilsen"] = "trusted"`, whole map) or keep it back (20 XP, `"wary"`, upper tunnels only). The map is only a story flag so far.
 - Finishing the quest banks the XP, so dying later doesn't undo it. Dying before that restarts the quest. The opening scenes play once per playthrough.
 - Second quest, The Paper Trail (`paper_trail.py`), given by Tessaly Ruhn under "What do you want?":
-  1. She gives Aldren a pass for the Chancery (`chancery.py`), the building next to the tavern sign. With it the sentry tolerates him in the front office. Without it, behind the counter, or with a weapon drawn, a sentry who sees him within 7 m attacks.
+  1. She gives Aldren a pass for the Chancery (`chancery.py`), the building next to the tavern sign. With it the sentry tolerates him in the front office. Without it, behind the counter, or with a weapon drawn, a sentry who sees him within 7 m shouts "Leave! Now!" and gives him 5 seconds to stop trespassing before attacking. Sentries give up and return to their posts once he leaves the building, or 12 m outside it if he has wounded one. Exception: if a sentry has caught him and he has the keys, leaving does not help, and the sentries hunt him through the whole city until he or they are dead. Stealing the keys unseen has no such consequence.
   2. Take the keys from the board behind the counter. The way round the right end and along the back wall is outside the sentry's view.
-  3. Unlock the records room: the inner door faces the second sentry, the side door in the alley comes in behind the shelves. Ironhand breaks both doors without keys.
+  3. Unlock the records room: the inner door behind the counter, or the side door in the alley, behind the shelves. Both sentries stand in the front office. Ironhand breaks both doors without keys. The first door opened earns 10 XP.
   4. Take the papers (10 XP): the Royal Alchemy Archive signed for the dead, and forty living people are listed for the next trial.
   5. Hand over everything (20 XP, `story["tessaly"] = "paid"`) or burn the names first (40 XP, `"respected"`). Never alarming a sentry earns 30 XP more; alarming them but killing none earns 15.
 - Two of Tessaly's lines are lies that Truthsight reveals.
@@ -37,3 +37,25 @@ Build the level after changing markers:
 Console shortcuts (TAB): `level2.1 option A` (Caelan turned in, died), `level2.1 option B` (helped to escape, died), `level2.1 option C` (saved, hiding). Or start with `main.py w 4`.
 
 All voiced lines use the stub `acts/act1/ravenmoor_abbey/resources/disturb.mp3`.
+
+## The hay fire
+
+`hay_yard.py` builds a yard behind the Chancery, reached through the alley beside it, with a haystack under two barred windows. The windows open into a back corridor that joins the keys room; the archive beside the corridor has no window. `hay_fire.py` runs the fire, `game/smoke.py` the smoke.
+
+- E at the haystack sets it on fire (15 XP). The fire and smoke last until the end of the mission.
+- Smoke fills the yard, the corridor, the alley, the keys room and the street in front within 30 seconds. It enters the archive only once one of its doors is open, and fills it in 20 seconds.
+- After 45 seconds both sentries and both clerks run out and wait in the street towards the square.
+- In the smoke Aldren coughs (`game/resources/cough.wav`, made by `game/build_cough_sound.py`) and loses 1 health every 3 seconds, but not during talks.
+- Taking the papers after lighting the fire earns 20 XP on top of the usual 10.
+
+## Townsfolk
+
+Besides the seven who stand still and the two Chancery clerks, 25 people stroll between the `Stroll_*` markers (`game/crowd.py`). They stop to chat with each other, with the seven, and with Ilsen, Tessaly and Oduvar.
+
+- 23 of them are men with a dagger at the belt, 2 are women. With the two women who stand still, the town has 4 women besides Tessaly.
+- Two or three people chat together. Every 5 minutes, one chat between men (the nearest to Aldren) turns into a knife fight to the death (`game/brawl.py`). Everybody fights everybody until one is left; he sheathes his dagger and walks away, and the bodies stay. If no such chat is going on, the fight waits for the next one. Others keep 5 m away, and Aldren can't hit or be hit.
+- Once the first fight starts, Ilsen, Tessaly and Oduvar can be asked about the street fights.
+- A chat ends when Aldren comes within 5 m of it, and everyone in it walks off, away from him.
+- Nobody walks up to a contact while Aldren is within 9 m of that contact.
+- Strollers have no collision and step aside for Aldren, so they can't block him.
+- Strollers more than 45 m away are hidden and stand still.

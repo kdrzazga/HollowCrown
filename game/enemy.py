@@ -1,4 +1,4 @@
-from panda3d.core import BitMask32, CollisionCapsule, CollisionNode, Vec3
+from panda3d.core import BitMask32, CollisionCapsule, CollisionNode, Point3, Vec3
 
 from game.combatant import Blow, Combatant
 from game.walker import Walker
@@ -35,6 +35,7 @@ class Enemy(Combatant):
         self.side = "rebels"
         self.seeing_distance, self.seeing_half_angle = 7.0, 70.0
         self.visible_distance = 40.0
+        self.tracking_distance = 0.0
         self.spreading_pace = 8.0
         self.route = []
         self.route_found = False
@@ -278,13 +279,43 @@ class Sentry(BribedGuard):
         super().__init__(character, marker, level)
         self.full_health = self.health = 70.0
         self.height = 1.75
-        self.barring = False
+        self.post, self.post_heading = Point3(self.place), self.heading
+        self.post_reach = 0.5
+        self.haste = 0.0
+        self.watched = None
 
     def notices(self, stranger, sight):
-        if not self.barring:
-            return super().notices(stranger, sight)
-        near = stranger.alive and self.distance_to(stranger.place) < self.seeing_distance
-        return near and abs(self.bearing(stranger.place)) < self.seeing_half_angle and sight.sees(self.place, stranger.place)
+        return False
+
+    def spots(self, hero, sight):
+        if not self.exposed or not hero.alive or hero.concealed or self.distance_to(hero.place) > self.seeing_distance:
+            return False
+        return abs(self.bearing(hero.place)) < self.seeing_half_angle and sight.sees(self.place, hero.place)
+
+    def lower_weapon(self):
+        if self.character.armed and not self.character.action:
+            self.character.toggle_sword()
+
+    def act(self, dt, battle):
+        super().act(dt, battle)
+        if self.rival or self.character.action:
+            return
+        if self.watched is not None:
+            self.turn_to(self.watched, dt)
+        elif self.distance_to(self.post) > self.post_reach:
+            self.look_ahead(self.post, dt, battle)
+            self.walk_to(self.next_place(self.post, dt, battle), self.haste, dt)
+        else:
+            self.heading += ((self.post_heading - self.heading + 180) % 360 - 180) * min(1.0, self.turn_pace * dt)
+
+    def hurry_to(self, marker):
+        root = self.level.root
+        self.post, self.post_heading = marker.getPos(root), marker.getH(root)
+        self.haste = self.running_distance * 2
+
+    def stand_down(self):
+        self.alarmed = False
+        self.watched = None
 
 
 class Dog(Enemy):

@@ -47,6 +47,84 @@
     "speed": 0.0,
     "events": {}
   },
+  "idle_armed": {
+    "frames": 90,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
+  "walk_armed": {
+    "frames": 30,
+    "loops": true,
+    "speed": 1.2097,
+    "events": {}
+  },
+  "run_armed": {
+    "frames": 20,
+    "loops": true,
+    "speed": 3.2083,
+    "events": {}
+  },
+  "draw": {
+    "frames": 48,
+    "loops": false,
+    "speed": 0.0,
+    "events": {
+      "sword_to_hand": 13
+    }
+  },
+  "sheathe": {
+    "frames": 48,
+    "loops": false,
+    "speed": 0.0,
+    "events": {
+      "sword_to_sheath": 35
+    }
+  },
+  "slash": {
+    "frames": 21,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "hit": [
+        6,
+        10
+      ]
+    }
+  },
+  "stab": {
+    "frames": 19,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "hit": [
+        6,
+        10
+      ]
+    }
+  },
+  "flurry": {
+    "frames": 41,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "hit": [
+        6,
+        10
+      ],
+      "second_hit": [
+        12,
+        17
+      ],
+      "third_hit": [
+        24,
+        28
+      ]
+    }
+  },
   "death_back": {
     "frames": 38,
     "loops": false,

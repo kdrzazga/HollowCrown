@@ -524,9 +524,14 @@ class Swordsman(BladeFighter):
         super().__init__(loader, parent, folder, name, "Sword")
 
 
-class KnifeFighter(BladeFighter):
+class KnifeCarrier(BladeFighter):
     def __init__(self, loader, parent, folder, name):
         super().__init__(loader, parent, folder, name, "Dagger")
+
+
+class KnifeFighter(KnifeCarrier):
+    def __init__(self, loader, parent, folder, name):
+        super().__init__(loader, parent, folder, name)
         self.throwing_knife = Projectile(self, parent, "ThrowingKnife", "grip.L")
         self.throwing_knife.spin = 1500.0
 

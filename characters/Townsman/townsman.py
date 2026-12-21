@@ -1,9 +1,9 @@
 from pathlib import Path
 
-from common.runtime.townsfolk import Townsfolk
+from common.runtime.townsfolk import ArmedTownsfolk
 
 
-class Townsman(Townsfolk):
+class Townsman(ArmedTownsfolk):
     def __init__(self, loader, parent):
         headgear = {"bare head": ["Hair.{face}"], "felt hat": ["Hat", "Hair.{face}"], "cap": ["Cap", "Hair.{face}"], "coif": ["Coif"]}
         layers = {"tunic": [], "apron": ["Apron"], "hood": ["HoodCape"]}

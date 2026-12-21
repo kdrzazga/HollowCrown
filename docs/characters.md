@@ -25,7 +25,7 @@ Design draft. Details marked *(proposal)* are additions that are not in the scen
 | Crown soldier | Round shield on the left arm, helm with a nose guard, knee-length surcoat | Crimson, mail grey, gilt | Gold crown on chest and shield |
 | Lantern Warden | Helm shaped like an eight-sided lantern, full plate, cape to the shins | Bright steel, midnight blue, brass | Small lit lantern at the right hip |
 | Unbound rebel | Thin, torn hems, club raised at his side | Dirty linen, rust neck rag | Broken shackle on his left wrist |
-| Townsman | Knee-length tunic, low boots, felt hat or cap | Plain plant dyes: moss, rust, slate, ochre, undyed | None, so that he blends into a crowd |
+| Townsman | Knee-length tunic, low boots, felt hat or cap | Plain plant dyes: moss, rust, slate, ochre, undyed | Dagger in a belt sheath |
 | Synod member | Veiled head, circlet, floor-length robe with wide sleeves | Black, dusky violet, silver | Silver bell, stole in the colour of the office |
 | Gilded Hand envoy | High fan collar, narrow waist, wide sleeves | Dark green, gold, ember | Gilded right hand |
 | Aldren's brother | Aldren's head, knee-length shift, bare limbs | Pale linen | Numbered brass tag |

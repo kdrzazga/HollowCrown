@@ -6,11 +6,17 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from common.modelling.character import SwordsmanBuilder
 from common.modelling.crowdplay import WalkingStyle, relaxed_attitude
 from common.modelling.faces import LongFace, LongNose, Receding
 from common.modelling.head import CHIN_HEIGHT, VariedHead
+from common.modelling.fallplay import Backward, Death, Forward
+from common.modelling.knifeplay import DrawDagger, Flurry, KnifeHold, Slash, Stab, knife_guard
+from common.modelling.motions import Run, Walk
 from common.modelling.sculpting import bump, fractal_noise, monotone_curve, smoothstep, superellipse, value_noise
+from common.modelling.swordplay import Armed, Guard, SheatheSword
 from common.modelling.townsfolk import CoifShape, TownsfolkBuilder, TownsfolkOutfit
+from common.modelling.weapons import Dagger
 
 
 class TownsmanHead(VariedHead):
@@ -296,9 +302,22 @@ class TownsmanOutfit(TownsfolkOutfit):
         self.builder.add_tube("HoodCapePeak", down, np.stack([np.interp(fall, [0, 0.4, 0.9, 1], [0.088, 0.072, 0.026, 0.004]), np.interp(fall, [0, 0.4, 0.9, 1], [0.028, 0.030, 0.016, 0.003])], 1), self.m["over"], ["chest"], 30, lambda t, a: 0.0040 * np.sin(a * 5 + t * 5) * (1 - t), rows=34)
 
 
-class TownsmanBuilder(TownsfolkBuilder):
+class TownsmanBuilder(TownsfolkBuilder, SwordsmanBuilder):
     def __init__(self):
         super().__init__("Townsman", Path(__file__).resolve().parent, ("Hat", "Cap", "Coif.5", "Coif"), ("Apron", "HoodCape"))
+        self.separate_groups = (*self.separate_groups, "Scabbard")
+
+    def create_weapon(self):
+        return Dagger(mouth=(0.200, -0.075, 1.045), direction=(0.110, 0.550, -0.800), flat_hint=(1, 0, 0))
+
+    def create_motions(self):
+        draw = DrawDagger(self.weapon.blade_length, self.girth)
+        armed = [Guard(knife_guard()), Armed(Walk(), KnifeHold(), "walk_armed"), Armed(Run(), KnifeHold(), "run_armed")]
+        return [*super().create_motions(), *armed, draw, SheatheSword(draw), Slash(), Stab(), Flurry()]
+
+    def create_falls(self):
+        guard = self.fighting_guard()
+        return [Death(guard, Backward()), Death(guard, Forward())]
 
     def shoulder_shift(self):
         return 0.010

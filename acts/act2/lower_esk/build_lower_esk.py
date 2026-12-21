@@ -7,6 +7,7 @@ sys.path[:0] = str(folder), str(folder.parents[2])
 from chancery import Chancery
 from game.modelling.level_builder import LevelBuilder
 from game.modelling.masonry import Masonry
+from hay_yard import HayYard
 from moor import MoorWreck
 
 
@@ -28,6 +29,7 @@ class LowerEskBuilder(LevelBuilder):
         self.biers, self.bier_y = (76.0, 80.0, 84.0, 88.0), -21.2
         self.chancery = Chancery(self.part, self.marker)
         self.wreck = MoorWreck(self.part, self.marker)
+        self.yard = HayYard(self.part, self.marker)
         self.north_houses = (
             (2.0, 9.0, 6.5), (11.5, 7.0, 8.0), (19.5, 10.0, 6.0), (30.5, 6.5, 7.5), (38.0, 5.5, 6.0),
             (67.0, 8.0, 7.0),
@@ -44,6 +46,7 @@ class LowerEskBuilder(LevelBuilder):
         self.build_square()
         self.chancery.build()
         self.wreck.build()
+        self.yard.build()
         self.build_catacomb_door()
         self.build_forge()
         self.build_catacombs()
@@ -68,9 +71,9 @@ class LowerEskBuilder(LevelBuilder):
         for y in (self.gate[0] - 1.6, self.gate[1] + 1.6):
             towers.block((0.6, y, 0), (3.2, 2.6, self.wall_height + 2.5), "sandstone")
         edges = self.part("Solid_TownEdge")
-        edges.box((1.2, 94), (24, 24.6), (0, self.wall_height), "sandstone")
+        edges.box((1.2, self.yard.x[0]), (24, 24.6), (0, self.wall_height), "sandstone")
         edges.box((1.2, 94), (-24.6, -24), (0, self.wall_height), "sandstone")
-        edges.box((94, 94.6), (-24, 24), (0, self.wall_height), "sandstone")
+        edges.box((94, 94.6), (-24, self.yard.y[1]), (0, self.wall_height), "sandstone")
         moor = self.part("Solid_ApproachEdge")
         moor.box((-40.6, -40), (-24, 24), (0, 3.0), "sandstone")
         moor.box((-40, 0), (24, 24.6), (0, 3.0), "sandstone")
@@ -217,6 +220,7 @@ class LowerEskBuilder(LevelBuilder):
         x, y = self.ruin
         self.chancery.place_markers()
         self.wreck.place_markers()
+        self.yard.place_markers()
         self.marker("Start_Player", (-26.0, 0.0, 0), -90)
         self.marker("ArrivalEnd", (20.0, 0.0, 0))
         self.marker("Ilsen", (87.0, -5.1, 0), 0)
@@ -237,6 +241,13 @@ class LowerEskBuilder(LevelBuilder):
             self.marker(f"Folk_{number}", (fx, fy, 0), heading)
         for index, place in enumerate(self.ways(), 1):
             self.marker(f"Way_{index}", place)
+        for index, place in enumerate(self.promenade(), 1):
+            self.marker(f"Stroll_{index}", place)
+
+    def promenade(self):
+        street = [(float(x), y, 0) for x in range(7, 92, 8) for y in (-2.4, 2.4)]
+        square = [(x, y, 0) for x, y in ((47.0, 6.0), (47.0, -6.5), (63.0, 6.5), (63.0, -6.5), (47.5, 9.0), (53.0, 9.0), (57.5, -9.0), (62.5, -9.0), (55.0, 6.5), (55.0, -6.0))]
+        return street + square + [(2.8, 0.0, 0), (-4.0, -1.2, 0), (-10.0, 1.4, 0)]
 
     def ways(self):
         street = [(-30.0, 0.0, 0), (-12.0, 0.0, 0), (-2.0, 0.0, 0), (4.0, 0.0, 0)]
@@ -247,7 +258,7 @@ class LowerEskBuilder(LevelBuilder):
         floor = self.crypt_floor
         hall = [(82.9, -12.6, floor), (72.6, -17.4, floor), (72.6, -14.4, floor)]
         hall += [(x, y, floor) for x in (76.0, 80.0, 84.0, 88.0) for y in (-14.3, -17.4, -20.1)]
-        return street + crypt_house + hall + self.chancery.ways() + self.wreck.ways()
+        return street + crypt_house + hall + self.chancery.ways() + self.wreck.ways() + self.yard.ways()
 
 
 if __name__ == "__main__":

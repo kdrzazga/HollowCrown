@@ -28,7 +28,9 @@ class Conversation:
         self.letters_read = 18.0
         self.spoken = 0
         self.since_line, self.since_voice = 0.0, 0.0
-        self.width, self.height, self.margin = 2.10, 0.52, 0.06
+        self.usual_choices, self.choice_height = 4, 0.08
+        extra_choices = max(0, len(self.choices) - self.usual_choices)
+        self.width, self.height, self.margin = 2.10, 0.52 + extra_choices * self.choice_height, 0.06
         gold, white = (0.93, 0.76, 0.42, 1), (1, 1, 1, 1)
         self.panel = DirectFrame(parent=app.a2dBottomCenter, pos=(0, 0, 0.05), frameColor=(0.04, 0.03, 0.04, 0.82), frameSize=(-self.width / 2, self.width / 2, 0, self.height))
         left = self.margin - self.width / 2

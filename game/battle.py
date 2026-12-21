@@ -183,7 +183,7 @@ class Battle:
     def efforts(self, enemy):
         for rival in self.rivals_of(enemy):
             distance = enemy.distance_to(rival.place)
-            if rival.alive and distance < self.hunting_distance:
+            if rival.alive and distance < max(self.hunting_distance, enemy.tracking_distance):
                 yield distance * (self.loyalty if rival is self.choices.get(enemy) else 1.0), rival
 
     def choose_attackers(self):

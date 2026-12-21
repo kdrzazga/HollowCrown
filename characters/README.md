@@ -132,7 +132,8 @@ GuardDog
 | `StanceFighter` → `GuardDog` | A fighter without a weapon |
 | `Choir` | Seven light models cast in ley-iron that move and speak together |
 | `LowDetailLoader` | Loads `<Name>.low.glb` where there is one, in `low_detail.py` |
-| `Villager` → `Townsfolk` → `Townsman`, `Townswoman` | Villagers with a wardrobe and five shared dye colours |
+| `Villager` → `Townsfolk` → `Townswoman` | Villagers with a wardrobe and five shared dye colours |
+| `Townsfolk` + `KnifeCarrier` → `ArmedTownsfolk` → `Townsman` | A townsman who gestures like a villager and fights with a dagger from his belt |
 | `StanceFighter` → `GunnarHollis` | Stays on one knee after an overload until he gets a new gait |
 | `CharacterViewer` → `FighterViewer` → `SwordsmanViewer`, `KnifeFighterViewer`, `ClubmanViewer`, `CrossbowHunterViewer`, `HeavyFighterViewer` | Test application for any character |
 | `CharacterViewer` → `VillagerViewer` | Test application for a character with gestures |

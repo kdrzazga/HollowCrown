@@ -10,7 +10,7 @@ from direct.gui.DirectGui import DirectFrame
 from direct.gui.OnscreenText import OnscreenText
 from panda3d.core import AmbientLight, CardMaker, DirectionalLight, Point2, Point3, TextNode, Vec3
 
-from common.runtime.character import Fighter
+from common.runtime.character import Fighter, Villager
 from common.runtime.low_detail import LowDetailLoader
 from common.runtime.viewer import CharacterViewer
 from duel import ArmedCombatant, Duel, ImmortalDog, ImmortalRebel, UnarmedCombatant
@@ -39,7 +39,7 @@ class LineBattle:
     def create_duel(self, loader, parent, entry, x):
         character_class, steps, opponent_class = entry
         character = character_class(loader, parent)
-        combatant = ArmedCombatant if isinstance(character, Fighter) else UnarmedCombatant
+        combatant = ArmedCombatant if isinstance(character, Fighter) and not isinstance(character, Villager) else UnarmedCombatant
         fighter = combatant(character, Vec3(x, self.line_gap, 0), 0)
         opponent = opponent_class(loader, parent)
         opponent.wardrobe.wear_random(self.looks)

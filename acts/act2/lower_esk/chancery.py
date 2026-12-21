@@ -13,11 +13,15 @@ class Chancery:
         self.records_door = House(1, (83.0, self.partition[0]), 2, 2, 3, "north", 0, ())
         self.side_door = House(2, (self.x[0], 17.0), 2, 2, 3, "east", 0, ())
         self.keys = KeyRing(part, marker, (78.0, self.counter_y[1], 1.58))
-        self.shelves = ((78.5, 88.5), (16.4, 16.9)), ((78.5, 86.0), (18.6, 19.1))
-        self.desk = 88.5, 20.7
+        self.shelves = ((78.5, 85.4), (16.4, 16.9)), ((78.5, 85.4), (18.6, 19.1))
+        self.desk = 86.8, 20.7
+        self.archive_edge = 88.2, 88.5
+        self.windows = (89.0, 89.9), (90.3, 91.2)
+        self.sill, self.lintel = 1.1, 2.4
 
     def build(self):
         self.build_shell()
+        self.build_windows()
         self.build_doors()
         self.build_office()
         self.build_records()
@@ -27,11 +31,12 @@ class Chancery:
         wall, full = self.wall, (0, self.height)
         shell = Masonry(self.part("Solid_ChanceryWalls"))
         shell.wall_along_x(self.x, (south, south + wall), full, "sandstone", [(83.4, 84.6, 0, 2.4)])
-        shell.wall_along_x(self.x, (north - wall, north), full, "sandstone")
+        shell.wall_along_x(self.x, (north - wall, north), full, "sandstone", [(*window, self.sill, self.lintel) for window in self.windows])
         shell.wall_along_y((west, west + wall), (south + wall, north - wall), full, "sandstone", [(17.4, 18.6, 0, 2.15)])
         shell.wall_along_y((east - wall, east), (south + wall, north - wall), full, "sandstone")
         inner = Masonry(self.part("Solid_ChanceryPartition"))
-        inner.wall_along_x((west + wall, east - wall), self.partition, full, "ochreplaster", [(83.4, 84.6, 0, 2.15)])
+        inner.wall_along_x((west + wall, self.archive_edge[1]), self.partition, full, "ochreplaster", [(83.4, 84.6, 0, 2.15)])
+        inner.wall_along_y(self.archive_edge, (self.partition[1], north - wall), full, "ochreplaster")
         self.part("Solid_ChanceryCeiling").box((west + wall, east - wall), (south + wall, north - wall), (self.height - 0.2, self.height), "planks")
         self.part("Decor_ChanceryRoof").gable_roof(self.x, self.y, self.height, self.height + 3.0, "roof", "sandstone")
         self.part("Decor_ChanceryFloor").box((west + wall, east - wall), (south + wall, north - wall), (0, 0.02), "planks")
@@ -39,6 +44,17 @@ class Chancery:
         front.box((83.0, 85.0), (south - 0.06, south), (2.6, 3.3), "brass")
         for x in (79.5, 88.5):
             front.box((x - 0.5, x + 0.5), (south - 0.06, south), (1.5, 2.9), "iron")
+
+    def build_windows(self):
+        north = self.y[1]
+        bars, frames = self.part("Solid_ChanceryBars"), self.part("Decor_ChanceryWindows")
+        for west, east in self.windows:
+            for share in (0.25, 0.5, 0.75):
+                bars.block((west + (east - west) * share, north - 0.15, self.sill), (0.04, 0.04, self.lintel - self.sill), "iron")
+            frames.box((west - 0.12, east + 0.12), (north, north + 0.06), (self.sill - 0.12, self.sill), "darkgreywood")
+            frames.box((west - 0.12, east + 0.12), (north, north + 0.06), (self.lintel, self.lintel + 0.12), "darkgreywood")
+            for x in (west - 0.12, east):
+                frames.box((x, x + 0.12), (north, north + 0.06), (self.sill, self.lintel), "darkgreywood")
 
     def build_doors(self):
         for number, door in enumerate((self.records_door, self.side_door), 1):
@@ -74,14 +90,14 @@ class Chancery:
         self.keys.place_markers()
         self.marker("ChanceryPapers", (*self.desk, 0.95))
         self.marker("Sentry_1", (86.5, 5.6, 0), 90)
-        self.marker("Sentry_2", (80.5, 14.5, 0), -90)
+        self.marker("Sentry_2", (78.6, 5.6, 0), -90)
         self.marker("Clerk_1", (80.5, 11.35, 0), 180)
         self.marker("Clerk_2", (87.5, 11.35, 0), 180)
-        for number, (x, y) in enumerate(((81.0, 7.5), (88.0, 8.5), (81.0, 15.2), (88.0, 19.0)), 1):
+        for number, (x, y) in enumerate(((81.0, 7.5), (88.0, 8.5), (81.0, 15.2), (86.8, 19.0), (90.1, 18.0)), 1):
             self.marker(f"Light_Chancery_{number}", (x, y, 3.2))
 
     def ways(self):
         return [(x, y, 0) for x, y in (
             (84.0, 3.4), (84.0, 6.4), (88.0, 8.4), (90.9, 9.0), (90.9, 12.3), (87.0, 12.4), (84.0, 12.4), (80.0, 12.4), (84.0, 14.7), (80.0, 15.0), (77.6, 15.0),
-            (88.0, 14.8), (90.0, 15.2), (90.0, 17.75), (84.0, 17.75), (77.7, 17.9), (77.7, 20.3), (83.0, 20.3), (87.0, 19.6), (75.8, 17.9), (75.8, 10.5), (75.8, 3.4),
+            (86.8, 14.8), (86.8, 17.75), (84.0, 17.75), (77.7, 17.9), (77.7, 20.3), (83.0, 20.3), (86.8, 19.6), (90.1, 15.0), (90.1, 20.0), (75.8, 17.9), (75.8, 10.5), (75.8, 3.4),
         )]
