@@ -39,13 +39,12 @@ class Assault(TalkPlot):
         self.knight, self.warden_name, self.marksman_name = "Ser Aldren Vey", "Lantern Warden", "Ser Mara Venn"
         self.brother = "Yes, he was talking to my brother, Caelan"
         self.nobody = "No, no idea."
-        self.stub = "acts/act1/ravenmoor_abbey/resources/disturb.mp3"
         self.contacts = {self.brother: "caelan", self.nobody: "unknown"}
         self.replies = {
-            self.brother: Line(self.warden_name, "Caelan Vey and the spy of Unbounded. Interesting!", mp3=self.stub),
-            self.nobody: Line(self.warden_name, "It would be weird if he acted alone.", mp3=self.stub),
+            self.brother: Line(self.warden_name, "Caelan Vey and the spy of Unbounded. Interesting!", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            self.nobody: Line(self.warden_name, "It would be weird if he acted alone.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
         }
-        self.recordings = {self.brother: self.stub, self.nobody: self.stub}
+        self.recordings = {self.brother: "acts/act1/ravenmoor_abbey/resources/disturb.mp3", self.nobody: "acts/act1/ravenmoor_abbey/resources/disturb.mp3"}
         self.stage = self.wait_for_knight
 
     @property
@@ -58,19 +57,19 @@ class Assault(TalkPlot):
 
     def opening_lines(self):
         return [
-            Line(self.warden_name, "We heard Koobah was involved in conspiracy", mp3=self.stub),
-            Line(self.knight, "Yes", mp3=self.stub),
-            Line(self.warden_name, "Did you saw this Koobah talking to anyone before this action?", mp3=self.stub),
+            Line(self.warden_name, "We heard Koobah was involved in conspiracy", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.knight, "Yes", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.warden_name, "Did you saw this Koobah talking to anyone before this action?", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
         ]
 
     def closing_lines(self, answer):
         return [
             Line(self.knight, answer, mp3=self.recordings[answer]),
             self.replies[answer],
-            Line(self.warden_name, "Anyway, we are at the abbey now. Our intelligence says, the leader of Unbounded is hiding here. Probably he took monks as hostages.", mp3=self.stub),
-            Line(self.warden_name, "We need to be careful. Your orders are to kill any Unbounded at sight, like usual. We will support you.", mp3=self.stub),
-            Line(self.warden_name, "We will go thru the main gate. Cover us, using your crossbow.", mp3=self.stub),
-            Line(self.marksman_name, "I'll stay back. I don't walk into gates.", mp3=self.stub),
+            Line(self.warden_name, "Anyway, we are at the abbey now. Our intelligence says, the leader of Unbounded is hiding here. Probably he took monks as hostages.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.warden_name, "We need to be careful. Your orders are to kill any Unbounded at sight, like usual. We will support you.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.warden_name, "We will go thru the main gate. Cover us, using your crossbow.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.marksman_name, "I'll stay back. I don't walk into gates.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
         ]
 
     def wait_for_knight(self, dt, intent):

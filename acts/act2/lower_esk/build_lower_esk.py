@@ -4,8 +4,10 @@ from pathlib import Path
 folder = Path(__file__).resolve().parent
 sys.path[:0] = str(folder), str(folder.parents[2])
 
+from chancery import Chancery
 from game.modelling.level_builder import LevelBuilder
 from game.modelling.masonry import Masonry
+from moor import MoorWreck
 
 
 class LowerEskBuilder(LevelBuilder):
@@ -19,13 +21,16 @@ class LowerEskBuilder(LevelBuilder):
         self.square = (44.0, 66.0), (-14.0, 14.0)
         self.ruin = -280.0, 0.0
         self.crypt_house = (82.5, 92.5), (-14.0, -6.0)
-        self.crypt_stairs = (91.0, 85.0), (-13.4, -11.8)
-        self.crypt_floor = -4.0
+        self.crypt_stairs = (91.0, 83.2), (-13.4, -11.8)
+        self.crypt_steps = 26
+        self.crypt_floor = -5.5
         self.catacombs = (70.0, 92.5), (-23.0, -11.2)
         self.biers, self.bier_y = (76.0, 80.0, 84.0, 88.0), -21.2
+        self.chancery = Chancery(self.part, self.marker)
+        self.wreck = MoorWreck(self.part, self.marker)
         self.north_houses = (
             (2.0, 9.0, 6.5), (11.5, 7.0, 8.0), (19.5, 10.0, 6.0), (30.5, 6.5, 7.5), (38.0, 5.5, 6.0),
-            (67.0, 8.0, 7.0), (76.0, 7.0, 8.5), (84.0, 8.0, 6.0),
+            (67.0, 8.0, 7.0),
         )
         self.south_houses = (
             (2.0, 7.5, 7.0), (10.5, 9.0, 6.0), (21.0, 8.0, 8.0), (30.0, 13.0, 6.5),
@@ -37,6 +42,8 @@ class LowerEskBuilder(LevelBuilder):
         self.build_city_wall()
         self.build_houses()
         self.build_square()
+        self.chancery.build()
+        self.wreck.build()
         self.build_catacomb_door()
         self.build_forge()
         self.build_catacombs()
@@ -133,18 +140,18 @@ class LowerEskBuilder(LevelBuilder):
         walls.wall_along_y((west - 0.4, west), (south, north), (floor, ceiling), "tuff")
         walls.wall_along_y((east, east + 0.4), (south, north), (floor, ceiling), "tuff")
         (top, bottom), side = self.crypt_stairs
-        self.part("Solid_CatacombStairs").stairs((top, 0), -1, side, 20, (top - bottom) / 20, floor / 20, floor, "tuff")
+        self.part("Solid_CatacombStairs").stairs((top, 0), -1, side, self.crypt_steps, (top - bottom) / self.crypt_steps, floor / self.crypt_steps, floor, "tuff")
         pillars = self.part("Solid_CatacombPillars")
         for x in range(74, 91, 4):
             for y in (-15.6, -19.2):
                 pillars.block((x, y, floor), (0.7, 0.7, ceiling - floor), "tuff")
         niches = self.part("Decor_CatacombNiches")
         for x in range(71, 92, 2):
-            for level in (0.4, 1.3, 2.2):
+            for level in (0.4, 1.3, 2.2, 3.1):
                 niches.box((x + 0.15, x + 1.65), (south, south + 0.05), (floor + level, floor + level + 0.6), "iron")
                 niches.block((x + 0.9, south + 0.25, floor + level), (1.2, 0.35, 0.12), "bone")
         for y in range(-22, -12, 2):
-            for level in (0.6, 1.6):
+            for level in (0.6, 1.6, 2.6):
                 niches.box((west, west + 0.05), (y + 0.15, y + 1.65), (floor + level, floor + level + 0.6), "iron")
                 niches.block((west + 0.25, y + 0.9, floor + level), (0.35, 1.2, 0.1), "bone")
         biers = self.part("Solid_CatacombBiers")
@@ -201,16 +208,20 @@ class LowerEskBuilder(LevelBuilder):
         self.marker("Light_Forge", (49.4, -12.9, 1.4))
         self.marker("Light_CryptHouse", (87.5, -9.5, 2.6))
         for number, (x, y) in enumerate(((88.0, -17.4), (80.0, -17.4), (72.5, -17.4), (84.0, -21.6)), 1):
-            self.marker(f"Light_Crypt_{number}", (x, y, self.crypt_floor + 2.2))
+            self.marker(f"Light_Crypt_{number}", (x, y, self.crypt_floor + 2.6))
         x, y = self.ruin
         for number, (dx, dy) in enumerate(((-6, 5), (6, 5)), 1):
             self.marker(f"Light_Ruin_{number}", (x + dx, y + dy, 1.2))
 
     def place_markers(self):
         x, y = self.ruin
+        self.chancery.place_markers()
+        self.wreck.place_markers()
         self.marker("Start_Player", (-26.0, 0.0, 0), -90)
         self.marker("ArrivalEnd", (20.0, 0.0, 0))
-        self.marker("Ilsen", (89.0, -5.0, 0), 0)
+        self.marker("Ilsen", (87.0, -5.1, 0), 0)
+        for number, (post_x, post_y) in enumerate(((89.0, -7.6), (89.0, -9.6)), 1):
+            self.marker(f"Carrier_{number}", (post_x, post_y, 0), 180)
         self.marker("Tessaly", (72.5, 3.8, 0), 160)
         self.marker("Oduvar", (48.2, -10.9, 0), 10)
         self.marker("CatacombEntry", (87.0, -15.0, self.crypt_floor))
@@ -232,7 +243,11 @@ class LowerEskBuilder(LevelBuilder):
         street += [(float(x), 0.0, 0) for x in range(14, 92, 10)]
         (west, east), (south, north) = self.square
         street += [(west + 4, north - 7, 0), (west + 4, south + 7, 0), (east - 4, north - 7, 0), (east - 4, south + 7, 0)]
-        return street
+        crypt_house = [(89.0, -2.0, 0), (89.0, -7.4, 0), (89.0, -9.8, 0), (91.6, -10.4, 0), (91.4, -12.6, 0)]
+        floor = self.crypt_floor
+        hall = [(82.9, -12.6, floor), (72.6, -17.4, floor), (72.6, -14.4, floor)]
+        hall += [(x, y, floor) for x in (76.0, 80.0, 84.0, 88.0) for y in (-14.3, -17.4, -20.1)]
+        return street + crypt_house + hall + self.chancery.ways() + self.wreck.ways()
 
 
 if __name__ == "__main__":

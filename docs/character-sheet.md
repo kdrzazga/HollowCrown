@@ -25,7 +25,7 @@ Five slots from the scenario. Waking a slot costs 4 points and picks one of its 
 | Graft | Rank I | Rank II |
 |---|---|---|
 | Soulsight (Eyes) | Z switches it on and off: enemies within 20 m glow through walls, amber when calm, red when alarmed | 40 m |
-| Truthsight (Eyes) | A line marked `lie=True` shows "(Truthsight: a lie)" beside the speaker's name. No line is marked yet | Same |
+| Truthsight (Eyes) | A line marked `lie=True` shows "(Truthsight: a lie)" beside the speaker's name. So far two of Tessaly Ruhn's lines are | Same |
 | Ironhand (Arms) | Breaks any locked door without keys | Sword blows can no longer be blocked. Throwing bodies is not built |
 | Wardweave (Arms) | Half of all ranged blows miss Aldren. No enemy shoots yet | All of them miss |
 | Stormstride (Legs) | Runs 20% faster. There is no hearing yet, so nothing is louder or quieter | 40% faster |

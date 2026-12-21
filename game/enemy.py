@@ -273,6 +273,20 @@ class BribedGuard(SwordBearer, Rebel):
         return
 
 
+class Sentry(BribedGuard):
+    def __init__(self, character, marker, level):
+        super().__init__(character, marker, level)
+        self.full_health = self.health = 70.0
+        self.height = 1.75
+        self.barring = False
+
+    def notices(self, stranger, sight):
+        if not self.barring:
+            return super().notices(stranger, sight)
+        near = stranger.alive and self.distance_to(stranger.place) < self.seeing_distance
+        return near and abs(self.bearing(stranger.place)) < self.seeing_half_angle and sight.sees(self.place, stranger.place)
+
+
 class Dog(Enemy):
     def __init__(self, character, marker, level):
         blows = {"bite": Blow(14, 1.55, 40), "maul": Blow(20, 1.55, 40), "pounce": Blow(16, 1.60, 35)}

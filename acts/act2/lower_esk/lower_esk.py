@@ -1,9 +1,12 @@
 from pathlib import Path
 
+from acts.act2.lower_esk.cold_iron import ColdIron
+from acts.act2.lower_esk.fresh_dead import FreshDead
 from acts.act2.lower_esk.opening import Opening
+from acts.act2.lower_esk.paper_trail import PaperTrail
 from game.blaze import Blaze
 from game.bystander import Bystander
-from game.cast import BrotherIlsen, GreyingSick, GunnarHollis, MaraVenn, MasterOduvar, TessalyRuhn, Townsman, Townswoman
+from game.cast import BrotherIlsen, CrownSoldier, DockGuard, GreyingSick, GuardDog, GunnarHollis, LanternWarden, MaraVenn, MasterOduvar, TessalyRuhn, Townsman, Townswoman
 from game.contact import Contact, ContactLines
 from game.conversation import Line
 from game.laid_body import LaidBody
@@ -15,13 +18,15 @@ from game.plot import Storyline
 class LowerEsk(FieldMission):
     def __init__(self, app):
         self.message = "The Order hunts you. Lower Esk hides thieves, smugglers and the sick, and maybe the origin of the Greying."
-        self.objectives = ["Find out where the Greying comes from.", "Stay out of the Order's reach."]
+        self.objectives = ["Talk to Brother Ilsen.", "Find out where the Greying comes from.", "Stay out of the Order's reach."]
         super().__init__(app, Path(__file__).resolve().parent / "LowerEsk.glb", self.message, self.objectives)
-        self.letter.hide()
-        self.letter.open = False
-        self.opening.arrival.after.append(self.show_objectives)
+        if self.opening:
+            self.letter.hide()
+            self.letter.open = False
+            self.opening.arrival.after.append(self.show_objectives)
 
     def prepare_place(self):
+        self.drowning_height = -8.0
         self.hero.receive_crossbow()
         self.ruin_fire = Blaze(self.level, self.places("RuinFlame"), [])
         self.ruin_light_color = (4.2, 4.2, 4.3, 1)
@@ -51,8 +56,24 @@ class LowerEsk(FieldMission):
         entry = self.level.marker("CatacombEntry").getPos(self.level.root)
         return self.player.grounded and place.z < entry.z + 0.5 and (place - entry).getXy().length() < 9.0
 
+    @property
+    def in_catacombs_depth(self):
+        return self.player.body.getZ() < self.level.marker("CatacombEntry").getZ(self.level.root) + 1.0
+
     def places(self, kind):
         return [marker.getPos(self.level.root) for marker in self.level.markers(kind)]
+
+    def create_enemies(self):
+        self.sentries = []
+        for marker in ("Sentry_1", "Sentry_2"):
+            sentry = self.battle.add_sentry(CrownSoldier(self.loader, self.level.root), self.level.marker(marker))
+            sentry.character.wardrobe.wear(headgear="nasal helm", livery="crimson")
+            self.sentries.append(sentry)
+        self.courier = self.battle.add_fallen(LanternWarden(self.loader, self.level.root), self.level.marker("Courier"), True)
+        self.courier.character.wardrobe.wear(headgear="coif")
+        if not self.app.story.get("oduvar"):
+            for marker in self.level.markers("MoorDog"):
+                self.battle.add_dog(GuardDog(self.loader, self.level.root), marker)
 
     def create_plot(self):
         self.townsfolk = [
@@ -63,10 +84,10 @@ class LowerEsk(FieldMission):
             self.local(GreyingSick, "Folk_5", face="3", stage="crusted", shift="brown"),
             self.local(Townswoman, "Folk_6", face="1", headgear="kerchief", colour="rust"),
             self.local(Townsman, "Folk_7", face="3", headgear="cap", colour="ochre"),
+            self.local(Townsman, "Clerk_1", face="4", headgear="coif", colour="slate"),
+            self.local(Townsman, "Clerk_2", face="1", headgear="cap", colour="slate"),
         ]
-        gunnar = Bystander(GunnarHollis(self.loader, self.level.root), self.level.marker("Gunnar"), self.level, self.lighting)
-        mara = Bystander(MaraVenn(self.loader, self.level.root), self.level.marker("Mara"), self.level, self.lighting)
-        self.opening = Opening(self, gunnar, mara)
+        self.opening = None if self.app.story.get("esk_opening_seen") else self.create_opening()
         lines = ContactLines()
         self.contacts = [
             self.contact(BrotherIlsen, "Ilsen", lines.ilsen()),
@@ -75,14 +96,37 @@ class LowerEsk(FieldMission):
         ]
         words = "Ser Aldren Vey: These are fresh. Days, not years. Only patches of stone on them. The Greying never kills this fast on its own."
         catacombs = Remark(self, Line("Ser Aldren Vey", words, duration=8.0), self.in_catacombs)
-        return Storyline([self.opening.hunters, self.opening.arrival, *self.contacts, catacombs])
+        self.fresh_dead_quest = self.create_fresh_dead_quest()
+        self.paper_trail = PaperTrail(self, self.contacts[1], self.sentries)
+        self.cold_iron = ColdIron(self, self.contacts[2], self.courier, self.battle.dogs)
+        scenes = [self.opening.hunters, self.opening.arrival] if self.opening else []
+        return Storyline([*scenes, *self.contacts, catacombs, self.fresh_dead_quest, self.paper_trail, self.cold_iron])
+
+    def create_opening(self):
+        gunnar = Bystander(GunnarHollis(self.loader, self.level.root), self.level.marker("Gunnar"), self.level, self.lighting)
+        mara = Bystander(MaraVenn(self.loader, self.level.root), self.level.marker("Mara"), self.level, self.lighting)
+        return Opening(self, gunnar, mara)
+
+    def create_fresh_dead_quest(self):
+        posts = [self.level.marker("Carrier_1"), self.level.marker("Carrier_2")]
+        carriers = [] if self.app.story.get("ilsen") else [DockGuard(self.loader, self.level.root) for _ in posts]
+        for carrier in carriers:
+            carrier.actor.hide()
+        return FreshDead(self, self.contacts[0], self.fresh_dead, carriers, posts)
+
+    @property
+    def tally(self):
+        quests = [self.paper_trail, self.fresh_dead_quest, self.cold_iron]
+        place = self.player.body.getPos()
+        nearby = self.fresh_dead_quest if place.z < -1.0 else self.cold_iron if place.x < 0 else self.paper_trail
+        return next((quest.tracker for quest in (nearby, *quests) if quest.tracker), "")
 
     def contact(self, kind, marker, lines):
         person = Bystander(kind(self.loader, self.level.root), self.level.marker(marker), self.level, self.lighting)
         return Contact(self, person, *lines)
 
     def create_usables(self):
-        return [contact.usable for contact in self.contacts]
+        return [*(contact.usable for contact in self.contacts), *self.fresh_dead_quest.usables, *self.paper_trail.usables, *self.cold_iron.usables]
 
     def local(self, kind, marker, **clothes):
         person = kind(self.loader, self.level.root)
@@ -92,6 +136,7 @@ class LowerEsk(FieldMission):
         return local
 
     def show_objectives(self):
+        self.app.story["esk_opening_seen"] = True
         self.close("OBJECTIVES:", self.message, self.objectives, "Click or press E to begin", self.begin)
 
     def advance_place(self, dt):
