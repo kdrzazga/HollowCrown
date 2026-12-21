@@ -18,6 +18,33 @@ class AldrenVey(CrossbowHunter):
         self.keys_in_hand = False
         self.wants_keys = False
         self.unlock = None
+        self.blade = "sword"
+        self.armour_parts = {"cuirass": "Breastplate", "helmet": "NasalHelm"}
+        for part in self.armour_parts.values():
+            if self.has_mesh(part):
+                self.mesh(part).hide()
+
+    def wear(self, piece):
+        part = self.armour_parts[piece]
+        if self.has_mesh(part):
+            self.mesh(part).show()
+
+    def axe_clip(self, clip):
+        axe_clip = f"axe_{clip}"
+        return axe_clip if self.blade == "axe" and axe_clip in self.clips else clip
+
+    def start_action(self, action):
+        super().start_action(self.axe_clip(action))
+
+    def finish_action(self):
+        if self.action in ("axe_draw", "axe_sheathe"):
+            self.armed = self.action == "axe_draw"
+        super().finish_action()
+
+    def gait_clip(self):
+        clip = super().gait_clip()
+        axe_clip = clip.replace("_armed", "_axe")
+        return axe_clip if self.blade == "axe" and clip.endswith("_armed") and axe_clip in self.clips else clip
 
     def receive_crossbow(self):
         self.crossbow.model.show()

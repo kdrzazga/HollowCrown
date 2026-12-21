@@ -10,6 +10,7 @@ class WorkshopLines:
     def terms(self):
         return [
             Line(self.smith, "Five silver buys one measure of ley-iron. Four measures wake a graft. Training your arm costs less.", "name_price", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.smith, "And for a man the Order wants dead, a Warden's cuirass and a helmet, taken off men who don't need them. And a two-handed axe that splits a shield like kindling. They cost what they're worth.", "test_tools", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             Line(self.smith, "No silver? The dead of this town carry some, and they never argue. Tessaly pays for errands too.", "laugh", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             Line(self.smith, "Now, sit. Let us see what we can do for you.", "test_tools", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
         ]

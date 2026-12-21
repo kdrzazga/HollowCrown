@@ -23,6 +23,14 @@ class GraftSlot:
         return self.chosen is not None
 
 
+class ArmourPiece:
+    def __init__(self, name, price, effect):
+        self.name = name
+        self.price = price
+        self.effect = effect
+        self.worn = False
+
+
 class CharacterSheet:
     def __init__(self):
         self.experience_per_point = 25
@@ -40,6 +48,10 @@ class CharacterSheet:
             "Vigor": Training("Vigor", "More health"),
             "Tongue": Training("Tongue", "More ways to talk people round"),
         }
+        self.cuirass = ArmourPiece("Cuirass", 45, "-25% damage taken")
+        self.helmet = ArmourPiece("Helmet", 30, "+30 health")
+        self.axe = ArmourPiece("Axe", 60, "Two-handed, 1.75x sword damage")
+        self.cuirass_share, self.helmet_health = 0.75, 30.0
         self.grafts = [
             GraftSlot("Eyes", GraftOption("Soulsight", "Z: see enemies through walls"), GraftOption("Truthsight", "Spot lies in dialogue")),
             GraftSlot("Arms", GraftOption("Ironhand", "Break locked doors"), GraftOption("Wardweave", "Deflect arrows")),
@@ -89,7 +101,24 @@ class CharacterSheet:
 
     @property
     def full_health(self):
-        return 100.0 + self.health_per_vigor * self.rank("Vigor")
+        return 100.0 + self.health_per_vigor * self.rank("Vigor") + (self.helmet_health if self.helmet.worn else 0.0)
+
+    @property
+    def armour(self):
+        return [self.cuirass, self.helmet]
+
+    @property
+    def wares(self):
+        return [*self.armour, self.axe]
+
+    @property
+    def armour_share(self):
+        return self.cuirass_share if self.cuirass.worn else 1.0
+
+    def buy(self, piece, purse):
+        if not piece.worn and purse.can_pay(piece.price):
+            piece.worn = True
+            purse.pay(piece.price)
 
     @property
     def blade_share(self):

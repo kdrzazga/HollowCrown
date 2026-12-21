@@ -63,6 +63,12 @@ class FieldMission(Mission):
         sheet, hero = self.app.sheet, self.hero
         hero.health += sheet.full_health - hero.full_health
         hero.full_health = sheet.full_health
+        hero.armour_share = sheet.armour_share
+        if sheet.axe.worn and not hero.belt.carries("axe"):
+            hero.receive_axe()
+        for piece in ("cuirass", "helmet"):
+            if getattr(sheet, piece).worn:
+                hero.character.wear(piece)
         for blow in hero.blows.values():
             blow.damage *= sheet.blade_share / self.blade_share
         for enemy in self.battle.enemies:

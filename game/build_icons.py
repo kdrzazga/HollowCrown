@@ -94,6 +94,13 @@ class IconStudio:
         keys = self.load("acts/act1/saltgate_docks/SaltgateDocks.glb", "Decor_Keys")
         self.transform(keys, Matrix.Rotation(math.pi, 4, "Z"))
         self.photograph(keys, "keys.png")
+        self.photograph_axe()
+
+    def photograph_axe(self):
+        self.prepare_scene()
+        axe = self.load("characters/AldrenVey/Axe.glb")
+        self.lay_diagonally(axe)
+        self.photograph(axe, "axe.png")
 
 
 if __name__ == "__main__":

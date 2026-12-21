@@ -20,6 +20,9 @@ class Belt:
             raise ValueError(f"The belt has no room for {item.name}")
         self.items[self.items.index(None)] = item
 
+    def remove(self, name):
+        self.items = [None if item and item.name == name else item for item in self.items]
+
     def carries(self, name):
         return any(item and item.name == name for item in self.items)
 

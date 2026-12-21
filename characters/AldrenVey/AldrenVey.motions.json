@@ -335,6 +335,180 @@
       "rests": 100
     }
   },
+  "idle_axe": {
+    "frames": 90,
+    "loops": true,
+    "speed": 0.0,
+    "events": {}
+  },
+  "walk_axe": {
+    "frames": 30,
+    "loops": true,
+    "speed": 1.2097,
+    "events": {}
+  },
+  "run_axe": {
+    "frames": 20,
+    "loops": true,
+    "speed": 3.2083,
+    "events": {}
+  },
+  "axe_draw": {
+    "frames": 48,
+    "loops": false,
+    "speed": 0.0,
+    "events": {
+      "sword_to_hand": 13
+    }
+  },
+  "axe_sheathe": {
+    "frames": 48,
+    "loops": false,
+    "speed": 0.0,
+    "events": {
+      "sword_to_sheath": 35
+    }
+  },
+  "axe_cut": {
+    "frames": 34,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "hit": [
+        11,
+        15
+      ]
+    }
+  },
+  "axe_thrust": {
+    "frames": 30,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "hit": [
+        9,
+        14
+      ]
+    }
+  },
+  "axe_lunge": {
+    "frames": 36,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "hit": [
+        12,
+        18
+      ]
+    }
+  },
+  "axe_feint": {
+    "frames": 32,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "feint": [
+        3,
+        8
+      ],
+      "hit": [
+        15,
+        19
+      ]
+    }
+  },
+  "axe_block": {
+    "frames": 27,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "block": [
+        5,
+        17
+      ]
+    }
+  },
+  "axe_riposte": {
+    "frames": 30,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "windows": {
+      "parry": [
+        2,
+        8
+      ],
+      "hit": [
+        13,
+        17
+      ]
+    }
+  },
+  "axe_dodge_left": {
+    "frames": 19,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "travel": [
+      0.7,
+      0.0
+    ],
+    "travel_frames": [
+      1,
+      13
+    ],
+    "windows": {
+      "evade": [
+        3,
+        12
+      ]
+    }
+  },
+  "axe_dodge_right": {
+    "frames": 19,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "travel": [
+      -0.7,
+      0.0
+    ],
+    "travel_frames": [
+      1,
+      13
+    ],
+    "windows": {
+      "evade": [
+        3,
+        12
+      ]
+    }
+  },
+  "axe_dodge_back": {
+    "frames": 19,
+    "loops": false,
+    "speed": 0.0,
+    "events": {},
+    "travel": [
+      0.0,
+      0.75
+    ],
+    "travel_frames": [
+      1,
+      13
+    ],
+    "windows": {
+      "evade": [
+        3,
+        12
+      ]
+    }
+  },
   "knockdown_back": {
     "frames": 78,
     "loops": false,

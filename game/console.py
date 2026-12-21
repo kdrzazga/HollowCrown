@@ -15,12 +15,15 @@ class Console:
             "level2.1 option A": lambda: self.visit_lower_esk({"caelan_choice": "captured", "caelan": "dead"}),
             "level2.1 option B": lambda: self.visit_lower_esk({"caelan_choice": "escaping", "caelan": "dead"}),
             "level2.1 option C": lambda: self.visit_lower_esk({"caelan_choice": "escaping", "caelan": "alive"}),
+            "level2.2 option A": lambda: self.visit_crucible({"caelan_choice": "escaping", "caelan": "alive", "fisherwoman": "freed"}),
+            "level2.2 option B": lambda: self.visit_crucible({"caelan_choice": "escaping", "caelan": "dead", "fisherwoman": "freed"}),
+            "level2.2 option C": lambda: self.visit_crucible({"caelan_choice": "captured", "caelan": "dead", "fisherwoman": "arrested", "silver": 20}),
         }
-        self.adding_experience = "addxp"
+        self.adding_experience, self.adding_silver = "addxp", "addsilver"
         self.rows, self.row_height, self.margin = 8, 0.055, 0.04
         self.text_scale = 0.042
         self.opened = False
-        self.replies = [f"Commands: {', '.join(self.commands)}, add xp <points>"]
+        self.replies = [f"Commands: {', '.join(self.commands)}, add xp <points>, add silver <pieces>"]
         self.height = (self.rows + 1) * self.row_height + 2 * self.margin
         self.panel = DirectFrame(parent=app.a2dTopLeft, frameColor=(0.02, 0.02, 0.03, 0.88), frameSize=(0, 4.0, -self.height, 0), suppressKeys=0)
         self.history = OnscreenText(
@@ -66,13 +69,20 @@ class Console:
         if command:
             self.reply(f"> {text.strip()}")
             command()
-        elif wanted.startswith(self.adding_experience) and wanted[len(self.adding_experience):].lstrip("-").isdigit():
+        elif self.amount(wanted, self.adding_experience) is not None:
             self.reply(f"> {text.strip()}")
-            self.add_experience(int(wanted[len(self.adding_experience):]))
+            self.add_experience(self.amount(wanted, self.adding_experience))
+        elif self.amount(wanted, self.adding_silver) is not None:
+            self.reply(f"> {text.strip()}")
+            self.add_silver(self.amount(wanted, self.adding_silver))
         elif wanted:
             self.reply(f"Unknown command: {text.strip()}")
         if self.opened:
             self.await_command()
+
+    def amount(self, wanted, command):
+        number = wanted[len(command):]
+        return int(number) if wanted.startswith(command) and number.lstrip("-").isdigit() else None
 
     def simplified(self, text):
         return "".join(text.lower().split())
@@ -92,6 +102,11 @@ class Console:
         self.app.mission.experience.earn("Added in the console", points)
         self.reply(f"Experience {points:+d}, total {self.app.mission.experience.total}")
 
+    def add_silver(self, pieces):
+        purse = self.app.mission.purse
+        purse.add(max(pieces, -purse.silver))
+        self.reply(f"Silver {pieces:+d}, total {purse.silver}")
+
     def switch_timer(self):
         self.app.timer_held = not self.app.timer_held
         self.reply(f"Timer {'held' if self.app.timer_held else 'running'}")
@@ -103,3 +118,7 @@ class Console:
     def visit_lower_esk(self, story):
         self.close()
         self.app.travel(3, story)
+
+    def visit_crucible(self, story):
+        self.close()
+        self.app.travel(4, story)
