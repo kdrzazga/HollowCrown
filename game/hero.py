@@ -1,3 +1,5 @@
+import random
+
 from panda3d.core import Vec3
 
 from game.belt import Belt, BeltItem
@@ -16,6 +18,10 @@ class Hero(Combatant):
         super().__init__(avatar.character, 100.0, blows)
         self.side = "crown"
         self.invincible = False
+        self.concealed = False
+        self.strong_arms, self.wardweave = 0, 0
+        self.deflecting = random.Random(37)
+        self.deflecting_share = 0.5
         self.player = avatar.player
         self.light_attacks = "cut", "thrust"
         self.next_light = 0
@@ -139,7 +145,7 @@ class Hero(Combatant):
 
     def receive(self, blow, attacker):
         windows = self.character.open_windows
-        if "evade" in windows:
+        if "evade" in windows or self.deflects(blow):
             return
         guarded = self.guards_against(attacker)
         if "parry" in windows and guarded:
@@ -150,6 +156,9 @@ class Hero(Combatant):
             damage *= self.blocked_share
             attacker.rest_for(0.7)
         self.lose_health(damage, attacker)
+
+    def deflects(self, blow):
+        return blow.ranged and self.wardweave > 0 and (self.wardweave > 1 or self.deflecting.random() < self.deflecting_share)
 
     def lose_health(self, damage, attacker):
         if not self.invincible:

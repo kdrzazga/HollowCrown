@@ -1,0 +1,125 @@
+from pathlib import Path
+
+from direct.gui import DirectGuiGlobals as Gui
+from direct.gui.DirectGui import DirectButton, DirectFrame
+from direct.gui.OnscreenText import OnscreenText
+from panda3d.core import Filename, TextNode
+
+
+class StatsScreen:
+    def __init__(self, app):
+        self.app = app
+        self.width, self.height = 2.5, 1.8
+        self.left = -self.width / 2 + 0.08
+        self.row_height = 0.105
+        self.text_scale, self.small_scale, self.title_scale = 0.052, 0.040, 0.075
+        self.ink = (0.88, 0.82, 0.70, 1)
+        self.dim_ink = (0.55, 0.52, 0.46, 1)
+        self.gold = (0.93, 0.76, 0.42, 1)
+        self.button_color = (0.20, 0.16, 0.12, 1)
+        self.opened = False
+        self.spending = False
+        self.after_spending = None
+        font_path = Path(__file__).resolve().parents[1] / "acts" / "intro" / "resources" / "BLKCHCRY.TTF"
+        self.font = app.loader.loadFont(Filename.fromOsSpecific(str(font_path)).getFullpath())
+        self.panel = DirectFrame(parent=app.aspect2d, frameColor=(0.05, 0.04, 0.04, 0.94), frameSize=(-self.width / 2, self.width / 2, -self.height / 2, self.height / 2))
+        self.content = None
+        self.panel.hide()
+        app.accept("i", self.toggle)
+
+    @property
+    def sheet(self):
+        return self.app.sheet
+
+    def toggle(self):
+        mission = self.app.mission
+        if self.spending or self.app.console.opened:
+            return
+        if self.opened:
+            self.close()
+            mission.resume()
+        elif mission and mission.running:
+            mission.pause()
+            self.open()
+
+    def open(self):
+        self.opened = True
+        self.show_sheet()
+        self.panel.show()
+
+    def close(self):
+        self.opened = False
+        self.panel.hide()
+
+    def open_for_training(self, after):
+        self.sheet.convert(self.app.experience)
+        self.spending, self.after_spending = True, after
+        self.open()
+
+    def finish_training(self):
+        self.spending = False
+        self.close()
+        self.after_spending()
+
+    def show_sheet(self):
+        if self.content:
+            self.content.removeNode()
+        self.content = self.panel.attachNewNode("stats")
+        top = self.height / 2 - 0.12
+        self.write("SER ALDREN VEY", (0, top), self.title_scale, self.gold, TextNode.ACenter)
+        self.write(f"Experience: {self.app.experience}      Ley points: {self.sheet.ley_points}", (0, top - 0.09), self.text_scale, self.ink, TextNode.ACenter)
+        hint = "Spend your Ley points before the next act." if self.spending else "Ley points can be spent only at the end of an act.     I  close"
+        self.write(hint, (0, top - 0.16), self.small_scale, self.dim_ink, TextNode.ACenter)
+        row = top - 0.29
+        self.write("TRAINING", (self.left, row), self.text_scale, self.gold)
+        for training in self.sheet.trainings.values():
+            row -= self.row_height
+            self.show_training(training, row)
+        row -= self.row_height * 1.3
+        self.write("GRAFTS", (self.left, row), self.text_scale, self.gold)
+        for slot in self.sheet.grafts:
+            row -= self.row_height
+            self.show_graft(slot, row)
+        if self.spending:
+            self.button("Continue", (0, -self.height / 2 + 0.09), self.finish_training, True)
+
+    def show_training(self, training, row):
+        ranks = "I" * training.rank + "." * (self.sheet.highest_training - training.rank)
+        self.write(training.name, (self.left, row), self.text_scale, self.ink)
+        self.write(ranks, (self.left + 0.36, row), self.text_scale, self.gold)
+        self.write(training.effect, (self.left + 0.66, row), self.small_scale, self.dim_ink)
+        if self.spending and training.rank < self.sheet.highest_training:
+            self.button(f"+ {self.sheet.training_cost(training)}", (self.width / 2 - 0.2, row), lambda: self.spend(self.sheet.train, training), self.sheet.can_train(training))
+
+    def show_graft(self, slot, row):
+        self.write(slot.name, (self.left, row), self.text_scale, self.ink)
+        if slot.awake:
+            self.write(f"{slot.chosen.name} {'I' * slot.rank}", (self.left + 0.36, row), self.text_scale, self.gold)
+            self.write(slot.chosen.effect, (self.left + 0.9, row), self.small_scale, self.dim_ink)
+            if self.spending and slot.rank < self.sheet.highest_graft:
+                self.button(f"+ {self.sheet.strengthening_cost}", (self.width / 2 - 0.2, row), lambda: self.spend(self.sheet.strengthen, slot), self.sheet.can_strengthen(slot))
+            return
+        for number, option in enumerate(slot.options):
+            place = (self.left + 0.36 + number * 0.95, row)
+            label = f"{option.name}: {option.effect}"
+            if self.spending:
+                self.button(f"{label}  ({self.sheet.waking_cost})", (place[0] + 0.43, row), lambda option=option: self.spend(self.sheet.wake, slot, option), self.sheet.can_wake(slot), self.small_scale)
+            else:
+                self.write(label, place, self.small_scale, self.dim_ink)
+
+    def spend(self, purchase, *items):
+        purchase(*items)
+        self.show_sheet()
+
+    def write(self, text, place, scale, color, align=TextNode.ALeft):
+        return OnscreenText(parent=self.content, text=text, pos=place, scale=scale, fg=color, font=self.font, align=align)
+
+    def button(self, text, place, command, enabled, scale=None):
+        return DirectButton(
+            parent=self.content, text=text, pos=(place[0], 0, place[1] - 0.012), scale=scale or self.text_scale, text_font=self.font,
+            text_fg=self.gold if enabled else self.dim_ink, frameColor=self.button_color, pad=(0.3, 0.15), relief=Gui.FLAT,
+            command=command if enabled else None, state=Gui.NORMAL if enabled else Gui.DISABLED,
+        )
+
+    def remove(self):
+        self.panel.destroy()

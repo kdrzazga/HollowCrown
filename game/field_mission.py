@@ -8,6 +8,7 @@ from game.battle import Battle
 from game.cast import AldrenVey, LowDetailLoader
 from game.controls import Intent
 from game.deeds import Deeds
+from game.graft_powers import GraftPowers
 from game.hero import Hero
 from game.houses import Street
 from game.lighting import LevelLighting
@@ -39,11 +40,17 @@ class FieldMission(Mission):
         self.avatar.place()
         self.hero = Hero(self.avatar)
         self.hero.invincible = app.invincible
+        self.hero.full_health = self.hero.health = app.sheet.full_health
+        for blow in self.hero.blows.values():
+            blow.damage *= app.sheet.blade_share
         self.street = Street(self.level, self.lighting)
         self.prepare_place()
         self.battle = self.with_open_ways(self.create_battle)
         self.create_enemies()
+        for enemy in self.battle.enemies:
+            enemy.visible_distance *= app.sheet.noticing_share
         self.archery = Archery(app.camera, self.level, self.battle.sight, self.hero)
+        self.archery.blow.damage *= app.sheet.crossbow_share
         self.deeds = self.create_deeds()
         self.plot = self.create_plot()
         self.usables = [
@@ -52,6 +59,7 @@ class FieldMission(Mission):
             *(LockedDoor(door, self.hero) for door in self.street.doors),
         ]
         self.hud.show_belt(self.hero.belt)
+        self.grafts = GraftPowers(self)
 
     def prepare_sky(self):
         self.app.setBackgroundColor(*self.sky)
@@ -113,6 +121,8 @@ class FieldMission(Mission):
     def begin(self):
         super().begin()
         self.app.accept("v", self.change_view)
+        self.app.accept("z", self.grafts.switch_soulsight)
+        self.app.accept("r", self.grafts.take_mind)
 
     def change_view(self):
         if self.running and self.hero.alive:
@@ -143,6 +153,7 @@ class FieldMission(Mission):
         self.street.advance(dt)
         self.advance_place(dt)
         self.deeds.advance()
+        self.grafts.advance(dt)
         self.plot.advance(dt, words)
         if self.plot.holds_player:
             self.watch_talk()
@@ -161,6 +172,10 @@ class FieldMission(Mission):
         self.hud.refresh()
 
     def watch_talk(self):
+        shot = self.plot.camera_shot
+        if shot:
+            self.view.watch_shot(*shot)
+            return
         speaker = self.plot.speaker_place
         self.player.heading += self.hero.bearing(speaker)
         self.player.tilt = 0.0
@@ -168,7 +183,7 @@ class FieldMission(Mission):
 
     def use(self, intent):
         usable = min((usable for usable in self.usables if self.hero.alive and usable.in_reach(self.player, self.battle.sight)), key=lambda usable: usable.awkwardness(self.player), default=None)
-        self.hud.show_prompt(usable.prompt if usable else "")
+        self.hud.show_prompt(usable.prompt if usable else self.grafts.thought())
         wanted = {"use", "strike"} if self.hero.character.keys_in_hand or (usable and usable.clickable) else {"use"}
         if usable and wanted.intersection(intent.actions):
             if usable.clickable:
@@ -192,6 +207,9 @@ class FieldMission(Mission):
 
     def stop(self):
         self.app.ignore("v")
+        self.app.ignore("z")
+        self.app.ignore("r")
+        self.grafts.remove()
         self.plot.remove()
         self.battle.remove()
         self.avatar.remove()

@@ -47,6 +47,7 @@ class Reunion(TalkPlot):
         self.beside_knight = None
         self.arrest, self.escape = "Bring him in", "Help him escape"
         self.fates = {self.arrest: "captured", self.escape: "escaping"}
+        self.choice_rewards = {self.arrest: ("Brother turned in", 10), self.escape: ("Brother helped to escape", 30)}
         self.outcome = None
         self.deeds = {
             "sit_talk": lambda: self.caelan.character.start_action("sit_talk"),
@@ -144,6 +145,7 @@ class Reunion(TalkPlot):
         if choice:
             self.outcome = choice
             self.mission.app.story["caelan_choice"] = self.fates[choice]
+            self.mission.experience.earn(*self.choice_rewards[choice])
             self.mission.send_mara()
             self.begin(self.closing_lines())
             self.stage = self.part

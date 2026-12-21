@@ -89,4 +89,4 @@ Steps 1 to 8 are done: the mission follows the Tollhouse, the map can be walked 
 | **Q4. Can the sick be killed?** | Built: they can be killed, for -10 XP each. The Non-lethal pillar stays meaningful |
 | **Q5. Koobah** | He stands by Caelan in the church and runs when the fire starts |
 | **Q6. Who fires the kill-rune?** | A voice, unseen. Ser Gunnar Hollis arrives only after Caelan has fallen, and leads into Act II |
-| **Q7. XP** | As before: 1 for a kill, 74 without weapons. Built: also 30 for saving Caelan |
+| **Q7. XP** | As before: 1 for a kill, 74 without weapons. Built: also 10 for turning Caelan in or 30 for helping him escape, and 30 for saving him |

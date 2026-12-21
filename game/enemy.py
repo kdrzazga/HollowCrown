@@ -31,6 +31,7 @@ class Enemy(Combatant):
         self.loose = False
         self.pinned = False
         self.alarmed = False
+        self.dominated = False
         self.side = "rebels"
         self.seeing_distance, self.seeing_half_angle = 7.0, 70.0
         self.visible_distance = 40.0

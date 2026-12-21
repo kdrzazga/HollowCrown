@@ -6,12 +6,13 @@ from game.voice import Voice
 
 
 class Line:
-    def __init__(self, speaker, text, gesture=None, mp3=None, duration=None):
+    def __init__(self, speaker, text, gesture=None, mp3=None, duration=None, lie=False):
         self.speaker = speaker
         self.text = text
         self.gesture = gesture
         self.mp3 = mp3
         self.duration = duration
+        self.lie = lie
 
 
 class Conversation:
@@ -19,6 +20,7 @@ class Conversation:
         self.lines = list(lines)
         self.choices = list(choices)
         self.voice = Voice(app.loader)
+        self.truthsight = app.sheet.graft_rank("Truthsight") > 0
         self.keys = [f"belt {number}" for number in range(1, len(self.choices) + 1)]
         self.continuing_actions = {"strike", "use", "jump"}
         self.shortest_time = 0.4
@@ -63,7 +65,8 @@ class Conversation:
     def say(self):
         self.voice.speak(self.line)
         if self.line:
-            self.name.setText(self.line.speaker)
+            lying = "     (Truthsight: a lie)" if self.truthsight and self.line.lie else ""
+            self.name.setText(self.line.speaker + lying)
             self.words.setText(self.line.text)
             self.hint.setText("E     continue")
         elif self.choices:

@@ -129,6 +129,8 @@ class Battle:
 
     def rivals_of(self, enemy):
         foes = [other for other in self.everyone if other.side != enemy.side and self.at_large(other)]
+        if enemy.dominated:
+            return foes
         if enemy.side == "crown":
             return enemy.picks(foes)
         if enemy.side == "wild":
@@ -184,7 +186,7 @@ class Battle:
                 rebel.alarmed = True
 
     def watch_for_hero(self):
-        strangers = [self.hero, *self.allies]
+        strangers = [*([] if self.hero.concealed else [self.hero]), *self.allies]
         for rebel in self.watchers:
             if rebel.alive and not rebel.alarmed and any(rebel.notices(stranger, self.sight) for stranger in strangers):
                 self.spread_alarm(rebel)

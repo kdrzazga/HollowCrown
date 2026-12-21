@@ -1,4 +1,5 @@
-from panda3d.core import ClockObject
+from direct.gui.OnscreenText import OnscreenText
+from panda3d.core import ClockObject, TextNode
 
 from acts.narration import Caption
 from game.controls import FirstPersonControls, Intent
@@ -15,7 +16,7 @@ class Mission:
         self.longest_frame = 0.1
         self.help_seconds = 16.0
         self.help_text = (
-            "W A S D run     Shift walk     Ctrl or C crouch     Space jump     E use     V change view     Esc menu\n"
+            "W A S D run     Shift walk     Ctrl or C crouch     Space jump     E use     V change view     I character     Esc menu\n"
             "1 to 0 use the belt     Left mouse strike or shoot     Right mouse block     F lunge     G feint     Q parry     X dodge"
         )
         self.level = Level(app.loader, app.render, level_path)
@@ -26,6 +27,12 @@ class Mission:
         self.letter = Letter(app, self.caption.font, message, "OBJECTIVES:", objectives, "Click or press E to begin")
         self.after_letter = self.begin
         self.leave = None
+        self.title_seconds = 15.0
+        self.title_shown = bool(app.act_title)
+        self.act_title = OnscreenText(
+            parent=app.a2dTopLeft, text=app.act_title, pos=(0.07, -0.12), scale=0.075, font=self.caption.font, fg=(0.93, 0.76, 0.42, 1),
+            shadow=(0, 0, 0, 0.8), align=TextNode.ALeft, mayChange=True,
+        )
 
     @property
     def running(self):
@@ -45,6 +52,12 @@ class Mission:
         self.hud.show()
         self.caption.show(self.help_text)
         self.app.taskMgr.doMethodLater(self.help_seconds, self.hide_help, f"{self.task_name}-help")
+        self.app.taskMgr.doMethodLater(self.title_seconds, self.hide_act_title, f"{self.task_name}-title")
+
+    def hide_act_title(self, task):
+        self.title_shown = False
+        self.act_title.hide()
+        return task.done
 
     def hide_help(self, task):
         self.caption.clear()
@@ -63,7 +76,8 @@ class Mission:
         self.close("MISSION COMPLETE", message, lines, "Click or press E to see your experience", self.list_experience)
 
     def list_experience(self):
-        self.close("EXPERIENCE", "Deeds of this mission:", self.experience.summary(), f"Click or press E to {'return to the menu' if self.app.last_mission else 'travel on'}", self.leaving_by(self.app.finish_mission))
+        going = "train between the acts" if self.app.ends_act else "return to the menu" if self.app.last_mission else "travel on"
+        self.close("EXPERIENCE", "Deeds of this mission:", self.experience.summary(), f"Click or press E to {going}", self.leaving_by(self.app.finish_mission))
 
     def fail(self, message, lines):
         self.close("MISSION FAILED", message, lines, "Click or press E to try again", self.leaving_by(self.app.start_mission))
@@ -81,6 +95,8 @@ class Mission:
 
     def resume(self):
         self.controls.capture()
+        if self.title_shown:
+            self.act_title.show()
         if self.letter.open:
             self.letter.show()
         else:
@@ -90,6 +106,7 @@ class Mission:
     def pause(self):
         self.app.taskMgr.remove(self.task_name)
         self.controls.release()
+        self.act_title.hide()
         self.letter.hide()
         self.hud.hide()
 
@@ -118,6 +135,8 @@ class Mission:
     def stop(self):
         self.pause()
         self.app.taskMgr.remove(f"{self.task_name}-help")
+        self.app.taskMgr.remove(f"{self.task_name}-title")
+        self.act_title.destroy()
         self.letter.remove()
         self.caption.remove()
         self.hud.remove()

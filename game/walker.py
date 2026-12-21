@@ -9,6 +9,12 @@ class Walker:
         self.radius = 0.30
         self.step_height = 0.45
         self.longest_move = 0.10
+        self.gravity = 9.8
+        self.jump_height = 0.75
+        self.longest_drop = 4.0
+        self.may_drop = False
+        self.rise_speed = 0.0
+        self.airborne = False
         self.body = level.root.attachNewNode("walker")
         self.body.setPos(place)
         self.pusher = CollisionHandlerPusher()
@@ -47,13 +53,36 @@ class Walker:
         for _ in range(pieces):
             self.move_once(step / pieces)
 
+    def jump(self):
+        if not self.airborne:
+            self.airborne = True
+            self.rise_speed = math.sqrt(2 * self.gravity * self.jump_height)
+
+    def fall(self, dt):
+        if not self.airborne:
+            return
+        self.rise_speed -= self.gravity * dt
+        self.body.setZ(self.place.z + self.rise_speed * dt)
+        floor = self.floor_below()
+        if self.rise_speed < 0 and self.place.z <= floor:
+            self.body.setZ(floor)
+            self.airborne = False
+
+    def floor_below(self):
+        self.ground.traverse(self.level.solids)
+        return max((hit.getSurfacePoint(self.level.root).z for hit in self.floors.getEntries()), default=-math.inf)
+
     def move_once(self, step):
         before = Point3(self.place)
         self.body.setPos(before + step)
         self.walls.traverse(self.level.solids)
-        self.ground.traverse(self.level.solids)
-        floor = max((hit.getSurfacePoint(self.level.root).z for hit in self.floors.getEntries()), default=-math.inf)
-        if abs(floor - before.z) > self.step_height:
+        if self.airborne:
+            return
+        floor = self.floor_below()
+        drop = before.z - floor
+        if self.may_drop and self.step_height < drop < self.longest_drop:
+            self.airborne, self.rise_speed = True, 0.0
+        elif abs(drop) > self.step_height:
             self.body.setPos(before)
         else:
             self.body.setZ(floor)

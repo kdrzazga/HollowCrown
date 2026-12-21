@@ -41,6 +41,7 @@ class Player:
         self.height = self.standing_height
         self.velocity = Vec3(0)
         self.fall_speed = 0.0
+        self.landing_speed = 0.0
         self.heading = 0.0
         self.tilt = 0.0
         self.grounded = True
@@ -163,6 +164,8 @@ class Player:
         if self.fall_speed < 0 and -self.fall_speed * dt > self.headroom() - self.height:
             self.fall_speed = 0.0
         if feet - self.fall_speed * dt <= floor or floor >= feet - reach:
+            if not self.grounded:
+                self.landing_speed = max(self.landing_speed, self.fall_speed)
             self.body.setZ(floor)
             self.fall_speed = 0.0
             self.grounded = True

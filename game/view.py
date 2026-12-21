@@ -59,6 +59,13 @@ class PlayerView:
             self.center_on([near, *company])
         self.avatar.character.actor.show()
 
+    def watch_shot(self, eye, aim):
+        if not self.outside:
+            self.switch()
+        self.camera.setPos(self.level.root, eye)
+        self.camera.lookAt(self.level.root, aim)
+        self.avatar.character.actor.show()
+
     def talk_place(self, partner, turn, company):
         near = self.player.body.getPos()
         along = Vec3(partner - near)

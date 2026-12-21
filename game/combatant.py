@@ -4,12 +4,13 @@ from panda3d.core import Vec3
 
 
 class Blow:
-    def __init__(self, damage, reach, half_angle, heavy=False, tricky=False):
+    def __init__(self, damage, reach, half_angle, heavy=False, tricky=False, ranged=False):
         self.damage = damage
         self.reach = reach
         self.half_angle = half_angle
         self.heavy = heavy
         self.tricky = tricky
+        self.ranged = ranged
 
 
 class Recoil:

@@ -67,6 +67,8 @@ class LockedDoor(Usable):
     def prompt(self):
         if self.hero.character.keys_in_hand:
             return self.text
+        if self.hero.strong_arms:
+            return "E     break the door"
         key = self.hero.belt.key_of("keys")
         return f"{key}     take the keys in hand" if key else "The door is locked"
 
@@ -74,6 +76,9 @@ class LockedDoor(Usable):
         return not self.house.opened and super().in_reach(player, sight)
 
     def take(self):
+        if self.hero.strong_arms and not self.hero.character.keys_in_hand:
+            self.open()
+            return
         self.hero.character.use_keys(self.open)
 
     def open(self):

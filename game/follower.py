@@ -16,9 +16,11 @@ class Follower(Bystander):
         self.running = False
         self.turn_pace = 9.0
         self.walking = False
+        self.jump_reach = 1.4
 
     def set_out(self):
         self.walker = Walker(self.level, self.place, tall=True)
+        self.walker.may_drop = True
         self.obstacle.stash()
 
     def remember(self, leader):
@@ -35,6 +37,7 @@ class Follower(Bystander):
         while len(self.trail) > 1 and self.distance_to(self.trail[0]) < self.footprint_reach:
             self.trail.pop(0)
         self.drop_detours()
+        self.jump_after(leader)
         behind = self.distance_to(leader)
         self.walking = behind > (self.near if self.walking else self.far) or abs(leader.z - self.place.z) > 1.0
         self.running = behind > (self.caught_up if self.running else self.falling_behind)
@@ -43,6 +46,13 @@ class Follower(Bystander):
         else:
             self.move("idle")
         self.advance(dt, self.trail[0] if self.walking else leader)
+
+    def jump_after(self, leader):
+        if not self.walker or self.walker.airborne:
+            return
+        rising = [footprint for footprint in self.trail if self.distance_to(footprint) < self.jump_reach and footprint.z - self.place.z > self.walker.step_height]
+        if rising and abs(leader.z - self.place.z) < self.walker.jump_height + self.walker.step_height:
+            self.walker.jump()
 
     def drop_detours(self):
         here = [index for index, footprint in enumerate(self.trail) if self.distance_to(footprint) < self.footprint_reach and abs(footprint.z - self.place.z) < 0.5]
@@ -57,6 +67,7 @@ class Follower(Bystander):
         if self.walker:
             self.walker.body.setPos(before)
             self.walker.move(self.place - before)
+            self.walker.fall(dt)
             self.place = self.walker.place
             self.actor.setPos(self.place)
             self.obstacle.setPos(self.place)
