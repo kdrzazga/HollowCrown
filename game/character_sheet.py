@@ -26,6 +26,7 @@ class GraftSlot:
 class ArmourPiece:
     def __init__(self, name, price, effect):
         self.name = name
+        self.key = name.lower()
         self.price = price
         self.effect = effect
         self.worn = False
@@ -119,6 +120,13 @@ class CharacterSheet:
         if not piece.worn and purse.can_pay(piece.price):
             piece.worn = True
             purse.pay(piece.price)
+            gear = purse.story.setdefault("gear", [])
+            if piece.key not in gear:
+                gear.append(piece.key)
+
+    def remember_gear(self, story):
+        for piece in self.wares:
+            piece.worn = piece.worn or piece.key in story.get("gear", [])
 
     @property
     def blade_share(self):

@@ -29,7 +29,8 @@ class HollowCrown(ShowBase):
         self.act_titles = {1: "Act I: The Loyal Knight", 2: "Act II: The Hunted", 3: "Act III: The Hollow Crown"}
         self.first_mission, self.mission_number = first_mission, first_mission
         self.mission = None
-        self.story = {}
+        self.starting_stories = {4: {"gear": ["cuirass", "helmet", "axe"]}}
+        self.story = self.starting_story()
         self.experience = 0
         self.sheet = CharacterSheet()
         self.invincible = False
@@ -76,9 +77,12 @@ class HollowCrown(ShowBase):
         act = self.mission_acts[self.mission_number]
         return not self.last_mission and self.mission_acts[self.mission_number + 1] != act
 
+    def starting_story(self):
+        return {key: list(value) for key, value in self.starting_stories.get(self.first_mission, {}).items()}
+
     def start_new_game(self):
         self.mission_number = self.first_mission
-        self.story = {}
+        self.story = self.starting_story()
         self.experience = 0
         self.sheet = CharacterSheet()
         self.start_mission()

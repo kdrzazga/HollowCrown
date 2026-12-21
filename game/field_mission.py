@@ -61,6 +61,7 @@ class FieldMission(Mission):
 
     def apply_training(self):
         sheet, hero = self.app.sheet, self.hero
+        sheet.remember_gear(self.app.story)
         hero.health += sheet.full_health - hero.full_health
         hero.full_health = sheet.full_health
         hero.armour_share = sheet.armour_share

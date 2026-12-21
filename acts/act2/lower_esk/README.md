@@ -83,4 +83,4 @@ Besides the seven who stand still and the two Archive clerks, 25 people stroll b
 - Strollers have no collision and step aside for Aldren, so they can't block him.
 - Strollers more than 45 m away are hidden and stand still.
 
-Bought armour shows on Aldren: the cuirass as a steel breastplate (`AldrenVey_Breastplate`) and the helmet as the Crown soldiers' nasal helm (`AldrenVey_NasalHelm`). Both are hidden in the model until bought.
+Bought armour shows on Aldren: the cuirass as a steel breastplate (`AldrenVey_Breastplate`) and the helmet as the Crown soldiers' nasal helm (`AldrenVey_NasalHelm`). Both are hidden in the model until bought. Everything bought at the forge is kept in `story["gear"]` and carries over to later missions.
