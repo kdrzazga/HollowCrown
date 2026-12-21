@@ -150,6 +150,19 @@ class CrucibleBuilder(LevelBuilder):
                 pillars.block((x, y, floor), (0.6, 0.6, ceiling - floor), "ashstone")
         self.build_vat_plinths()
         self.build_desk()
+        self.build_fire_pipe()
+
+    def fire_pipe(self):
+        return self.corridor[0][0], -9.7, self.lab_floor + 1.25
+
+    def build_fire_pipe(self):
+        wall, y, height = self.fire_pipe()
+        mouth = wall + 0.5
+        pipe = self.part("Decor_LabFirePipe")
+        pipe.tube(((wall, y, height), (mouth, y, height)), 0.15, 16, "iron", smooth=True)
+        pipe.tube(((wall, y, height), (wall + 0.06, y, height)), 0.20, 16, "iron")
+        pipe.tube(((mouth - 0.01, y, height), (mouth + 0.004, y, height)), 0.12, 16, "water")
+        pipe.tube(((wall + 0.02, y, height + 0.15), (wall + 0.02, y, self.lab_ceiling)), 0.05, 8, "brass")
 
     def build_vat_plinths(self):
         floor = self.lab_floor
@@ -224,7 +237,7 @@ class CrucibleBuilder(LevelBuilder):
         self.marker("ArrivalEnd", (-23.0, -15.3, 0))
         self.marker("Koobah", (-17.0, -14.2, 0), 100)
         self.marker("Captain", (-17.0, -14.2, 0), 100)
-        for number, (post_x, post_y) in enumerate(((-15.4, -16.6), (-15.4, -12.0), (-14.0, -14.4), (-13.0, -17.4), (-13.0, -11.2), (-11.6, -15.6), (-11.6, -13.0), (-10.4, -14.4)), 1):
+        for number, (post_x, post_y) in enumerate(((-15.4, -16.6), (-15.4, -12.0), (-14.0, -14.4), (-13.0, -17.4), (-13.0, -11.2), (-11.6, -15.6), (-11.6, -13.0), (-10.4, -14.4), (-10.4, -18.4), (-14.2, -18.6), (-14.2, -10.2), (-12.2, -19.4), (-12.2, -9.8), (-9.2, -16.8), (-9.2, -12.0)), 1):
             self.marker(f"Unbound_{number}", (post_x, post_y, 0), 95)
         low, high = self.stair_side
         floor = self.lab_floor
@@ -239,6 +252,9 @@ class CrucibleBuilder(LevelBuilder):
         decor = [(x, y) for x in self.vat_columns for y in self.vat_rows if (x, y) not in self.brother_vats]
         for number, (x, y) in enumerate(decor, 1):
             self.marker(f"EmptyVat_{number}", (x, y, floor), 0 if y < 0 else 180)
+        wall, pipe_y, pipe_height = self.fire_pipe()
+        self.marker("LabFirePipe", (wall + 0.5, pipe_y, pipe_height))
+        self.marker("HouseLight_LabPipe", (wall + 2.0, pipe_y, pipe_height))
         self.marker("PrototypePlate", (self.prototype_vat[0] + 0.75, self.prototype_vat[1], floor + 0.4))
         self.marker("CrucibleRegister", (self.desk[0] - 0.4, self.desk[1] - 0.2, floor + 0.9))
         for number, (x, y, heading) in enumerate(((47.0, -6.0, 180), (30.0, 1.5, 90), (45.5, 7.4, 150)), 1):

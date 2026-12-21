@@ -1,9 +1,10 @@
 from panda3d.core import Vec3
 
-from game.companion import KoobahCompanion, UnboundCompanion
+from game.companion import KoobahCompanion, RearguardCompanion, UnboundCompanion
 from game.conversation import Line
 from game.cut_scene import CutScene, Shot
 from game.talk import TalkPlot
+from game.orders import BandColumn, BandSquad, KeepFormation
 from game.usable import Usable
 
 
@@ -66,6 +67,7 @@ class Support(TalkPlot):
         self.sender, self.leader, self.band = sender, leader, band
         self.lines = SupportLines()
         self.price = 16
+        self.squad_size = 5
         self.talking_distance = 4.0
         self.companions = []
         self.usable = Usable("E     talk to the Unbound captain", leader.place + Vec3(0, 0, 1.2), self.offer_again)
@@ -178,12 +180,24 @@ class Support(TalkPlot):
             person.leave()
             if person is self.leader and self.sender != "captain":
                 companion = KoobahCompanion(mission.create_koobah(), level.marker(marker), level)
+            elif person is self.band[-1] and self.sender == "captain":
+                companion = RearguardCompanion(mission.create_unbound(), level.marker(marker), level)
             else:
                 companion = UnboundCompanion(mission.create_unbound(), level.marker(marker), level)
             battle.add_ally(companion)
             companion.character.wardrobe.wear(**person.character.wardrobe.worn)
             self.companions.append(companion)
+        if self.sender == "captain":
+            self.form_squads()
         self.stage = self.rest
+
+    def form_squads(self):
+        fighters = [companion for companion in self.companions if not companion.sheltered]
+        squads = [BandSquad(fighters[start:start + self.squad_size]) for start in range(0, len(fighters), self.squad_size)]
+        column = BandColumn(self.mission.narrows)
+        for squad in squads:
+            for slot, member in enumerate(squad.members):
+                member.take_order(KeepFormation(squads, squad, slot, column))
 
     def remove(self):
         super().remove()

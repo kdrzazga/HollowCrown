@@ -1,7 +1,7 @@
 from game.ally import Ally
 from game.combatant import Blow
 from game.enemy import Enemy
-from game.orders import StayClose
+from game.orders import StayBehind, StayClose
 
 
 class Companion(Ally):
@@ -13,6 +13,11 @@ class Companion(Ally):
         self.take_order(StayClose())
         self.can_carry_crossbow = False
         self.crossbow = None
+        self.sheltered = False
+
+    def receive(self, blow, attacker):
+        if not self.sheltered:
+            super().receive(blow, attacker)
 
 
 class UnboundCompanion(Companion):
@@ -25,6 +30,13 @@ class UnboundCompanion(Companion):
 
     def lower_weapon(self):
         Enemy.lower_weapon(self)
+
+
+class RearguardCompanion(UnboundCompanion):
+    def __init__(self, character, marker, level):
+        super().__init__(character, marker, level)
+        self.sheltered = True
+        self.take_order(StayBehind())
 
 
 class KoobahCompanion(Companion):

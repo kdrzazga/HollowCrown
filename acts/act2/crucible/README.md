@@ -10,7 +10,7 @@ Start it with `main.py w 5` (Aldren then starts with the cuirass, the helmet and
 2. Then help is waiting in the graveyard. Who comes depends on Act I:
    - Caelan saved and hiding (`story["caelan"] == "alive"`): Koobah and 5 Unbound, sent by Caelan.
    - Otherwise, the fisherwoman let go (`story["fisherwoman"] == "freed"`): Koobah and 5 Unbound, sent by her.
-   - Otherwise no Koobah: 8 Unbound offer their clubs for 16 silver. The choice opens after the objectives letter. Without the silver, or after "Not now.", they wait in the graveyard, and Aldren can talk to their captain with E again.
+   - Otherwise no Koobah: 16 Unbound offer their clubs for 16 silver. Once hired they march in three squads of five (`BandSquad`, `KeepFormation` in `game/orders.py`), spaced out behind Aldren; when one squad starts fighting, every Unbound not in a fight himself runs to ring that enemy from all sides. In the narrows (`narrows` in `crucible.py`: the chapel door, the chapel, the stairs and the corridor) they stop marching abreast and follow Aldren's own footsteps two by two, pair after pair (`BandColumn`). The sixteenth is the rearguard. The choice opens after the objectives letter. Without the silver, or after "Not now.", they wait in the graveyard, and Aldren can talk to their captain with E again.
 3. The objectives letter follows. Koobah and the Unbound then follow Aldren and fight beside him (`game/companion.py`, `StayClose`). The HUD counts how many are still standing.
 
 `story["crucible_support"]` records `caelan`, `fisherwoman` or `hired`, and `story["crucible_arrival_seen"]` makes the scenes play once.
@@ -46,6 +46,7 @@ A chapel stands against the south wall of the nave. Its west door (`Solid_CryptD
 ## The laboratory
 
 - A corridor leads from the foot of the stairs into the vat hall under the nave. Three Lantern Wardens guard it (`LabWarden_*`, 110 health), and two Synod alchemists cower when fighting starts.
+- A fire pipe (`entrance_trap.py`, the catacombs' fire jet from Lower Esk) guards the mouth of the hall, on the west wall where the corridor opens into it. It has no button: the first time Aldren, Koobah or one of the Unbound steps into the mouth, it burns for 5 seconds and kills everyone in the flames, whoever is caught in them. It never fires again. When Aldren walks into the corridor below the stairs, the Unbound (not Koobah) charge ahead on their own to the hall mouth, set the trap off and burn. Survivors fall back in behind Aldren once the fire dies. In the hired variant (no Koobah) the sixteenth Unbound is a rearguard (`RearguardCompanion`): he keeps 4 m behind Aldren, never fights and cannot be hurt until the charge, so somebody is always left to take the trap.
 - Walking into the hall plays a short scene: Aldren sees that every man in the glass has his face.
 - Twenty vats stand in two rows. Eight hold brothers (`Brother_*`, `characters/CrucibleBrother`): press E at a vat to drain it, and the brother breaks free (+15 each). The other twelve vats are empty.
 - At the west end of the aisle lies a broken vat with a brass plate: Vessel C, Caelan's (+10).

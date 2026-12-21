@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from panda3d.core import Filename, Vec3
+from panda3d.core import Filename, Quat, Vec3
 
 from game.combatant import Blow
 from game.explosion import Effect, Puff
@@ -8,9 +8,11 @@ from game.usable import Usable
 
 
 class FireJet(Effect):
-    def __init__(self, level, mouth):
+    def __init__(self, level, mouth, turn=0.0):
         super().__init__(level, (0, 0, 0), "fire-jet", 53)
         self.mouth = mouth
+        self.aim = Quat()
+        self.aim.setHpr((turn, 0, 0))
         self.puff_interval, self.until_puff = 0.012, 0.0
         self.colors = (1.0, 0.42, 0.10, 0.75), (1.0, 0.62, 0.20, 0.70), (1.0, 0.82, 0.42, 0.60)
         self.puffs = [Puff(self.floating("flame", True), self.colors[number % 3], (0, 0, 0), (0, 0, 0), (0.28, 1.5), 1.0, delay=-1.0) for number in range(80)]
@@ -30,7 +32,8 @@ class FireJet(Effect):
             puff = next((puff for puff in self.puffs if puff.finished), None)
             if puff:
                 chance = self.chance
-                puff.launch(self.mouth, Vec3(chance.uniform(-1.7, 1.7), chance.uniform(-6.5, -4.2), chance.uniform(-1.3, 0.8)), chance.uniform(0.45, 0.85))
+                spray = Vec3(chance.uniform(-1.7, 1.7), chance.uniform(-6.5, -4.2), chance.uniform(-1.3, 0.8))
+                puff.launch(self.mouth, self.aim.xform(spray), chance.uniform(0.45, 0.85))
 
 
 class FireTrap:

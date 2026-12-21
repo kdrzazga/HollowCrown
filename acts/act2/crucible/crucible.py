@@ -1,6 +1,7 @@
 import random
 from pathlib import Path
 
+from acts.act2.crucible.entrance_trap import EntranceTrap
 from acts.act2.crucible.garrison import CloseSoldier, Garrison
 from acts.act2.crucible.laboratory import CryptDoor, Doorkeeper, Laboratory
 from acts.act2.crucible.support import Support
@@ -23,7 +24,7 @@ class Crucible(FieldMission):
             self.support.meeting.after.append(self.show_objectives)
 
     def prepare_place(self):
-        self.drowning_height = -3.0
+        self.drowning_height = -9.0
         self.hero.receive_crossbow()
         self.koobah_look = {"face": "2", "headgear": "coif", "layer": "hood", "colour": "slate"}
 
@@ -67,7 +68,8 @@ class Crucible(FieldMission):
         chance = random.Random(41)
         leader_marker = "Captain" if sender == "captain" else "Koobah"
         leader = self.waiting(self.create_unbound() if sender == "captain" else self.create_koobah(), leader_marker, chance)
-        band_size = 7 if sender == "captain" else 5
+        band_size = 15 if sender == "captain" else 5
+        self.narrows = [((31.0, 48.6), (-19.2, -8.4))]
         band = [self.waiting(self.create_unbound(), f"Unbound_{number}", chance) for number in range(1, band_size + 1)]
         self.support = Support(self, sender, leader, band, bool(story.get("crucible_arrival_seen")))
         self.lent_crossbow = LentCrossbow(self)
@@ -80,6 +82,7 @@ class Crucible(FieldMission):
         for alchemist, office in zip(alchemists, ("church", "mines")):
             alchemist.character.wardrobe.wear(office=office)
         self.laboratory = Laboratory(self, brothers, alchemists)
+        self.entrance_trap = EntranceTrap(self)
         return Storyline([self.support, *self.support.scenes, self.doorkeeper, self.laboratory, self.laboratory.scene])
 
     def waiting(self, character, marker, chance):
@@ -92,10 +95,15 @@ class Crucible(FieldMission):
 
     def advance_place(self, dt):
         self.lent_crossbow.advance()
+        self.entrance_trap.advance(dt)
         for squad in self.squads.values():
             if any(soldier.alarmed and soldier.alive for soldier in squad):
                 for soldier in squad:
                     soldier.alarmed = True
+
+    def stop(self):
+        self.entrance_trap.remove()
+        super().stop()
 
     def show_objectives(self):
         self.app.story["crucible_arrival_seen"] = True
