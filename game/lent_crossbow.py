@@ -3,6 +3,7 @@ from panda3d.core import Point3, Vec3
 from common.runtime.character import Projectile
 from game.archery import first_struck
 from game.combatant import Blow
+from game.companion import KoobahCompanion
 from game.usable import Usable
 
 
@@ -93,7 +94,7 @@ class LentCrossbow:
 
     @property
     def koobah(self):
-        return next((companion for companion in self.mission.support.companions if companion.can_carry_crossbow), None)
+        return next((ally for ally in self.mission.battle.allies if isinstance(ally, KoobahCompanion)), None)
 
     def may_give(self):
         koobah, hero = self.koobah, self.mission.hero

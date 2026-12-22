@@ -73,10 +73,8 @@ class EntranceTrap:
             if isinstance(companion.order, ChargeInto):
                 companion.take_order(self.standing_orders.get(companion) or StayClose())
 
-    def intruder_crossing(self):
-        battle = self.mission.battle
-        party = [battle.hero, *(ally for ally in battle.allies if not ally.gone)]
-        return any(member.alive and self.reaches(member.place) for member in party)
+    def unbound_crossing(self):
+        return any(companion.exposed and self.reaches(companion.place) for companion in self.unbound)
 
     def ignite(self):
         self.spent = True
@@ -97,7 +95,7 @@ class EntranceTrap:
         self.jet.advance(dt, self.burning)
         if not self.charged and self.hero_in_corridor():
             self.charge()
-        if not self.spent and self.intruder_crossing():
+        if not self.spent and self.unbound_crossing():
             self.ignite()
         if self.burning:
             self.left -= dt

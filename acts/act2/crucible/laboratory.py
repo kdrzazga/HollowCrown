@@ -316,6 +316,9 @@ class Laboratory(Plot):
         ]
         if self.plate_read:
             lines.append("The empty prototype vat bore Caelan's mark.")
+        koobah = self.mission.road_companion.koobah
+        if koobah and koobah.alive:
+            lines.append("Koobah lives, and goes on with Aldren.")
         self.mission.complete("Under the Grand Cathedral, Aldren found what the Synod made him from.", lines)
 
     def remove(self):

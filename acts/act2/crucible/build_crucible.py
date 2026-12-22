@@ -256,6 +256,9 @@ class CrucibleBuilder(LevelBuilder):
         self.marker("LabFirePipe", (wall + 0.5, pipe_y, pipe_height))
         self.marker("HouseLight_LabPipe", (wall + 2.0, pipe_y, pipe_height))
         self.marker("PrototypePlate", (self.prototype_vat[0] + 0.75, self.prototype_vat[1], floor + 0.4))
+        self.marker("AlchemicBombs", (self.desk[0] + 1.0, self.desk[1] - 0.15, floor + 0.95))
+        for number, aside in enumerate((0.88, 1.12), 1):
+            self.marker(f"BombRest_{number}", (self.desk[0] + aside, self.desk[1] - 0.15, floor + 0.935))
         self.marker("CrucibleRegister", (self.desk[0] - 0.4, self.desk[1] - 0.2, floor + 0.9))
         for number, (x, y, heading) in enumerate(((47.0, -6.0, 180), (30.0, 1.5, 90), (45.5, 7.4, 150)), 1):
             self.marker(f"LabWarden_{number}", (x, y, floor), heading)

@@ -1,13 +1,18 @@
 class BeltItem:
-    def __init__(self, name, picture, use=None, in_use=None):
+    def __init__(self, name, picture, use=None, in_use=None, count=None):
         self.name = name
         self.picture = picture
         self.use = use
         self.in_use = in_use
+        self.count = count
 
     @property
     def active(self):
         return bool(self.in_use and self.in_use())
+
+    @property
+    def amount(self):
+        return str(self.count()) if self.count else ""
 
 
 class Belt:

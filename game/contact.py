@@ -15,6 +15,12 @@ class Contact(TalkPlot):
         self.farewell = farewell
         self.decisions, self.replies, self.consequences = {}, {}, {}
         self.partings = {farewell[0]}
+        self.asked_once = {
+            "Why do people kill each other in the street?",
+            "Can you get me through the city?",
+            "What tunnels?",
+            "Who is dying down there?",
+        }
         self.news = []
         self.led = False
         self.met = False
@@ -48,6 +54,8 @@ class Contact(TalkPlot):
             return
         self.answer = choice
         lines = self.topics.get(choice) or self.replies.get(choice) or self.farewell[1]
+        if choice in self.asked_once:
+            self.topics.pop(choice, None)
         if choice in self.consequences:
             self.consequences[choice]()
         self.begin(lines, () if choice in self.partings else self.decisions.get(choice) or self.questions)

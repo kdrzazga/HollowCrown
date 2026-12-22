@@ -5,6 +5,7 @@ from acts.act2.crucible.entrance_trap import EntranceTrap
 from acts.act2.crucible.garrison import CloseSoldier, Garrison
 from acts.act2.crucible.laboratory import CryptDoor, Doorkeeper, Laboratory
 from acts.act2.crucible.support import Support
+from game.bombs import BombCache
 from game.bystander import Bystander
 from game.cast import Churchman, CrownSoldier, CrucibleBrother, LanternWarden, RebelInformant, SynodMember, UnboundRebel
 from game.field_mission import FieldMission
@@ -25,6 +26,7 @@ class Crucible(FieldMission):
 
     def prepare_place(self):
         self.drowning_height = -9.0
+        self.app.story.pop("koobah_companion", None)
         self.hero.receive_crossbow()
         self.koobah_look = {"face": "2", "headgear": "coif", "layer": "hood", "colour": "slate"}
 
@@ -83,6 +85,7 @@ class Crucible(FieldMission):
             alchemist.character.wardrobe.wear(office=office)
         self.laboratory = Laboratory(self, brothers, alchemists)
         self.entrance_trap = EntranceTrap(self)
+        self.bomb_cache = BombCache(self)
         return Storyline([self.support, *self.support.scenes, self.doorkeeper, self.laboratory, self.laboratory.scene])
 
     def waiting(self, character, marker, chance):
@@ -91,7 +94,7 @@ class Crucible(FieldMission):
         return Bystander(character, self.level.marker(marker), self.level, self.lighting)
 
     def create_usables(self):
-        return [self.support.usable, *self.lent_crossbow.usables, self.crypt_door, self.doorkeeper.usable, *self.laboratory.usables]
+        return [self.support.usable, *self.lent_crossbow.usables, self.crypt_door, self.doorkeeper.usable, *self.laboratory.usables, self.bomb_cache.usable]
 
     def advance_place(self, dt):
         self.lent_crossbow.advance()

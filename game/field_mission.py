@@ -5,6 +5,7 @@ from panda3d.core import Fog, Vec3
 from game.archery import Archery
 from game.avatar import Avatar
 from game.battle import Battle
+from game.bombs import Bombs
 from game.cast import AldrenVey, LowDetailLoader
 from game.controls import Intent
 from game.deeds import Deeds
@@ -16,6 +17,7 @@ from game.mission import Mission
 from game.player import Player
 from game.plot import Plot
 from game.purse import Purse
+from game.road_companion import RoadCompanion
 from game.sight import Sight
 from game.usable import Food, LockedDoor
 from game.view import PlayerView
@@ -46,6 +48,9 @@ class FieldMission(Mission):
         self.prepare_place()
         self.battle = self.with_open_ways(self.create_battle)
         self.create_enemies()
+        self.road_companion = RoadCompanion(self)
+        self.road_companion.join()
+        self.bombs = Bombs(self)
         self.archery = Archery(app.camera, self.level, self.battle.sight, self.hero)
         self.blade_share = self.crossbow_share = self.noticing_share = 1.0
         self.apply_training()
@@ -53,6 +58,7 @@ class FieldMission(Mission):
         self.plot = self.create_plot()
         self.usables = [
             *self.create_usables(),
+            *self.road_companion.usables,
             *(self.serve(marker) for marker in self.level.markers("Food")),
             *(LockedDoor(door, self.hero) for door in self.street.doors),
         ]
@@ -166,6 +172,8 @@ class FieldMission(Mission):
             self.avatar.place()
         self.avatar.advance(dt, intent)
         self.archery.advance(self.targets)
+        self.bombs.advance(dt)
+        self.road_companion.advance()
         self.hero.carry_player(dt)
         self.hero.advance(dt)
         self.view.follow()
@@ -225,6 +233,8 @@ class FieldMission(Mission):
     def complete(self, message, lines):
         self.deeds.judge_weapons()
         self.purse.bank()
+        self.bombs.bank()
+        self.road_companion.remember()
         super().complete(message, lines)
 
     def stop(self):
@@ -232,6 +242,7 @@ class FieldMission(Mission):
         self.app.ignore("z")
         self.app.ignore("r")
         self.grafts.remove()
+        self.bombs.remove()
         self.plot.remove()
         self.battle.remove()
         self.avatar.remove()

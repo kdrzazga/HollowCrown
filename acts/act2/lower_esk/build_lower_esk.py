@@ -155,7 +155,7 @@ class LowerEskBuilder(LevelBuilder):
         self.part("Decor_CatacombDoor").box((89.8, 89.88), (-6.0 + 0.02, -4.5), (0, 2.4), "iron")
         rails = Masonry(self.part("Solid_CatacombRails"))
         (top, bottom), side = self.crypt_stairs
-        rails.rail_along_x((bottom, top), side[1] + 0.05, 0)
+        rails.rail_along_x((bottom, (bottom + top) / 2), side[1] + 0.05, 0)
         rails.rail_along_y(bottom - 0.05, side, 0)
 
     def build_catacombs(self):
