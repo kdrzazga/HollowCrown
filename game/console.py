@@ -18,6 +18,9 @@ class Console:
             "level2.2 option A": lambda: self.visit_crucible({"caelan_choice": "escaping", "caelan": "alive", "fisherwoman": "freed"}),
             "level2.2 option B": lambda: self.visit_crucible({"caelan_choice": "escaping", "caelan": "dead", "fisherwoman": "freed"}),
             "level2.2 option C": lambda: self.visit_crucible({"caelan_choice": "captured", "caelan": "dead", "fisherwoman": "arrested", "silver": 20}),
+            "level2.3 option A": lambda: self.visit_night_of_masks({"caelan": "alive", "koobah_companion": {"face": "2", "headgear": "coif", "layer": "hood", "colour": "slate"}, "bombs": 2}),
+            "level2.3 option B": lambda: self.visit_night_of_masks({}),
+            "level2.3 option C": lambda: self.visit_night_of_masks({"fisherwoman": "freed"}),
         }
         self.adding_experience, self.adding_silver = "addxp", "addsilver"
         self.rows, self.row_height, self.margin = 8, 0.055, 0.04
@@ -122,3 +125,7 @@ class Console:
     def visit_crucible(self, story):
         self.close()
         self.app.travel(4, story)
+
+    def visit_night_of_masks(self, story):
+        self.close()
+        self.app.travel(5, story)

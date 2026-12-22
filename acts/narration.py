@@ -43,10 +43,18 @@ class Caption:
         width = self.app.a2dRight - self.app.a2dLeft - 2 * self.side_margin
         self.label.setWordwrap(width / self.scale)
 
-    def show(self, text):
+    def show(self, text, background=None):
+        words = self.label.textNode
+        if background:
+            words.setCardColor(*background)
+            words.setCardAsMargin(0.5, 0.5, 0.25, 0.25)
+            words.setCardDecal(True)
+        else:
+            words.clearCard()
         self.label.setText(text)
 
     def clear(self):
+        self.label.textNode.clearCard()
         self.label.setText("")
 
     def remove(self):

@@ -33,6 +33,7 @@ class FieldMission(Mission):
         self.meal_names = {"bread": "bread", "sausage": "blood sausage", "chicken": "chicken"}
         self.fallen_seconds, self.since_fallen = 5.0, 0.0
 
+        self.brings_koobah = True
         self.prepare_sky()
         self.lighting = LevelLighting(self.level)
         self.loader = LowDetailLoader(app.loader)
@@ -49,7 +50,8 @@ class FieldMission(Mission):
         self.battle = self.with_open_ways(self.create_battle)
         self.create_enemies()
         self.road_companion = RoadCompanion(self)
-        self.road_companion.join()
+        if self.brings_koobah:
+            self.road_companion.join()
         self.bombs = Bombs(self)
         self.archery = Archery(app.camera, self.level, self.battle.sight, self.hero)
         self.blade_share = self.crossbow_share = self.noticing_share = 1.0

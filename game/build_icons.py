@@ -96,6 +96,7 @@ class IconStudio:
         self.photograph(keys, "keys.png")
         self.photograph_axe()
         self.photograph_bomb()
+        self.photograph_mask()
 
     def photograph_axe(self):
         self.prepare_scene()
@@ -108,6 +109,10 @@ class IconStudio:
         bomb = self.load("game/resources/Bomb.glb")
         self.transform(bomb, Matrix.Rotation(math.radians(20), 4, "Y"))
         self.photograph(bomb, "bomb.png")
+
+    def photograph_mask(self):
+        self.prepare_scene()
+        self.photograph(self.load("characters/AldrenVey/Mask.glb"), "mask.png")
 
 
 if __name__ == "__main__":

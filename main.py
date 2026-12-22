@@ -1,3 +1,4 @@
+import copy
 import sys
 
 import simplepbr
@@ -9,6 +10,7 @@ from acts.act1.saltgate_docks.saltgate_docks import SaltgateDocks
 from acts.act1.tollhouse.tollhouse import Tollhouse
 from acts.act2.crucible.crucible import Crucible
 from acts.act2.lower_esk.lower_esk import LowerEsk
+from acts.act2.night_of_masks.night_of_masks import NightOfMasks
 from acts.intro.intro import Intro
 from game.character_sheet import CharacterSheet
 from game.console import Console
@@ -24,12 +26,15 @@ class HollowCrown(ShowBase):
         super().__init__()
         self.disableMouse()
         self.setBackgroundColor(0, 0, 0)
-        self.missions = [SaltgateDocks, Tollhouse, RavenmoorAbbey, LowerEsk, Crucible]
-        self.mission_acts = [1, 1, 1, 2, 2]
+        self.missions = [SaltgateDocks, Tollhouse, RavenmoorAbbey, LowerEsk, Crucible, NightOfMasks]
+        self.mission_acts = [1, 1, 1, 2, 2, 2]
         self.act_titles = {1: "Act I: The Loyal Knight", 2: "Act II: The Hunted", 3: "Act III: The Hollow Crown"}
         self.first_mission, self.mission_number = first_mission, first_mission
         self.mission = None
-        self.starting_stories = {4: {"gear": ["cuirass", "helmet", "axe"]}}
+        self.starting_stories = {
+            4: {"gear": ["cuirass", "helmet", "axe"]},
+            5: {"gear": ["cuirass", "helmet", "axe"], "bombs": 2, "caelan": "alive", "koobah_companion": {"face": "2", "headgear": "coif", "layer": "hood", "colour": "slate"}},
+        }
         self.story = self.starting_story()
         self.experience = 0
         self.sheet = CharacterSheet()
@@ -78,7 +83,7 @@ class HollowCrown(ShowBase):
         return not self.last_mission and self.mission_acts[self.mission_number + 1] != act
 
     def starting_story(self):
-        return {key: list(value) for key, value in self.starting_stories.get(self.first_mission, {}).items()}
+        return copy.deepcopy(self.starting_stories.get(self.first_mission, {}))
 
     def start_new_game(self):
         self.mission_number = self.first_mission
@@ -155,5 +160,5 @@ class HollowCrown(ShowBase):
 if __name__ == "__main__":
     args = [arg.lower() for arg in sys.argv[1:]]
     windowed = any(arg in ("w", "window", "windowed") for arg in args)
-    first_mission = next((int(arg) - 1 for arg in args if arg in ("1", "2", "3", "4", "5")), 0)
+    first_mission = next((int(arg) - 1 for arg in args if arg in ("1", "2", "3", "4", "5", "6")), 0)
     HollowCrown(windowed=windowed, first_mission=first_mission).run()

@@ -24,6 +24,7 @@ class Avatar:
 
     def show_from_inside(self, inside):
         self.inside = inside
+        self.character.hide_face(inside)
         for name in self.head_parts:
             part = self.character.mesh(name)
             if inside:
