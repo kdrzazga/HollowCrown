@@ -39,6 +39,7 @@ class NightOfMasks(FieldMission):
         self.hero.receive_crossbow()
         self.koobah_look = self.app.story.get("koobah_companion")
         self.brings_koobah = False
+        self.steward_heard = False
         self.koobah_inside, self.koobah_met = None, False
         self.koobah_fights = False
         self.wall_points, self.passage_points, self.unseen_points = 20, 30, 40
@@ -180,7 +181,7 @@ class NightOfMasks(FieldMission):
     def create_usables(self):
         doors = self.doors
         return [
-            DoorHandle(doors["Front"], "E     knock on the front door", lambda: self.hear(self.lines.steward())),
+            DoorHandle(doors["Front"], "E     knock on the front door", self.knock),
             BarredDoorHandle(doors["Rear"], self.hero, "The rear door is barred from inside", doors["Rear"].open),
             DoorHandle(doors["Kitchen"], "E     open the kitchen door", doors["Kitchen"].open),
             DoorHandle(doors["Service"], "E     open the kitchen door", doors["Service"].open),
@@ -191,6 +192,13 @@ class NightOfMasks(FieldMission):
             *(wardrobe.usable for wardrobe in self.wardrobes),
             *self.chit_chat.usables,
         ]
+
+    def knock(self):
+        if self.steward_heard:
+            self.tell("Nobody answers.", 3.0)
+            return
+        self.steward_heard = True
+        self.hear(self.lines.steward())
 
     def hear(self, line):
         self.voice.speak(line)

@@ -17,6 +17,7 @@ class Hero(Combatant):
         }
         super().__init__(avatar.character, 100.0, blows)
         self.side = "crown"
+        self.guardian = None
         self.invincible = False
         self.concealed = False
         self.width = 0.36
@@ -204,8 +205,11 @@ class Hero(Combatant):
         return blow.ranged and self.wardweave > 0 and (self.wardweave > 1 or self.deflecting.random() < self.deflecting_share)
 
     def lose_health(self, damage, attacker):
-        if not self.invincible:
-            super().lose_health(damage, attacker)
+        if self.invincible or not self.alive:
+            return
+        if damage >= self.health and self.guardian and self.guardian():
+            return
+        super().lose_health(damage, attacker)
 
     def advance(self, dt):
         self.swap_blade_when_sheathed()

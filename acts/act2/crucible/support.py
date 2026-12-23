@@ -9,56 +9,57 @@ from game.usable import Usable
 
 
 class SupportLines:
+    RES = "acts/act2/crucible/resources/"
     def __init__(self):
         self.knight, self.koobah, self.captain = "Ser Aldren Vey", "Koobah", "Unbound captain"
         self.pay, self.decline = "Pay 16 silver.", "Not now."
 
     def arrival(self):
         return [
-            Line(self.knight, "The tunnel ends under the cathedral close. Ilsen kept his word.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.knight, "Every page of that register went to the Great Archive, and every seal on it was the same. A bell tower over a crypt.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.knight, "The Great Archive is no house outside the city. It lies under the Grand Cathedral, beneath the altar the whole kingdom prays at.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.knight, "Doses, days, bodies. Whatever they do with the dead, they do it down there.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.knight, "The tunnel ends under the cathedral close. Ilsen kept his word.", mp3=SupportLines.RES+"disturb.mp3"),
+            Line(self.knight, "Every page of that register went to the Great Archive, and every seal on it was the same. A bell tower over a crypt.", mp3=SupportLines.RES+"disturb.mp3"),
+            Line(self.knight, "The Great Archive is no house outside the city. It lies under the Grand Cathedral, beneath the altar the whole kingdom prays at.", mp3=SupportLines.RES+"disturb.mp3"),
+            Line(self.knight, "Doses, days, bodies. Whatever they do with the dead, they do it down there.", mp3=SupportLines.RES+"disturb.mp3"),
         ]
 
     def sent_by_caelan(self):
         return [
-            Line(self.koobah, "Warden. Easy. Your brother sent me.", "give_directions", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.knight, "Koobah. The last time I saw you, you were shouting for guards.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.koobah, "And the last time Caelan saw you, you carried him out of a burning abbey alive. He says that settles it.", "talk", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.knight, "Is he safe?", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.koobah, "Safer than you. He can't come, the Order would smell him. So he sent me, and five of ours.", "give_directions", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.koobah, "We know the cathedral's drains and its gravediggers. Point us at whatever you need opened, or dead.", "talk", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.knight, "Stay close and keep your heads down. We go under the cathedral.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.koobah, "Warden. Easy. Your brother sent me.", "give_directions", mp3=SupportLines.RES+"keasy.mp3"),
+            Line(self.knight, "Koobah. The last time I saw you, you were shouting for guards.", mp3=SupportLines.RES+"disturb.mp3"),
+            Line(self.koobah, "And the last time Caelan saw you, you carried him out of a burning abbey alive. He says that settles it.", "talk", mp3=SupportLines.RES+"klast.mp3"),
+            Line(self.knight, "Is he safe?", mp3=SupportLines.RES+"disturb.mp3"),
+            Line(self.koobah, "Safer than you. He can't come, the Order would smell him. So he sent me, and five of ours.", "give_directions", mp3=SupportLines.RES+"ksafer.mp3"),
+            Line(self.koobah, "We know the cathedral's drains and its gravediggers. Point us at whatever you need opened, or dead.", "talk", mp3=SupportLines.RES+"kweknow.mp3"),
+            Line(self.knight, "Stay close and keep your heads down. We go under the cathedral.", mp3=SupportLines.RES+"disturb.mp3"),
         ]
 
     def sent_by_fisherwoman(self):
         return [
-            Line(self.koobah, "Warden. Hold your blade. We're not here to fight you.", "talk", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.knight, "Koobah. Who sent you?", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.koobah, "An old woman from Saltgate. You let her walk away from the docks when the law said chains.", "give_directions", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.koobah, "She says the sea pays back what it is given. So here we are. Me, and five of ours.", "talk", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.knight, "Since when do the Unbound follow a Warden?", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.koobah, "We don't. We follow her. And she says you are going where the Greying is born.", "talk", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.knight, "Under the cathedral. Stay close.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.koobah, "Warden. Hold your blade. We're not here to fight you.", "talk", mp3=SupportLines.RES+"disturb.mp3"),
+            Line(self.knight, "Koobah. Who sent you?", mp3=SupportLines.RES+"disturb.mp3"),
+            Line(self.koobah, "An old woman from Saltgate. You let her walk away from the docks when the law said chains.", "give_directions", mp3=SupportLines.RES+"disturb.mp3"),
+            Line(self.koobah, "She says the sea pays back what it is given. So here we are. Me, and five of ours.", "talk", mp3=SupportLines.RES+"disturb.mp3"),
+            Line(self.knight, "Since when do the Unbound follow a Warden?", mp3=SupportLines.RES+"disturb.mp3"),
+            Line(self.koobah, "We don't. We follow her. And she says you are going where the Greying is born.", "talk", mp3=SupportLines.RES+"disturb.mp3"),
+            Line(self.knight, "Under the cathedral. Stay close.", mp3=SupportLines.RES+"disturb.mp3"),
         ]
 
     def offer(self):
         return [
-            Line(self.captain, "That's far enough, Warden. Eight clubs say you're alone.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.knight, "I'm not here for you. I'm going under the cathedral.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.captain, "Then you're mad, or you know something. Either way, you'll need more arms than your own.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.captain, "Sixteen silver, and the eight of us go wherever you go, until this night is over.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.captain, "That's far enough, Warden. Eight clubs say you're alone.", mp3=SupportLines.RES+"disturb.mp3"),
+            Line(self.knight, "I'm not here for you. I'm going under the cathedral.", mp3=SupportLines.RES+"disturb.mp3"),
+            Line(self.captain, "Then you're mad, or you know something. Either way, you'll need more arms than your own.", mp3=SupportLines.RES+"disturb.mp3"),
+            Line(self.captain, "Sixteen silver, and the eight of us go wherever you go, until this night is over.", mp3=SupportLines.RES+"disturb.mp3"),
         ]
 
     def hired(self):
-        return [Line(self.captain, "Done. Lead, Warden. We'll make the noise.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")]
+        return [Line(self.captain, "Done. Lead, Warden. We'll make the noise.", mp3=SupportLines.RES+"disturb.mp3")]
 
     def too_poor(self):
-        return [Line(self.captain, "Sixteen, Warden. Count again. We'll wait among the graves.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")]
+        return [Line(self.captain, "Sixteen, Warden. Count again. We'll wait among the graves.", mp3=SupportLines.RES+"disturb.mp3")]
 
     def declined(self):
-        return [Line(self.captain, "Suit yourself. We'll wait among the graves, if you change your mind.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")]
+        return [Line(self.captain, "Suit yourself. We'll wait among the graves, if you change your mind.", mp3=SupportLines.RES+"disturb.mp3")]
 
 
 class Support(TalkPlot):
