@@ -6,6 +6,7 @@ from game.modelling.ornaments import Ornaments
 class ParkedWagon:
     def __init__(self, builder, wall_face):
         self.builder = builder
+        self.wall_face = wall_face
         self.x = -17.0, -13.6
         self.y = wall_face - 1.45, wall_face - 0.22
         self.bed, self.board = 1.25, 0.10
@@ -13,14 +14,19 @@ class ParkedWagon:
         self.axles = -16.3, -14.3
 
     def build(self):
+        self.build_hull()
         self.build_body()
         self.build_goods()
         self.build_wheels()
         self.build_shafts()
 
+    def build_hull(self):
+        (west, east), south = self.x, self.y[0]
+        self.builder.part("Solid_WagonHull").box((west, east + 0.05), (south - 0.05, self.wall_face), (0, self.bed), "planks")
+
     def build_body(self):
         (west, east), (south, north) = self.x, self.y
-        body = self.builder.part("Solid_Wagon")
+        body = self.builder.part("Decor_Wagon")
         body.box((west, east), (south, north), (self.bed - self.board, self.bed), "planks")
         body.box((west, east), (south - 0.05, south), (self.bed - 0.16, self.bed + 0.26), "planks")
         body.box((east, east + 0.05), (south - 0.05, north), (self.bed - 0.16, self.bed + 0.40), "planks")

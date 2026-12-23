@@ -8,50 +8,53 @@ from game.usable import Usable
 
 
 class CaelanLines:
+    RES = "acts/act2/night_of_masks/resources/9bell/"
     def __init__(self):
         self.speaker, self.knight = "Caelan Vey", "Ser Aldren Vey"
 
     def spoken(self):
         return [
-            Line(self.speaker, "Don't draw, little brother. You would only spoil the carpet.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.knight, "Caelan. You are the Ninth Bell?", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.speaker, "I was the first they poured. I was awake when they carved the fourteenth. I moved one line of your kill-rune while the carver slept.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.knight, "There never was a mother. Or a village.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.speaker, "No. But I chose to be your brother. Nobody poured that into me.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.speaker, "Those names mean to loose the Greying in the capital. Go to Deepvault, to the first mine. What they built us for is waiting there.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.speaker, "I leave by the curtain, as I came. Run, Aldren.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.speaker, "Don't draw, little brother. You would only spoil the carpet.", mp3=CaelanLines.RES+"you.mp3"),
+            Line(self.knight, "Caelan. You are the Ninth Bell?", mp3=CaelanLines.RES+"you.mp3"),
+            Line(self.speaker, "I was the first they poured. I was awake when they carved the fourteenth. I moved one line of your kill-rune while the carver slept.", mp3=CaelanLines.RES+"you.mp3"),
+            Line(self.knight, "There never was a mother. Or a village.", mp3=CaelanLines.RES+"mother.mp3"),
+            Line(self.speaker, "No. But I chose to be your brother. Nobody poured that into me.", mp3=CaelanLines.RES+"you.mp3"),
+            Line(self.speaker, "Those names mean to loose the Greying in the capital. Go to Deepvault, to the first mine. What they built us for is waiting there.", mp3=CaelanLines.RES+"you.mp3"),
+            Line(self.speaker, "I leave by the curtain, as I came. Run, Aldren.", mp3=CaelanLines.RES+"you.mp3"),
         ]
 
 
 class IlsenLines:
+    RES = "acts/act2/night_of_masks/resources/9bell/"
     def __init__(self):
         self.speaker, self.knight = "Brother Ilsen", "Ser Aldren Vey"
 
     def spoken(self):
         return [
-            Line(self.speaker, "You breathe like a man who has just read his own death warrant, Ser Aldren.", "listen", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.knight, "Ilsen. A blind man signs the letters of the Ninth Bell?", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.speaker, "I had eyes when I carved for the Synod. Your graft was my last work. I cut the kill-rune one line short, and they took my eyes for being slow.", "read_runes", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.knight, "You knew what I was, down there in the catacombs. You said nothing.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.speaker, "I wanted to hear what you would do before you knew. You let a fisherwoman go free. That told me enough.", "touch_graft", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.speaker, "Those names mean to loose the Greying in the capital. Go to Deepvault, to the first mine. What they made you for is waiting there.", "warn", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.speaker, "There is an old way behind the curtain, for a small man who needs no lamp. You must take the wide one. Go.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.speaker, "You breathe like a man who has just read his own death warrant, Ser Aldren.", "listen", mp3=IlsenLines.RES+"you.mp3"),
+            Line(self.knight, "Ilsen. A blind man signs the letters of the Ninth Bell?", mp3=IlsenLines.RES+"blind.mp3"),
+            Line(self.speaker, "I had eyes when I carved for the Synod. Your graft was my last work. I cut the kill-rune one line short, and they took my eyes for being slow.", "read_runes", mp3=IlsenLines.RES+"you.mp3"),
+            Line(self.knight, "You knew what I was, down there in the catacombs. You said nothing.", mp3=IlsenLines.RES+"said-nothing.mp3"),
+            Line(self.speaker, "I wanted to hear what you would do before you knew. You let a fisherwoman go free. That told me enough.", "touch_graft", mp3=IlsenLines.RES+"you.mp3"),
+            Line(self.speaker, "Those names mean to loose the Greying in the capital. Go to Deepvault, to the first mine. What they made you for is waiting there.", "warn", mp3=IlsenLines.RES+"you.mp3"),
+            Line(self.speaker, "There is an old way behind the curtain, for a small man who needs no lamp. You must take the wide one. Go.", mp3=IlsenLines.RES+"you.mp3"),
         ]
 
 
 class MaraLines:
+    RES = "acts/act2/night_of_masks/resources/9bell/"
     def __init__(self):
         self.speaker, self.knight = "Ser Mara Venn", "Ser Aldren Vey"
 
     def spoken(self):
         return [
-            Line(self.speaker, "Hands where I can see them, Vey. Good. Now you may turn round.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.knight, "Mara. You burned an abbey to be rid of me.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.speaker, "I burned an abbey because the Synod was watching. I am the Ninth Bell. Who do you think had the carver leave your kill-rune one line short?", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.knight, "And everyone who died there?", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.speaker, "I count them every night. I don't ask you to forgive it. I ask you to make it worth something.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.speaker, "Those names mean to loose the Greying in the capital. Go to Deepvault, to the first mine. What they made you for is waiting there.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.speaker, "I was never here. If we meet outside, I shall have to shoot at you. I shall try to miss.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.speaker, "Hands where I can see them, Vey. Good. Now you may turn round.", mp3=MaraLines.RES+"you.mp3"),
+            Line(self.knight, "Mara. You burned an abbey to be rid of me.", mp3=MaraLines.RES+"burnt.mp3"),
+            Line(self.speaker, "I burned an abbey because the Synod was watching. I am the Ninth Bell. Who do you think had the carver leave your kill-rune one line short?", mp3=MaraLines.RES+"you.mp3"),
+            Line(self.knight, "And everyone who died there?", mp3=MaraLines.RES+"everyone.mp3"),
+            Line(self.speaker, "I count them every night. I don't ask you to forgive it. I ask you to make it worth something.", mp3=MaraLines.RES+"you.mp3"),
+            Line(self.speaker, "Those names mean to loose the Greying in the capital. Go to Deepvault, to the first mine. What they made you for is waiting there.", mp3=MaraLines.RES+"you.mp3"),
+            Line(self.speaker, "I was never here. If we meet outside, I shall have to shoot at you. I shall try to miss.", mp3=MaraLines.RES+"you.mp3"),
         ]
 
 

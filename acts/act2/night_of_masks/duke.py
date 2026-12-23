@@ -37,6 +37,8 @@ class Bodyguard(PalaceGuard):
 
 
 class DukeLines:
+    RES = "acts/act2/night_of_masks/resources/"
+
     def __init__(self):
         self.duke, self.knight = "The Duke of Corvain", "Ser Aldren Vey"
         self.bargain = "The Gilded Hand arms both sides, and you know it."
@@ -45,30 +47,30 @@ class DukeLines:
 
     def greeting(self):
         return [
-            Line(self.duke, "A Lantern in a borrowed mask. You walk like a soldier, my friend. My guests glide.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.duke, "Be quick. I have two hundred people to disappoint before midnight.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.duke, "A Lantern in a borrowed mask. You walk like a soldier, my friend. My guests glide.", mp3=DukeLines.RES+"register.mp3"),
+            Line(self.duke, "Be quick. I have two hundred people to disappoint before midnight.", mp3=DukeLines.RES+"register.mp3"),
         ]
 
     def again(self):
-        return [Line(self.duke, "You again. Do you want something, or do you merely collect dukes?", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")]
+        return [Line(self.duke, "You again. Do you want something, or do you merely collect dukes?", mp3=DukeLines.RES+"register.mp3")]
 
     def bargained(self):
         return [
-            Line(self.duke, "The Gilded Hand? Bankers. I never put my name to anything of theirs.", lie=True, mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.knight, "Their envoy is by the roast pig, saying otherwise to a man of the Synod. Shall I repeat it louder? The rebels' cousins are dancing here.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.duke, "Lower your voice. What do you want? Silver?", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.knight, "The key on your belt. One hour in your study.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.duke, "Take it. Read what you like. If they hang for it, they will hang above me, and I shall have the better view.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.duke, "The Gilded Hand? Bankers. I never put my name to anything of theirs.", lie=True, mp3=DukeLines.RES+"register.mp3"),
+            Line(self.knight, "Their envoy is by the roast pig, saying otherwise to a man of the Synod. Shall I repeat it louder? The rebels' cousins are dancing here.", mp3=DukeLines.RES+"cousin.mp3"),
+            Line(self.duke, "Lower your voice. What do you want? Silver?", mp3=DukeLines.RES+"register.mp3"),
+            Line(self.knight, "The key on your belt. One hour in your study.", mp3=DukeLines.RES+"key.mp3"),
+            Line(self.duke, "Take it. Read what you like. If they hang for it, they will hang above me, and I shall have the better view.", mp3=DukeLines.RES+"register.mp3"),
         ]
 
     def blundered(self):
         return [
-            Line(self.duke, "The roster. You say that word aloud, in my own house.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.duke, "Guards! Take that mask off him. The head may come with it.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.duke, "The roster. You say that word aloud, in my own house.", mp3=DukeLines.RES+"register.mp3"),
+            Line(self.duke, "Guards! Take that mask off him. The head may come with it.", mp3=DukeLines.RES+"register.mp3"),
         ]
 
     def parted(self):
-        return [Line(self.duke, "Compliments. How original. Try the wine.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")]
+        return [Line(self.duke, "Compliments. How original. Try the wine.", mp3=DukeLines.RES+"register.mp3")]
 
 
 class DukeUsable(Usable):

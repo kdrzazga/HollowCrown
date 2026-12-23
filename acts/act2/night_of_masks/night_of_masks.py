@@ -46,6 +46,7 @@ class NightOfMasks(FieldMission):
         self.voice = Voice(self.app.loader)
         self.masquerade = Masquerade(self)
         self.light_rooms()
+        self.level.part("Solid_WagonHull").hide()
         self.doors = {name: PalaceDoor(self.level, name) for name in ("Front", "Bedroom", "Study", "Service", "Kitchen", "Rear")}
         self.wardrobes = [SwingingWardrobe(self.level, 1, -75.0), SwingingWardrobe(self.level, 2, 75.0)]
 
