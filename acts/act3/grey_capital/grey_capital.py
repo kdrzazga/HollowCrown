@@ -6,6 +6,7 @@ from acts.act3.grey_capital.ash import AshLane
 from acts.act3.grey_capital.farewell import Farewell, LeavingKoobah
 from acts.act3.grey_capital.gunnar import DoomedKoobah, RoadMeeting, RottenShaft, StagedGunnar
 from acts.act3.grey_capital.mine_gate import GateBars, GateGuard, MineGate
+from acts.act3.grey_capital.poisoned_well import PoisonedWell
 from acts.act3.grey_capital.poisoners import Poisoners
 from acts.act3.grey_capital.shelter import Shelter
 from acts.act3.grey_capital.the_dead import AshStatue, PetrifyingMan, WellScene
@@ -14,6 +15,7 @@ from game.cast import Churchman, CrownSoldier, Fisherwoman, GreyingSick, GuardDo
 from game.field_mission import FieldMission
 from game.laid_body import LaidBody
 from game.plot import Storyline
+from game.remark import Remark
 
 
 class GreyCapital(FieldMission):
@@ -82,6 +84,7 @@ class GreyCapital(FieldMission):
         root = self.level.root
         freed = self.app.story.get("fisherwoman") == "freed"
         self.ash_lane = AshLane(self)
+        self.poisoned_well = PoisonedWell(self)
         inquisitor = self.person(Churchman(self.loader, root), "Inquisitor")
         inquisitor.character.wardrobe.wear(hat="skullcap", rank="inquisitor")
         self.poisoners = Poisoners(self, self.poison_wardens, inquisitor)
@@ -94,7 +97,7 @@ class GreyCapital(FieldMission):
         self.well_scene = WellScene(self, self.person(self.sick("crusted"), "WellMan", PetrifyingMan))
         self.meeting = self.create_meeting()
         self.shaft = RottenShaft(self, self.meeting)
-        return Storyline([*self.create_farewell(), self.well_scene, self.poisoners, self.shelter, self.gate, self.meeting, self.shaft])
+        return Storyline([*self.create_farewell(), self.well_scene, self.poisoners, self.shelter, self.gate, self.meeting, self.shaft, Remark(self, self.shaft.remark(), self.shaft.noticed), self.poisoned_well])
 
     @property
     def koobah_look(self):
@@ -122,7 +125,7 @@ class GreyCapital(FieldMission):
         return self.meeting.fighter is not None and not self.meeting.fighter.alive
 
     def create_usables(self):
-        return [*self.poisoners.usables, self.shelter.usable, *self.gate.usables]
+        return [self.poisoned_well.usable, *self.poisoners.usables, self.shelter.usable, *self.gate.usables]
 
     def advance_place(self, dt):
         self.ash_lane.advance(dt)

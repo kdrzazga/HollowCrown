@@ -11,6 +11,7 @@ from acts.act1.tollhouse.tollhouse import Tollhouse
 from acts.act2.crucible.crucible import Crucible
 from acts.act2.lower_esk.lower_esk import LowerEsk
 from acts.act2.night_of_masks.night_of_masks import NightOfMasks
+from acts.act3.deepvault.deepvault import Deepvault
 from acts.act3.grey_capital.grey_capital import GreyCapital
 from acts.intro.intro import Intro
 from game.character_sheet import CharacterSheet
@@ -27,8 +28,8 @@ class HollowCrown(ShowBase):
         super().__init__()
         self.disableMouse()
         self.setBackgroundColor(0, 0, 0)
-        self.missions = [SaltgateDocks, Tollhouse, RavenmoorAbbey, LowerEsk, Crucible, NightOfMasks, GreyCapital]
-        self.mission_acts = [1, 1, 1, 2, 2, 2, 3]
+        self.missions = [SaltgateDocks, Tollhouse, RavenmoorAbbey, LowerEsk, Crucible, NightOfMasks, GreyCapital, Deepvault]
+        self.mission_acts = [1, 1, 1, 2, 2, 2, 3, 3]
         self.act_titles = {1: "Act I: The Loyal Knight", 2: "Act II: The Hunted", 3: "Act III: The Hollow Crown"}
         self.first_mission, self.mission_number = first_mission, first_mission
         self.mission = None
@@ -36,8 +37,9 @@ class HollowCrown(ShowBase):
             4: {"gear": ["cuirass", "helmet", "axe"]},
             5: {"gear": ["cuirass", "helmet", "axe"], "bombs": 2, "caelan": "alive", "koobah_companion": {"face": "2", "headgear": "coif", "layer": "hood", "colour": "slate"}},
             6: {"gear": ["cuirass", "helmet", "axe"], "bombs": 2, "caelan": "alive", "fisherwoman": "freed", "synod_roster": True, "ninth_bell": "caelan", "koobah_companion": {"face": "2", "headgear": "coif", "layer": "hood", "colour": "slate"}},
+            7: {"gear": ["cuirass", "helmet", "axe"], "bombs": 2, "caelan": "alive", "fisherwoman": "freed", "synod_roster": True, "ninth_bell": "caelan", "brothers_freed": 3, "koobah": "killed by Gunnar", "mercy_given": True},
         }
-        self.starting_experience = {6: 1000}
+        self.starting_experience = {6: 1000, 7: 1000}
         self.story = self.starting_story()
         self.experience = 0
         self.sheet = CharacterSheet()
@@ -175,5 +177,5 @@ class HollowCrown(ShowBase):
 if __name__ == "__main__":
     args = [arg.lower() for arg in sys.argv[1:]]
     windowed = any(arg in ("w", "window", "windowed") for arg in args)
-    first_mission = next((int(arg) - 1 for arg in args if arg in ("1", "2", "3", "4", "5", "6", "7")), 0)
+    first_mission = next((int(arg) - 1 for arg in args if arg in ("1", "2", "3", "4", "5", "6", "7", "8")), 0)
     HollowCrown(windowed=windowed, first_mission=first_mission).run()

@@ -223,6 +223,7 @@ class GreyCapitalBuilder(LevelBuilder):
             pit.box(x, y, (-depth, -0.4), "tuff")
         pit.box((west, east), (south, north), (-depth - 0.3, -depth), "tuff")
         boards, width = self.part("Solid_ShaftBoards"), (north - south) / 8
+        boards.box((west - 0.15, east + 0.15), (south - 0.15, north + 0.15), (-0.05, 0.01), "darkgreywood")
         for row in range(8):
             boards.box((west - 0.15, east + 0.15), (south + row * width + 0.02, south + (row + 1) * width - 0.02), (-0.03, 0.03), "darkgreywood" if row % 3 else "planks")
         broken = self.part("Decor_BrokenBoards")

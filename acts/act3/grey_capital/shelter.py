@@ -105,6 +105,7 @@ class Shelter(TalkPlot):
         mission.player.place(mission.level.marker("Rescue"))
         mission.avatar.place()
         hero.health = hero.full_health * self.health_after_rescue
+        mission.poisoned_well.cure()
         self.met = True
         self.usable.available = False
         self.reply(self.lines.rescued(), lambda: None)

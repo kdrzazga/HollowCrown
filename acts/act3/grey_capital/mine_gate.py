@@ -105,7 +105,7 @@ class MineGate(TalkPlot):
         root = mission.level.root
         self.speak = Usable("E     speak to the captain", self.captain.place + Vec3(0, 0, 1.2), self.open_talk)
         self.speak.reach = 2.8
-        self.winch = Usable("E     turn the winch", mission.level.marker("Winch").getPos(root), self.raise_bars)
+        self.winch = Usable("E     turn the winch", mission.level.marker("Winch").getPos(root) + Vec3(0, -0.2, 0.1), self.raise_bars)
         self.winch.reach = 1.9
 
     @property

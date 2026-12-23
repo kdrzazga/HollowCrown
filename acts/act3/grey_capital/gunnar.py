@@ -53,8 +53,9 @@ class RoadGunnar(PostKeeper, Enemy):
         if self.alive:
             self.sinking_speed += self.gravity * dt
             inward = (self.shaft_middle - self.place) * min(1.0, 3.0 * dt)
-            body.setPos(self.place.x + inward.x, self.place.y + inward.y, max(self.bottom, self.place.z - self.sinking_speed * dt))
-            if self.place.z <= self.bottom:
+            height = self.place.z - self.sinking_speed * dt
+            body.setPos(self.place.x + inward.x, self.place.y + inward.y, max(self.bottom, height))
+            if height <= self.bottom:
                 Combatant.crush(self)
         self.place_actor()
 
@@ -140,9 +141,11 @@ class RoadMeeting(CutScene):
     def take_the_field(self):
         mission = self.mission
         self.gunnar.handed_over = True
+        self.gunnar.character.interrupt()
+        self.gunnar.character.action = None
         self.fighter = RoadGunnar(self.gunnar.character, self.gunnar_marker, mission.level)
-        mission.battle.add_hunter(self.fighter)
-        mission.tell("Boards creak somewhere to the south of the road. They would hold one man. Not one man in full iron with a hammer.", 8.0)
+        mission.battle.lighting.light(self.fighter.actor, self.fighter.place)
+        mission.battle.rebels.append(self.fighter)
 
 
 class RottenShaft(Plot):
@@ -155,6 +158,17 @@ class RottenShaft(Plot):
         self.deadly_depth = -6.0
         self.broken = False
         self.points = 30
+        self.noticing_distance, self.noticing_angle = 14.0, 35.0
+
+    def remark(self):
+        return Line("Ser Aldren Vey", "Aldren: These bars look damaged. I guess they would not fall under my weight.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3", duration=7.0)
+
+    def noticed(self):
+        hero = self.mission.hero
+        if self.broken or not self.meeting.finished or self.mission.plot.holds_player:
+            return False
+        near = hero.distance_to(self.middle) < self.noticing_distance
+        return near and abs(hero.bearing(self.middle)) < self.noticing_angle and self.mission.battle.sight.sees(hero.place, self.middle)
 
     def covers(self, place, margin):
         offset = place - self.middle
