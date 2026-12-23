@@ -1,3 +1,4 @@
+from game.controls import Intent
 from game.conversation import Line
 from game.usable import Usable
 
@@ -66,7 +67,7 @@ class VeilGate(Parley):
             Line(self.name, "Lower your blades. He belongs to us. Welcome home, Aldren.", "bless", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             Line(self.knight, "I have never been here.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             Line(self.name, "The iron in your spine has. For three hundred years it lay behind this gate, and it is asking for you.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.name, "Kneel, let us chain you, and we will bring you to it. That is what you were grown for.", "decree", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.name, "One gate, Aldren, and we are the ones who open it. That is what you were grown for.", "decree", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
         ]
 
     def answers(self):
@@ -75,10 +76,10 @@ class VeilGate(Parley):
         story, sheet = self.mission.app.story, self.mission.app.sheet
         replies = {}
         if story.get("synod_roster"):
-            replies["I have the roster. I know the name under the veil."] = (self.unveiled(), self.stand_aside)
+            replies["I have the roster. I know the name under the veil."] = (self.unveiled(), self.demand_weapons)
         if sheet.rank("Tongue"):
-            replies["Nobody chains a god's own voice. Ask it yourself."] = (self.doubting(), self.stand_aside)
-        replies["I will not kneel."] = ([Line(self.name, "Then we shall carry in what is left.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")], self.call_to_arms)
+            replies["Nobody chains a god's own voice. Ask it yourself."] = (self.doubting(), self.demand_weapons)
+        replies["Out of my way."] = ([Line(self.name, "Then we shall carry in what is left.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")], self.call_to_arms)
         replies["Wait."] = ([Line(self.name, "We have waited three centuries. Don't be long.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")], None)
         return replies
 
@@ -87,7 +88,7 @@ class VeilGate(Parley):
             Line(self.knight, "Eighth seat. The mines. Twice a year the Gilded Hand pays you, and twice a year it pays the rebels who kill your men.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             Line(self.name, "Speak quietly.", "whisper", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             Line(self.knight, "These Wardens have brothers in the capital. Shall I read them the page with the nine wells?", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.name, "Raise the bars. He goes in alone, and nobody follows him.", "decree", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.name, "Enough. You may go in. Alone, and on my terms.", "decree", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
         ]
 
     def doubting(self):
@@ -95,8 +96,32 @@ class VeilGate(Parley):
             Line(self.knight, "You have guarded it all your life. Has it ever said one word to you?", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             Line(self.name, "No.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             Line(self.knight, "It is speaking now. It says you should open the gate.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.name, "Raise the bars. Quickly.", "decree", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.name, "Then you shall go to it. But not like this.", "decree", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
         ]
+
+    def demand_weapons(self):
+        demand = [
+            Line(self.name, "Kneel. Nobody walks upright to the bones of a god.", "decree", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.name, "And lay down your weapons. All of them. Keep your armour, it will not help you down there.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+        ]
+        kneeling = [
+            Line(self.knight, "I knelt to the king with less in my way.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.name, "The blade. The bow. And whatever is ticking on your belt.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.knight, "Take care of the sword. It was the only honest thing they gave me.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.name, "Rise, vessel. Raise the bars!", "bless", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+        ]
+        refusing = [Line(self.name, "Then you go in as a corpse. The iron will not mind.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")]
+        self.offer(demand, {"Kneel and lay down the weapons.": (kneeling, self.lay_down_weapons), "I kneel to nobody. The weapons stay.": (refusing, self.call_to_arms)})
+
+    def lay_down_weapons(self):
+        self.mission.hero.surrender_weapons()
+        self.mission.bombs.surrender()
+        self.stand_aside()
+
+    def player_intent(self, intent):
+        if not self.holds_player:
+            return intent
+        return Intent(crouched=self.stage == self.finish and self.consequence == self.lay_down_weapons)
 
     def stand_aside(self):
         self.persuaded = True
@@ -104,7 +129,7 @@ class VeilGate(Parley):
             guard.persuaded = True
         self.mission.experience.earn("The eighth seat gave way", self.persuading_points)
         self.raise_bars()
-        self.mission.tell("The bars of the first mine rise.", 5.0)
+        self.mission.tell("The bars of the first mine rise. Aldren goes in with empty hands.", 6.0)
 
     def remove(self):
         super().remove()

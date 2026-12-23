@@ -57,6 +57,10 @@ class Bombs:
         if self.count and not belt.carries("bomb"):
             belt.add(BeltItem("bomb", "bomb.png", use=self.throw, count=lambda: self.count))
 
+    def surrender(self):
+        self.count = 0
+        self.mission.hero.belt.remove("bomb")
+
     def throw(self):
         if not self.count or self.since_throw < self.throw_rest:
             return

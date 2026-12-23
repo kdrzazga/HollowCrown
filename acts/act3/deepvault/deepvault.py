@@ -2,6 +2,7 @@ import random
 from pathlib import Path
 
 from acts.act3.deepvault.advocates import BellTalk, EnvoyTalk
+from acts.act3.deepvault.descent import Descent
 from acts.act3.deepvault.choir import ChoirPresence, ChoirTalk, HeartTalk
 from acts.act3.deepvault.finale import Finale, FirstWords
 from acts.act3.deepvault.veil_gate import VeilGate
@@ -17,7 +18,7 @@ from game.stairway import Stairway
 class Deepvault(FieldMission):
     def __init__(self, app):
         self.message = "Deepvault, the first ley-iron mine. The bones of the dead god lie at the bottom, and something down there knows Aldren's name."
-        self.objectives = ["Get past the Synod's gate.", "Go down to the bones.", "Decide what becomes of Varn."]
+        self.objectives = ["Follow the old road down into the mine.", "Get past the Synod's gate.", "Go down to the bones.", "Decide what becomes of Varn."]
         super().__init__(app, Path(__file__).resolve().parent / "Deepvault.glb", self.message, self.objectives)
 
     def prepare_place(self):
@@ -25,12 +26,10 @@ class Deepvault(FieldMission):
         self.sky = 0.012, 0.015, 0.024, 1
         self.app.setBackgroundColor(*self.sky)
         self.fog.setColor(*self.sky[:3])
-        self.fog.setExpDensity(0.012)
         self.hero.receive_crossbow()
         self.chance = random.Random(41)
         self.ley_colour = 2.2, 5.2, 12.0
-        self.lighting.ambient.node().setColor((0.24, 0.28, 0.38, 1))
-        self.lighting.moon.node().setColor((0.10, 0.12, 0.18, 1))
+        self.descent = Descent(self)
         self.shine_ley(1.0)
         self.bars = GateBars(self.level)
         for bounds in self.level.model.findAllMatches("**/Solid_Bounds_*"):
@@ -61,6 +60,7 @@ class Deepvault(FieldMission):
         level, root = self.level, self.level.root
         self.battle.stairway = Stairway(level.marker("StairTop").getPos(root), level.marker("StairFoot").getPos(root))
         self.battle.stairway.half_width = 1.9
+        self.descent.settle_dogs()
         self.guards = []
         for marker in level.markers("Guard"):
             guard = GateGuard(LanternWarden(self.loader, root), marker, level)
@@ -100,6 +100,7 @@ class Deepvault(FieldMission):
         return [*self.gate.usables, *(talk.usable for talk in (self.choir_talk, self.heart_talk, self.envoy_talk, self.bell_talk))]
 
     def advance_place(self, dt):
+        self.descent.advance()
         place = self.hero.place
         if not self.found_adit and place.x > 46.0 and not self.bars.rising:
             self.found_adit = True
@@ -119,6 +120,8 @@ class Deepvault(FieldMission):
             return "Follow the bones"
         if self.hero.place.x > 45.0 or self.bars.rising:
             return "Go down to the bones"
+        if self.hero.place.x < self.descent.mouth:
+            return "Go down to Deepvault"
         return "Get past the Synod's gate"
 
     def stop(self):

@@ -50,6 +50,26 @@ class RockLining:
             if side not in skip:
                 self.lay_face(*face, openings.get(side, ()), floor)
 
+    def passage(self, name, span, half_width, height, ground_at, step=1.5):
+        side, top = half_width + self.growth, height + self.growth
+        ring = [(-side, 0), (-0.55, 0), (0.55, 0), (side, 0), (side, 1.1), (side, 2.2), (side, top), (0.6, top), (-0.6, top), (-side, top), (-side, 2.2), (-side, 1.1)]
+        count, sides = round((span[1] - span[0]) / step), len(ring)
+        points = []
+        for number in range(count + 1):
+            along = span[0] + (span[1] - span[0]) * number / count
+            for y, z in ring:
+                x, across, up = self.shifted((along, y, z), 0.0)
+                points.append((x, across, up + ground_at(x)))
+        faces = {"earth": [], "rock": []}
+        for number in range(count):
+            for corner in range(sides):
+                first, second = number * sides + corner, number * sides + (corner + 1) % sides
+                ahead, beyond = first + sides, second + sides
+                faces["earth" if corner < 3 else "rock"] += [(first, ahead, beyond), (first, beyond, second)] if (number + corner) % 2 else [(first, ahead, second), (ahead, beyond, second)]
+        part = self.builder.part(name)
+        for material, triangles in faces.items():
+            part.solid(points, triangles, material)
+
     def lay_face(self, across, along, place, ahead, material, openings, floor):
         for left in range(0, len(across) - 1, self.chunk):
             for low in range(0, len(along) - 1, self.chunk):

@@ -28,6 +28,9 @@ class DeepvaultBuilder(LevelBuilder):
         self.walls = 0
         self.side_door = 78.4, 81.6
         self.rock = RockLining(self)
+        self.descent, self.slope = (-206.0, -6.0), 0.04
+        self.torches = [(-195.0 + 50.0 * number, 1 if number % 2 else -1) for number in range(4)]
+        self.dog_torches = 1, 3
         self.braziers = (
             (-4.0, 4.6, 0), (7.5, -4.8, 0), (16.5, 1.1, 0), (24.0, 7.4, 0), (24.0, -7.4, 0), (33.0, 7.6, 0), (33.0, -7.6, 0), (42.2, 5.0, 0), (42.2, -5.0, 0),
             (48.6, -1.4, 0), (60.2, 3.3, self.deep), (67.0, -3.3, self.deep), (76.0, 4.9, self.deep), (76.0, -4.9, self.deep),
@@ -37,6 +40,7 @@ class DeepvaultBuilder(LevelBuilder):
         self.lone_glows = (73.5, -14.5, -3.0), (86.0, -14.5, -3.0), (79.8, -17.0, -1.5), (74.5, -24.0, -3.0), (85.5, -24.0, -3.0), (88.3, 0.0, -3.4)
 
     def build(self):
+        self.build_long_descent()
         self.build_mine()
         self.build_adit()
         self.build_descent()
@@ -51,6 +55,46 @@ class DeepvaultBuilder(LevelBuilder):
         self.place_markers()
         self.place_ways()
         self.create_parts()
+
+    def ground_at(self, x):
+        return self.slope * max(0.0, self.descent[1] - x)
+
+    def sloped_box(self, part, x, y, z, material):
+        corners = [(x[i], y[j], z[k] + self.ground_at(x[i])) for k in (0, 1) for j in (0, 1) for i in (0, 1)]
+        part.solid(corners, [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)], material)
+
+    def build_long_descent(self):
+        (start, end), length = self.descent, 25.0
+        for number in range(round((end - start) / length)):
+            span = start + number * length, start + (number + 1) * length
+            bounds = self.next_wall("unseen")
+            for y, z in (((-1.9, 1.9), (-0.4, 0)), ((-1.9, 1.9), (3.0, 3.4)), ((-1.9, -1.5), (0, 3.0)), ((1.5, 1.9), (0, 3.0))):
+                self.sloped_box(bounds, span, y, z, "rock")
+            self.rock.passage(f"Decor_Descent_{number + 1}", span, 1.5, 3.0, self.ground_at)
+            works = self.part(f"Decor_DescentWorks_{number + 1}")
+            for y in (-0.55, 0.55):
+                self.sloped_box(works, span, (y - 0.04, y + 0.04), (0.03, 0.10), "iron")
+            for step in range(20):
+                x = span[0] + 0.6 + step * 1.25
+                self.sloped_box(works, (x, x + 0.2), (-0.8, 0.8), (0, 0.04), "planks")
+            for x in (span[0] + 4.0, span[0] + 16.5):
+                for y in ((-1.52, -1.34), (1.34, 1.52)):
+                    self.sloped_box(works, (x, x + 0.18), y, (0, 2.82), "planks")
+                self.sloped_box(works, (x, x + 0.18), (-1.52, 1.52), (2.82, 3.0), "planks")
+        doors = self.part("Solid_MineDoors")
+        self.sloped_box(doors, (start - 0.2, start + 0.15), (-2.0, 2.0), (-0.2, 3.6), "planks")
+        for height in (0.5, 1.5, 2.5):
+            self.sloped_box(doors, (start + 0.15, start + 0.19), (-1.5, 1.5), (height, height + 0.12), "iron")
+        for number, (x, side) in enumerate(self.torches, 1):
+            self.build_torch(number, x, side)
+        self.portal("Descent", "x", -6.2, 0, 3.0, 0, 3.0, "planks")
+
+    def build_torch(self, number, x, side):
+        floor = self.ground_at(x)
+        torch = Ornaments(self.part(f"Decor_Torch_{number}"))
+        torch.part.tube(((x, side * 1.9, floor + 1.65), (x, side * 1.22, floor + 1.75)), 0.022, 6, "iron")
+        torch.part.tube(((x, side * 1.26, floor + 1.60), (x, side * 1.14, floor + 2.05)), 0.035, 8, "planks")
+        torch.turned((x, side * 1.13, floor + 2.02), [(0.05, 0), (0.095, 0.08), (0.06, 0.22), (0.01, 0.38)], "flame", 8)
 
     def pieces(self, span):
         count = max(1, math.ceil((span[1] - span[0]) / self.longest_piece))
@@ -103,7 +147,7 @@ class DeepvaultBuilder(LevelBuilder):
 
     def build_mine(self):
         tunnel = -1.5, 1.5, 0, 3.0
-        self.cave((-6.0, 10.0), (-6.0, 6.0), 0, 5.0, {"east": [tunnel]})
+        self.cave((-6.0, 10.0), (-6.0, 6.0), 0, 5.0, {"east": [tunnel], "west": [tunnel]})
         self.cave((10.0, 22.0), (-1.5, 1.5), 0, 3.0, {"north": [(*self.adit, 0, self.adit_height)]}, ("west", "east"))
         self.slab((21.4, 44.4), (-9.7, 9.7), (-0.4, 0), "stone")
         self.slab((22.0, 44.4), (-9.0, 9.0), (7.0, 7.4), "unseen")
@@ -328,7 +372,13 @@ class DeepvaultBuilder(LevelBuilder):
 
     def place_markers(self):
         deep = self.deep
-        self.marker("Start_Player", (-3.5, 0, 0), -90)
+        self.marker("Start_Player", (-203.0, 0, self.ground_at(-203.0)), -90)
+        self.marker("Start_Mine", (-3.5, 0, 0), -90)
+        for number, (x, side) in enumerate(self.torches, 1):
+            self.marker(f"Light_Torch_{number}", (x, side * 0.85, self.ground_at(x) + 2.15))
+        for number, torch in enumerate(self.dog_torches, 1):
+            x, side = self.torches[torch]
+            self.marker(f"TorchDog_{number}", (x, side * 0.5, self.ground_at(x)), 90)
         self.marker("Seat", (41.6, 0, 0), 90)
         for number, (x, y, heading) in enumerate(((39.4, -1.9, 90), (39.4, 1.9, 90), (31.6, -5.0, 80), (32.4, 5.4, 100), (26.0, 1.8, 90)), 1):
             self.marker(f"Guard_{number}", (x, y, 0), heading)

@@ -105,17 +105,28 @@ class HeartVoice:
 class HeartTalk(Parley):
     def __init__(self, mission, presence):
         place = mission.level.marker("Heart").getPos(mission.level.root)
-        super().__init__(mission, HeartVoice(presence, place), "E     raise your blade against the heart", place)
+        super().__init__(mission, HeartVoice(presence, place), "E     lay a hand on the heart", place)
         self.name, self.knight = "The Choir", "Ser Aldren Vey"
 
+    @property
+    def has_pickaxe(self):
+        return self.mission.hero.belt.carries("pickaxe")
+
     def greeting(self):
+        if not self.has_pickaxe:
+            return [
+                Line(self.knight, "Solid iron. A blade would only ring on it. This is work for a pickaxe.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+                Line(self.name, "Somebody down here has carried one a long way.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            ]
         return [
             Line(self.name, "One blow is enough. It was always enough. Every graft will die, and every cure, and every voice in here.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             Line(self.name, "We won't stop you. We would like to be asked.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
         ]
 
     def answers(self):
+        if not self.has_pickaxe:
+            return {"Step back.": ([Line(self.name, "We are not going anywhere.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")], None)}
         return {
             "Break the heart.": ([Line(self.knight, "Then I am asking. Rest now.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")], lambda: self.mission.finale.choose("breaking")),
-            "Lower the blade.": ([Line(self.name, "Thank you. Think as long as you like.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")], None),
+            "Lower the pickaxe.": ([Line(self.name, "Thank you. Think as long as you like.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")], None),
         }

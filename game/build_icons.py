@@ -98,12 +98,19 @@ class IconStudio:
         self.photograph_bomb()
         self.photograph_mask()
         self.photograph_mercy()
+        self.photograph_pickaxe()
 
     def photograph_axe(self):
         self.prepare_scene()
         axe = self.load("characters/AldrenVey/Axe.glb")
         self.lay_diagonally(axe)
         self.photograph(axe, "axe.png")
+
+    def photograph_pickaxe(self):
+        self.prepare_scene()
+        pickaxe = self.load("characters/AldrenVey/Pickaxe.glb")
+        self.lay_diagonally(pickaxe)
+        self.photograph(pickaxe, "pickaxe.png")
 
     def photograph_bomb(self):
         self.prepare_scene()

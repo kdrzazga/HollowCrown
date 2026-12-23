@@ -5,6 +5,8 @@ from game.cut_scene import CutScene, Shot
 from game.explosion import Explosion
 from game.plot import Storyline
 
+from acts.act3.deepvault.heart_blow import HeartBlow
+
 
 class ChamberScene(CutScene):
     def __init__(self, mission, lines, shots, people, ready):
@@ -105,8 +107,14 @@ class Finale(Storyline):
         ending = getattr(self.endings, key)()
         shots = ChamberShots(self.mission)
         views = {"crown": [shots.choir_wide, shots.face, shots.choir], "breaking": [shots.heart, shots.skull, shots.choir_wide], "throne": [shots.envoy, shots.choir_wide, shots.envoy_wide], "nameless": [shots.choir_wide, shots.choir, shots.skull]}[key]
-        {"crown": self.kindle, "breaking": self.shatter, "nameless": self.kindle}.get(key, lambda: None)()
-        scene = ChamberScene(self.mission, ending.lines, views, self.people, lambda: True)
+        ready = lambda: True
+        if key == "breaking":
+            blow = HeartBlow(self.mission, self.shatter)
+            self.plots.append(blow)
+            ready = lambda: blow.finished
+        elif key != "throne":
+            self.kindle()
+        scene = ChamberScene(self.mission, ending.lines, views, self.people, ready)
         scene.after.append(lambda: self.close(key, ending))
         self.plots.append(scene)
 

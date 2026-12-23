@@ -69,7 +69,23 @@ class BellTalk(Parley):
         ]
 
     def answers(self):
-        return {
-            "How do I break it?": ([Line(self.name, "It is only iron. Walk up to the heart and strike.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")], None),
-            "I need to think.": ([Line(self.name, "Then think. It's the one thing they never wanted from you.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")], None),
+        thinking = {"I need to think.": ([Line(self.name, "Then think. It's the one thing they never wanted from you.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")], None)}
+        if self.mission.hero.belt.carries("pickaxe"):
+            return thinking
+        return {"How do I break it?": (self.handing_over(), self.give_pickaxe), **thinking}
+
+    def handing_over(self):
+        words = {
+            "caelan": "Not with a sword. Here. A miner's pickaxe, I found it in a dead man's hands. He won't mind.",
+            "ilsen": "Feel this. A pickaxe. I leaned on it all the way down, like a crutch. It was made for this iron. Take it.",
+            "mara": "Swords ring on it. I tried mine. So I brought this pickaxe. I haven't the arms left to swing it. You have.",
         }
+        return [
+            Line(self.name, words[self.key], mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.knight, "It's heavy.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.name, "It should be. One blow, in the middle, where the light is.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+        ]
+
+    def give_pickaxe(self):
+        self.mission.hero.receive_pickaxe()
+        self.mission.tell("Aldren has a pickaxe. It can break the heart.", 6.0)
