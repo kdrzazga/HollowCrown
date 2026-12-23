@@ -239,8 +239,8 @@ class GreyCapitalBuilder(LevelBuilder):
     def place_markers(self):
         self.marker("Koobah", (-32.9, 0.5, 0), 90)
         self.marker("KoobahDoor", (-31.0, 3.5, 0), 0)
-        self.marker("Gunnar", (81.0, 0.2, 0), 90)
-        self.marker("KoobahDoomed", (79.0, 0.2, 0), -90)
+        self.marker("Gunnar", (77.5, 0.2, 0), 90)
+        self.marker("KoobahDoomed", (75.5, 0.2, 0), -90)
         self.marker("Shaft", (75.0, -6.0, 0))
         self.marker("ShaftEdge", (75.0, -2.6, 0), 180)
         self.marker("Start_Player", (-35.0, 0.0, 0), -90)

@@ -43,6 +43,10 @@ class TextureMaker:
     def patterned(self, name, color, rows, columns, joint=3, shifted=True):
         return self.paint(name, color, *self.blocks(rows, columns, joint, shifted))
 
+    def craggy(self, name, color):
+        cracks = np.abs(self.noise(4) - 0.5) / 0.02
+        return self.paint(name, color, 0.60 + 0.45 * self.noise(6) + 0.45 * self.noise(24), np.clip(cracks, 0.55, 1))
+
     def plain(self, name, color):
         return self.paint(name, color, np.ones((self.size, self.size)), np.ones((self.size, self.size)))
 
@@ -90,6 +94,8 @@ class LevelMaterials:
             "godbone": self.create("GodBone", maker.plain("GodBone", (0.60, 0.60, 0.56)), 0.70),
             "leyiron": self.create("LeyIron", maker.plain("LeyIron", (0.10, 0.20, 0.42)), 0.35, glow=(0.02, 0.07, 0.22)),
             "leyglow": self.create("LeyGlow", maker.plain("LeyGlow", (0.30, 0.60, 1.0)), 0.30, glow=(0.12, 0.45, 1.0)),
+            "rock": self.create("Rock", maker.craggy("Rock", (0.42, 0.41, 0.41)), 0.95),
+            "darkrock": self.create("DarkRock", maker.craggy("DarkRock", (0.30, 0.28, 0.28)), 0.95),
         }
 
     def create(self, name, image, roughness, glow=None):

@@ -22,8 +22,8 @@ class Parley(TalkPlot):
         self.offer(self.greeting())
         self.met = True
 
-    def offer(self, lines):
-        self.replies = self.answers()
+    def offer(self, lines, replies=None):
+        self.replies = replies or self.answers()
         self.begin(lines, list(self.replies))
         self.stage = self.decide
 

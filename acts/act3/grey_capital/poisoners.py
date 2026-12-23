@@ -3,10 +3,11 @@ from game.usable import Usable
 
 
 class Poisoners(Plot):
-    def __init__(self, mission, wardens, inquisitor):
-        self.mission, self.wardens, self.inquisitor = mission, wardens, inquisitor
+    def __init__(self, mission, wardens, inquisitor, mercy):
+        self.mission, self.wardens, self.inquisitor, self.mercy = mission, wardens, inquisitor, mercy
+        self.doses_in_case = 6
         level, root = mission.level, mission.level.root
-        self.has_order, self.has_mercy, self.well_covered = False, False, False
+        self.has_order, self.well_covered = False, False
         self.order_points, self.mercy_points, self.well_points = 25, 10, 30
         self.order = Usable("E     read the sealed order", level.marker("SealedOrder").getPos(root), self.read_order)
         self.case = Usable("E     take the case of Mercy", level.marker("MercyCase").getPos(root), self.take_mercy)
@@ -48,10 +49,10 @@ class Poisoners(Plot):
         self.mission.tell("Aldren: The guards at the gate are drinking it too. Somebody should tell them.", 7.0)
 
     def take_mercy(self):
-        self.has_mercy = True
+        self.mercy.add(self.doses_in_case)
         self.mission.level.part("Decor_MercyCase").hide()
         self.mission.experience.earn("Mercy taken from the poisoners", self.mercy_points)
-        self.mission.tell("Six doses of Mercy. There are people in the shelter on the west street who need them.", 6.0)
+        self.mission.tell("Six doses of Mercy, now on the belt. One of them cures the well sickness. The people in the shelter on the west street need them too.", 8.0)
 
     def cover_well(self):
         self.well_covered = True

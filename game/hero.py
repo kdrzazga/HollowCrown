@@ -54,6 +54,18 @@ class Hero(Combatant):
         self.blade_models["axe"] = self.character.load_model("Axe")
         self.belt.add(BeltItem("axe", "axe.png", use=lambda: self.wield("axe"), in_use=lambda: self.weapon_ready and self.blade == "axe"))
 
+    def receive_pickaxe(self):
+        self.blade_models["pickaxe"] = self.character.load_model("Pickaxe")
+        self.belt.add(BeltItem("pickaxe", "pickaxe.png", use=lambda: self.wield("pickaxe"), in_use=lambda: self.weapon_ready and self.blade == "pickaxe"))
+
+    def surrender_weapons(self):
+        self.next_blade = None
+        self.character.weapon.model.hide()
+        for blade in ("sword", "axe"):
+            self.belt.remove(blade)
+        if self.belt.carries("crossbow"):
+            self.give_away_crossbow()
+
     def wield(self, blade):
         if self.character.action:
             return
