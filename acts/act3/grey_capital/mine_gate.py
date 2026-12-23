@@ -188,5 +188,6 @@ class MineGate(TalkPlot):
             guard.persuaded = True
         self.bars.rising = True
         self.winch.available = False
+        self.mission.call_off_patrols()
         self.mission.experience.earn("The garrison persuaded", self.persuading_points)
-        self.mission.tell("The bars of the Mine Gate rise.", 5.0)
+        self.mission.tell("The captain calls off every patrol in the city. The bars of the Mine Gate rise.", 6.0)

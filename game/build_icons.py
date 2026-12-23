@@ -97,6 +97,7 @@ class IconStudio:
         self.photograph_axe()
         self.photograph_bomb()
         self.photograph_mask()
+        self.photograph_mercy()
 
     def photograph_axe(self):
         self.prepare_scene()
@@ -109,6 +110,12 @@ class IconStudio:
         bomb = self.load("game/resources/Bomb.glb")
         self.transform(bomb, Matrix.Rotation(math.radians(20), 4, "Y"))
         self.photograph(bomb, "bomb.png")
+
+    def photograph_mercy(self):
+        self.prepare_scene()
+        vial = self.load("game/resources/Mercy.glb")
+        self.transform(vial, Matrix.Rotation(math.radians(20), 4, "Y"))
+        self.photograph(vial, "mercy.png")
 
     def photograph_mask(self):
         self.prepare_scene()

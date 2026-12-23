@@ -19,9 +19,13 @@ Five Lantern Wardens and the eighth seat of the Synod hold the gate. They want A
 | Winch | Turn it at once and hold out while the bars rise. |
 | Old adit | A low hole in the north wall of the entrance tunnel. Crouch. It comes out behind the gate. |
 
-## The heart chamber (`choir.py`, `advocates.py`, `finale.py`)
+## The three chambers (`choir.py`, `advocates.py`, `finale.py`)
 
-After the Choir's first words Aldren can talk to everyone in any order.
+The bone gallery ends at a crossroads, where the Choir speaks for the first time. Each choice has its own chamber, open in any order:
+
+- **South, the door of bone**: the Choir, in a circle of stones.
+- **North, the door of brass**: the envoy of the Gilded Hand, in a half-bricked vault with chests of gold.
+- **East, the door of ley-iron**: the heart, the god's skull and the Ninth Bell.
 
 | Ending | How |
 |---|---|
@@ -43,4 +47,4 @@ The last page lists what became of the people Aldren met.
 
 Story key: `ending` (`crown`, `breaking`, `throne`, `nameless`).
 
-`build_deepvault.py` builds the level; run it in Blender.
+`build_deepvault.py` builds the level; run it in Blender. `rock.py` makes the rough rock: `Decor_Rock_*` is what the player sees, and the flat `Solid_Bounds_*` behind it, hidden in the game, is what stops him.

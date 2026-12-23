@@ -14,22 +14,22 @@ Coming from mission 2.3, the training screen opens between the acts by itself.
 - **Koobah's farewell** (`farewell.py`): if he came this far, he shows his grey hand, Aldren promises an end to the Greying, and he leaves through the cellar door.
 - **The dead** (`the_dead.py`): twelve people turned to ash statues, fourteen bodies, four dead dogs.
 - **The well**: a man warns Aldren that the Greying is in the well, and turns to stone in front of him.
-- **Drinking** (`poisoned_well.py`): Aldren can drink from that well. He gets sick and loses 1 health every 3 seconds until he dies. Only the fisherwoman's rescue cures him.
+- **Drinking** (`poisoned_well.py`): Aldren can drink from that well. He gets sick and loses 1 health every 3 seconds until he dies. A dose of Mercy cures him: press its belt key, or ask for one in the shelter if he gave his Mercy away. The fisherwoman's rescue cures him too.
 - **The burners**: two Crown soldiers in the east of the square attack on sight.
-- **The clean well** (`poisoners.py`): in the yard north of the square an inquisitor and three Lantern Wardens guard a cart. On it lie a sealed order and a case of Mercy. Aldren can cover the well before they poison it.
+- **The clean well** (`poisoners.py`): in the yard north of the square an inquisitor and three Lantern Wardens guard a cart. On it lie a sealed order and a case with six doses of Mercy (`mercy_stock.py`), which go to the belt. Aldren can cover the well before they poison it.
 - **The shelter** (`shelter.py`): the open door on the north side of the west street. The host explains the ways out, and takes the Mercy for the sick.
 
 ## The ways out
 
 | Way | What happens |
 |---|---|
-| Persuade the captain (`mine_gate.py`) | Show him the sealed order, or the roster if Tongue is trained. The garrison opens the gate. |
+| Persuade the captain (`mine_gate.py`) | Show him the sealed order, or the roster if Tongue is trained. The garrison opens the gate and calls off all patrols (`patrol.py`): they stop chasing Aldren unless he attacks them. |
 | Storm the gate | Five soldiers. They fight when Aldren draws a weapon near them, threatens the captain or turns the winch. The bars take about 6 seconds to rise far enough. |
 | The tanners' lane (`ash.py`) | From the south side of the square, under the wall. The ash costs 3 health every 1.2 seconds. Ashward halves it at rank 1 and stops it at rank 2. |
 
 ## Gunnar (`gunnar.py`)
 
-Both ways out lead to the mine road, where Gunnar waits. If Koobah came along, Gunnar kills him in front of Aldren. The mission cannot end while Gunnar lives.
+Both ways out lead to the mine road, where Gunnar waits. He and Koobah can be seen through the bars of the gate. If Koobah came along, Gunnar kills him in front of Aldren. The mission cannot end while Gunnar lives.
 
 - **Fight him**: 260 health, 45 damage with the slam, 30 with the sweep. Heavy blows don't knock him down.
 - **Lure him**: rotten boards cover an old shaft south of the road. They hold Aldren. They break as soon as Gunnar steps on them, and the fall kills him. Afterwards the hole is open, and it kills Aldren too.

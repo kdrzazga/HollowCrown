@@ -89,7 +89,9 @@ class RoadMeeting(CutScene):
     def __init__(self, mission, gunnar, gunnar_marker, koobah):
         self.hunter, self.friend, self.knight = "Ser Gunnar Hollis", "Koobah", "Ser Aldren Vey"
         self.gunnar, self.gunnar_marker, self.koobah = gunnar, gunnar_marker, koobah
-        self.outside = 65.5
+        self.outside, self.in_view = 65.5, 38.0
+        self.waiting = False
+        self.until_plea, self.plea_interval = 1.0, 6.0
         self.killing_line = 3
         self.fighter = None
         middle = gunnar.place + Vec3(-1.0, 0, 0)
@@ -130,6 +132,8 @@ class RoadMeeting(CutScene):
             self.gunnar.character.perform("slam")
 
     def advance(self, dt, intent):
+        if not self.started:
+            self.wait_on_the_road(dt)
         super().advance(dt, intent)
         if not self.started or not self.koobah:
             return
@@ -137,6 +141,30 @@ class RoadMeeting(CutScene):
             self.koobah.fall()
         if self.finished and not self.mission.plot.holds_player:
             self.koobah.advance(dt)
+
+    def wait_on_the_road(self, dt):
+        hero = self.mission.hero
+        if not self.waiting:
+            if hero.place.x < self.in_view:
+                return
+            self.waiting = True
+            for actor in self.actors.values():
+                actor.appear()
+        for actor in self.actors.values():
+            actor.advance(dt)
+        self.until_plea -= dt
+        if self.koobah and self.until_plea < 0:
+            self.until_plea = self.plea_interval
+            self.koobah.character.perform("beg")
+
+    def sighting(self):
+        words = "Aldren: That's Koobah, beyond the bars. And Gunnar is standing over him." if self.koobah else "Aldren: Gunnar. Beyond the bars, in the middle of the road. He is waiting for me."
+        return Line(self.knight, words, mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3", duration=7.0)
+
+    def sighted(self):
+        hero = self.mission.hero
+        in_street = self.waiting and not self.started and 44.0 < hero.place.x < 62.0 and abs(hero.place.y) < 5.0
+        return in_street and not self.mission.plot.holds_player and abs(hero.bearing(self.gunnar.place)) < 30.0
 
     def take_the_field(self):
         mission = self.mission

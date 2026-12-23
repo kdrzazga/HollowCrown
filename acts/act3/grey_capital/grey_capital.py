@@ -1,11 +1,12 @@
 import random
 from pathlib import Path
 
-from acts.act2.crucible.garrison import Garrison
 from acts.act3.grey_capital.ash import AshLane
 from acts.act3.grey_capital.farewell import Farewell, LeavingKoobah
 from acts.act3.grey_capital.gunnar import DoomedKoobah, RoadMeeting, RottenShaft, StagedGunnar
+from acts.act3.grey_capital.mercy_stock import MercyStock
 from acts.act3.grey_capital.mine_gate import GateBars, GateGuard, MineGate
+from acts.act3.grey_capital.patrol import Patrol
 from acts.act3.grey_capital.poisoned_well import PoisonedWell
 from acts.act3.grey_capital.poisoners import Poisoners
 from acts.act3.grey_capital.shelter import Shelter
@@ -74,8 +75,13 @@ class GreyCapital(FieldMission):
             self.battle.add_dog(GuardDog(self.loader, root), marker)
             self.battle.dogs[-1].lie_dead(False)
         self.gate_guards = [self.post(CrownSoldier(self.loader, root), level.marker(f"GateGuard_{number}"), GateGuard, 90.0, headgear="nasal helm", livery="crimson") for number in range(1, 6)]
-        self.purgers = [self.post(CrownSoldier(self.loader, root), marker, Garrison, 80.0, headgear="nasal helm", livery="crimson") for marker in level.markers("Purge")]
-        self.poison_wardens = [self.post(LanternWarden(self.loader, root), marker, Garrison, 110.0, headgear="lantern helm") for marker in level.markers("Poisoner")]
+        self.purgers = [self.post(CrownSoldier(self.loader, root), marker, Patrol, 80.0, headgear="nasal helm", livery="crimson") for marker in level.markers("Purge")]
+        self.poison_wardens = [self.post(LanternWarden(self.loader, root), marker, Patrol, 110.0, headgear="lantern helm") for marker in level.markers("Poisoner")]
+
+    def call_off_patrols(self):
+        for guard in (*self.purgers, *self.poison_wardens):
+            guard.call_off()
+            self.battle.choices[guard] = None
 
     def person(self, character, marker, kind=Bystander):
         return kind(character, self.level.marker(marker), self.level, self.lighting)
@@ -85,19 +91,20 @@ class GreyCapital(FieldMission):
         freed = self.app.story.get("fisherwoman") == "freed"
         self.ash_lane = AshLane(self)
         self.poisoned_well = PoisonedWell(self)
+        self.mercy = MercyStock(self)
         inquisitor = self.person(Churchman(self.loader, root), "Inquisitor")
         inquisitor.character.wardrobe.wear(hat="skullcap", rank="inquisitor")
-        self.poisoners = Poisoners(self, self.poison_wardens, inquisitor)
+        self.poisoners = Poisoners(self, self.poison_wardens, inquisitor, self.mercy)
         host = self.person(Fisherwoman(self.loader, root) if freed else Townswoman(self.loader, root), "Host")
         if not freed:
             host.character.wardrobe.wear(headgear="kerchief", layer="apron")
         survivors = [self.person(self.sick("patches"), f"Survivor_{number}") for number in range(1, 4)]
-        self.shelter = Shelter(self, host, freed, survivors, self.poisoners)
+        self.shelter = Shelter(self, host, freed, survivors, self.mercy)
         self.gate = MineGate(self, self.gate_guards, self.bars, self.poisoners)
         self.well_scene = WellScene(self, self.person(self.sick("crusted"), "WellMan", PetrifyingMan))
         self.meeting = self.create_meeting()
         self.shaft = RottenShaft(self, self.meeting)
-        return Storyline([*self.create_farewell(), self.well_scene, self.poisoners, self.shelter, self.gate, self.meeting, self.shaft, Remark(self, self.shaft.remark(), self.shaft.noticed), self.poisoned_well])
+        return Storyline([*self.create_farewell(), self.well_scene, self.poisoners, self.shelter, self.gate, Remark(self, self.meeting.sighting(), self.meeting.sighted), self.meeting, self.shaft, Remark(self, self.shaft.remark(), self.shaft.noticed), self.poisoned_well])
 
     @property
     def koobah_look(self):
@@ -148,10 +155,10 @@ class GreyCapital(FieldMission):
         lines = []
         if self.shelter.given:
             story["mercy_given"] = True
-            lines.append("Six people in the shelter will see tomorrow.")
-        elif self.poisoners.has_mercy:
+            lines.append("Some of the sick in the shelter will see tomorrow.")
+        elif self.mercy.doses:
             story["mercy_kept"] = True
-            lines.append("Aldren still carries six doses of Mercy.")
+            lines.append(f"Aldren still carries {self.mercy.words.lower().replace('mercy', 'Mercy')}.")
         if self.poisoners.well_covered:
             story["well_saved"] = True
             lines.append("One of the nine wells is clean.")

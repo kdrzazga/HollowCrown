@@ -33,7 +33,9 @@ class Deepvault(FieldMission):
         self.lighting.moon.node().setColor((0.10, 0.12, 0.18, 1))
         self.shine_ley(1.0)
         self.bars = GateBars(self.level)
-        self.near_choir, self.deep = 50.0, -3.0
+        for bounds in self.level.model.findAllMatches("**/Solid_Bounds_*"):
+            bounds.hide()
+        self.near_choir, self.deep = 58.0, -3.0
         self.adit_points, self.found_adit = 30, False
         self.statues = self.raise_statues()
 
@@ -83,7 +85,7 @@ class Deepvault(FieldMission):
         self.bell = self.person(bell.person(self.loader, root), "Bell")
         self.brothers = [self.create_brother(f"Brother_{number}") for number in range(1, 4)] if story.get("brothers_freed", 0) >= 3 else []
         people = {"The Choir": self.presence, "Envoy of the Gilded Hand": self.envoy}
-        self.first_words = FirstWords(self, people)
+        self.first_words = FirstWords(self)
         self.choir_talk, self.heart_talk = ChoirTalk(self, self.presence), HeartTalk(self, self.presence)
         self.envoy_talk, self.bell_talk = EnvoyTalk(self, self.envoy), BellTalk(self, self.bell, bell)
         self.finale = Finale(self, people, bell.lines.speaker)
@@ -104,7 +106,7 @@ class Deepvault(FieldMission):
             self.experience.earn("Through the old adit", self.adit_points)
         if place.x < self.near_choir:
             return
-        choir_scenes = self.first_words, self.choir_talk, self.heart_talk, self.finale
+        choir_scenes = self.choir_talk, self.heart_talk, self.finale
         self.presence.advance(dt, self.plot.holder in choir_scenes)
         for person in (self.envoy, self.bell, *self.brothers):
             person.advance(dt, place if person.distance_to(place) < 6.0 else None)
@@ -112,9 +114,9 @@ class Deepvault(FieldMission):
     @property
     def tally(self):
         if self.first_words.finished:
-            return "Choose: the Choir, the heart, or the Gilded Hand"
+            return "Choose: the door of bone, the door of brass, or the heart"
         if self.hero.place.z < self.deep:
-            return "Find the voice among the bones"
+            return "Follow the bones"
         if self.hero.place.x > 45.0 or self.bars.rising:
             return "Go down to the bones"
         return "Get past the Synod's gate"

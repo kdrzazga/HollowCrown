@@ -21,29 +21,35 @@ class ChamberScene(CutScene):
 class ChamberShots:
     def __init__(self, mission):
         level = mission.level
-        choir, heart = (level.marker(name).getPos(level.root) for name in ("Choir", "Heart"))
-        self.wide = Shot(choir + Vec3(-10.0, -4.5, 3.2), heart + Vec3(0, 0, 2.0))
-        self.choir = Shot(choir + Vec3(-4.4, -1.6, 1.9), choir + Vec3(0, 0, 1.3))
-        self.face = Shot(choir + Vec3(-1.7, 0.5, 1.75), choir + Vec3(0, 0, 1.55))
+        choir, heart, envoy, middle = (level.marker(name).getPos(level.root) for name in ("Choir", "Heart", "Envoy", "Crossroads"))
+        self.choir = Shot(choir + Vec3(-1.6, 4.4, 1.9), choir + Vec3(0, 0, 1.3))
+        self.face = Shot(choir + Vec3(0.5, 1.7, 1.75), choir + Vec3(0, 0, 1.55))
+        self.choir_wide = Shot(choir + Vec3(-3.5, 8.5, 3.0), choir + Vec3(0, 0, 1.6))
         self.heart = Shot(heart + Vec3(-5.2, 3.6, 0.6), heart + Vec3(0, 0, 1.4))
         self.skull = Shot(heart + Vec3(-9.0, -3.0, 1.0), heart + Vec3(7.0, 0, 5.0))
+        self.envoy = Shot(envoy + Vec3(1.3, -2.8, 1.7), envoy + Vec3(0, 0, 1.4))
+        self.envoy_wide = Shot(envoy + Vec3(-3.0, -5.5, 2.4), envoy + Vec3(0, 0, 1.2))
+        self.crossroads = Shot(middle + Vec3(-5.0, -2.2, 2.4), middle + Vec3(5.0, 0.8, 1.6))
+        self.choir_door = Shot(middle + Vec3(-1.6, 3.6, 2.0), middle + Vec3(0, -7.0, 1.6))
+        self.envoy_door = Shot(middle + Vec3(-1.6, -3.6, 2.0), middle + Vec3(0, 7.0, 1.6))
+        self.heart_door = Shot(middle + Vec3(-3.5, 0.6, 1.9), middle + Vec3(8.0, 0, 1.6))
 
 
 class FirstWords(ChamberScene):
-    def __init__(self, mission, people):
+    def __init__(self, mission):
         shots = ChamberShots(mission)
-        choir, knight, hero = "The Choir", "Ser Aldren Vey", mission.hero
-        self.threshold = 77.5
+        voice, knight, hero = "The Choir", "Ser Aldren Vey", mission.hero
+        self.threshold = 76.5
         lines = [
             Line(knight, "Those are bones. All of it. The whole hill is bones.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(choir, "Aldren Vey. Vey, Aldren. The one with no name before sixteen. Come into the light.", "talk", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(voice, "Aldren Vey. The one with no name before sixteen. You found the crossroads.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
             Line(knight, "Who is speaking?", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(choir, "Everyone. Every hand that ever carried the iron. We have watched over Varn for three hundred years, and nobody could hear us but you.", "talk", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(choir, "They grew you to hold us. A vessel without a crack. We could put on a face and walk out into the sun. No plague, no war, no hunger.", "beg", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(choir, "But others came for you as well. One wants to buy us, and one wants us broken. Hear them. Then choose.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(voice, "Everyone who ever carried the iron. We have watched over Varn for three hundred years, and nobody could hear us but you. We wait behind the door of bone.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(voice, "Behind the door of brass sits a man who wants to buy us.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(voice, "And straight ahead is the heart. Somebody stands there who wants it broken. Hear us all. Then choose.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
         ]
-        views = [shots.skull, shots.choir, shots.choir, shots.face, shots.heart, shots.wide]
-        super().__init__(mission, lines, views, people, lambda: hero.alive and hero.place.x > self.threshold and hero.place.z < -5.0)
+        views = [shots.crossroads, shots.crossroads, shots.crossroads, shots.choir_door, shots.envoy_door, shots.heart_door]
+        super().__init__(mission, lines, views, {}, lambda: hero.alive and hero.place.x > self.threshold and hero.place.z < -5.0)
 
 
 class Ending:
@@ -98,7 +104,7 @@ class Finale(Storyline):
             return
         ending = getattr(self.endings, key)()
         shots = ChamberShots(self.mission)
-        views = {"crown": [shots.wide, shots.face, shots.skull], "breaking": [shots.heart, shots.choir, shots.wide], "throne": [shots.wide, shots.choir, shots.heart], "nameless": [shots.wide, shots.choir, shots.skull]}[key]
+        views = {"crown": [shots.choir_wide, shots.face, shots.choir], "breaking": [shots.heart, shots.skull, shots.choir_wide], "throne": [shots.envoy, shots.choir_wide, shots.envoy_wide], "nameless": [shots.choir_wide, shots.choir, shots.skull]}[key]
         {"crown": self.kindle, "breaking": self.shatter, "nameless": self.kindle}.get(key, lambda: None)()
         scene = ChamberScene(self.mission, ending.lines, views, self.people, lambda: True)
         scene.after.append(lambda: self.close(key, ending))
@@ -134,7 +140,7 @@ class Finale(Storyline):
         if story.get("fisherwoman") == "freed":
             lines.append("The fisherwoman of Saltgate mends nets, and tells the story better every year.")
         if story.get("mercy_given"):
-            lines.append("Six people from a shelter in the capital named their children Aldren.")
+            lines.append("People from a shelter in the capital named their children Aldren.")
         if story.get("garrison") == "persuaded":
             lines.append("The captain of the Mine Gate dug graves for a month, then planted trees.")
         if story.get("brothers_freed", 0):
