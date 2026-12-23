@@ -19,7 +19,7 @@ The first mission of Act II and the start of the hub city.
   1. She gives Aldren a pass for the Archive's house (`chancery.py`), the building next to the tavern sign. With it the sentry tolerates him in the front office. Without it, behind the counter, or with a weapon drawn, a sentry who sees him within 7 m shouts "Leave! Now!" and gives him 5 seconds to stop trespassing before attacking. Sentries give up and return to their posts once he leaves the building, or 12 m outside it if he has wounded one. Exception: if a sentry has caught him and he has the keys, leaving does not help, and the sentries hunt him through the whole city until he or they are dead. Stealing the keys unseen has no such consequence.
   2. Take the keys from the board behind the counter. The way round the right end and along the back wall is outside the sentry's view.
   3. Unlock the records room: the inner door behind the counter, or the side door in the alley, behind the shelves. Both sentries stand in the front office. Ironhand breaks both doors without keys. The first door opened earns 10 XP.
-  4. Take the papers (10 XP): the Great Archive ordered the trials, and forty living people are listed for the next trial.
+  4. Take the papers (10 XP): the Great Archive ordered the trials, its seals point to the Grand Cathedral, and forty living people are listed for the next trial.
   5. Hand over everything (20 XP, `story["tessaly"] = "paid"`) or burn the names first (40 XP, `"respected"`). Never alarming a sentry earns 30 XP more; alarming them but killing none earns 15.
 - Two of Tessaly's lines are lies that Truthsight reveals.
 - All three quests share `game/errand.py`: offer, reminder, report, choice of endings, closing line. The seal for the Great Archive is only a story flag so far.
@@ -27,11 +27,11 @@ The first mission of Act II and the start of the hub city.
   1. Go out through the gate to the wrecked wagon in the north-west corner of the moor (`moor.py`). Three wild dogs attack within 10 m of the dead Warden courier.
   2. Search the courier (10 XP): a bar of ley-iron, and a letter signed by the Ninth Bell.
   3. Choose what Oduvar does with the iron: work it into the grafts (3 Ley points and 10 XP, `story["oduvar"] = "strengthened"`), or read the kill-rune (40 XP, `"read"`), which shows it was cut false on purpose by the Ninth Bell. The Ley points can be spent at once, because the forge opens when the talk ends.
-- Oduvar's services (`workshop.py`): "I want to buy your services." opens the character screen. One Ley point costs 5 silver, and training and grafts bought there work at once. The purse (`game/purse.py`) is shown above the XP. Silver comes from the dead courier (15), the dead carriers (16), Tessaly's fee (20), dead sentries (10 each) and dead townsfolk (3 each), searched with E (`game/pockets.py`), and from missions 1.2 (up to 18) and 1.3 (21). Finishing a quest or paying Oduvar banks the silver, so dying later doesn't undo it.
+- Oduvar's services (`workshop.py`): "I want to buy your services." opens the character screen. One Ley point costs 5 silver. He also sells a cuirass (45 silver, blows hurt 25% less) a helmet (30 silver, +30 health) and a two-handed axe (60 silver, 1.75 times the sword's damage, its own belt slot; Aldren holds it in both hands with its own moves, `axe_*` clips from `characters/common/modelling/axeplay.py`), kept on the character sheet for the rest of the game. Training and grafts bought there work at once. The purse (`game/purse.py`) is shown above the XP. Silver comes from the dead courier (15), the dead carriers (16), Tessaly's fee (20), dead sentries (10 each) and dead townsfolk (3 each), searched with E (`game/pockets.py`), and from missions 1.2 (up to 18) and 1.3 (21). Finishing a quest or paying Oduvar banks the silver, so dying later doesn't undo it.
 - Catacombs under the crypt house at the east end of the street (south side, door next to Ilsen): stairs down to a tuff hall with pillars, bone niches and four biers. Seven fresh Greying dead lie on the biers and the floor, only patched or crusted, not stone. Aldren remarks on them the first time he reaches the bottom.
 - Town walls and houses use warm sandstone and ochre plaster (`sandstone`, `ochreplaster`, `tuff` in `game/modelling/materials.py`), so Esk doesn't look like the grey abbey. The Ravenmoor ruin of the opening keeps grey stone.
 
-The building is the city office of the Royal Alchemy Archive. Characters call it the Archive's house; the main seat, outside the city and still to be built, is the Great Archive. Code and level parts keep the name Chancery. It carries a large sign, ROYAL ALCHEMY ARCHIVE (`game/modelling/signboard.py`), 11.5 m wide with a coat of arms at each end and two lamps.
+The building is the city office of the Royal Alchemy Archive. Characters call it the Archive's house; the main seat, the Great Archive, lies beneath the Grand Cathedral (mission 2.2, `acts/act2/crucible`). Code and level parts keep the name Chancery. It carries a large sign, ROYAL ALCHEMY ARCHIVE (`game/modelling/signboard.py`), 11.5 m wide with a coat of arms at each end and two lamps.
 
 Two houses on the north side of the street stand open (`open_house.py`): the sandstone one 20 m inside the gate, and the tavern next to the Archive's house. Each has 7 pieces of food: 3 on the table, 3 on the shelf, 1 on the crates.
 
@@ -81,4 +81,6 @@ Besides the seven who stand still and the two Archive clerks, 25 people stroll b
 - A chat ends when Aldren comes within 5 m of it, and everyone in it walks off, away from him.
 - Nobody walks up to a contact while Aldren is within 9 m of that contact.
 - Strollers have no collision and step aside for Aldren, so they can't block him.
-- Strollers more than 45 m away are hidden and stand still.
+- Strollers more than 45 m away are hidden and stand still.
+
+Bought armour shows on Aldren: the cuirass as a steel breastplate (`AldrenVey_Breastplate`) and the helmet as the Crown soldiers' nasal helm (`AldrenVey_NasalHelm`). Both are hidden in the model until bought. Everything bought at the forge is kept in `story["gear"]` and carries over to later missions.

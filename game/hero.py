@@ -21,6 +21,7 @@ class Hero(Combatant):
         self.concealed = False
         self.width = 0.36
         self.strong_arms, self.wardweave = 0, 0
+        self.armour_share = 1.0
         self.deflecting = random.Random(37)
         self.deflecting_share = 0.5
         self.player = avatar.player
@@ -29,7 +30,12 @@ class Hero(Combatant):
         self.combo_time, self.since_attack = 1.6, 0.0
         self.other_attacks = "lunge", "feint", "riposte"
         self.belt = Belt()
-        self.belt.add(BeltItem("sword", "sword.png", use=self.character.toggle_sword, in_use=lambda: self.weapon_ready))
+        self.belt.add(BeltItem("sword", "sword.png", use=lambda: self.wield("sword"), in_use=lambda: self.weapon_ready and self.blade == "sword"))
+        self.blade_models = {"sword": self.character.weapon.model}
+        self.axe_strength = 1.75
+        self.blows |= {f"axe_{name}": Blow(blow.damage * self.axe_strength, blow.reach + 0.15, blow.half_angle, blow.heavy, blow.tricky) for name, blow in blows.items()}
+        self.blade = "sword"
+        self.next_blade = None
         self.lowest_fighting_height = 1.65
         self.guard_frame = 11
         self.fighting_pace = 0.3
@@ -42,6 +48,42 @@ class Hero(Combatant):
     def receive_crossbow(self):
         self.character.receive_crossbow()
         self.belt.add(BeltItem("crossbow", "crossbow.png", use=self.character.toggle_crossbow, in_use=lambda: self.character.crossbow_in_hand))
+
+    def receive_axe(self):
+        self.blade_models["axe"] = self.character.load_model("Axe")
+        self.belt.add(BeltItem("axe", "axe.png", use=lambda: self.wield("axe"), in_use=lambda: self.weapon_ready and self.blade == "axe"))
+
+    def wield(self, blade):
+        if self.character.action:
+            return
+        if blade != self.blade and self.character.armed:
+            self.next_blade = blade
+        elif blade != self.blade:
+            self.change_blade(blade)
+        self.character.toggle_sword()
+
+    def swap_blade_when_sheathed(self):
+        if self.next_blade and not self.character.armed and not self.character.action:
+            self.change_blade(self.next_blade)
+            self.next_blade = None
+            self.character.toggle_sword()
+
+    def change_blade(self, blade):
+        weapon = self.character.weapon
+        old_model, new_model = weapon.model, self.blade_models[blade]
+        new_model.reparentTo(weapon.holder)
+        new_model.setMat(weapon.offset)
+        old_model.detachNode()
+        weapon.model = new_model
+        self.blade = self.character.blade = blade
+
+    def give_away_crossbow(self):
+        character = self.character
+        character.crossbow.attach(character.crossbow_sockets["crossbow_to_back"])
+        character.crossbow_in_hand = False
+        character.queued_move = None
+        character.crossbow.model.hide()
+        self.belt.remove("crossbow")
 
     @property
     def hurt(self):
@@ -72,7 +114,7 @@ class Hero(Combatant):
 
     @property
     def weapon_ready(self):
-        return self.character.armed or self.character.action == "draw"
+        return self.character.armed or self.character.action in ("draw", "axe_draw")
 
     def obey(self, dt, intent):
         self.since_attack += dt
@@ -120,9 +162,9 @@ class Hero(Combatant):
             self.character.start_action({1: "dodge_right", -1: "dodge_left"}.get(intent.aside, "dodge_back"))
 
     def hold_guard(self, intent):
-        if self.character.action != "block":
+        if self.character.action not in ("block", "axe_block"):
             return
-        control = self.character.control("block")
+        control = self.character.control(self.character.action)
         holding = intent.guarding and not self.character.queued_move and control.getFrame() >= self.guard_frame
         control.setPlayRate(0.0 if holding else self.character.general_speed)
 
@@ -130,7 +172,7 @@ class Hero(Combatant):
         action = self.character.action
         if not action:
             return 1.0
-        return 0.0 if action.startswith("dodge") else self.fighting_pace
+        return 0.0 if action.removeprefix("axe_").startswith("dodge") else self.fighting_pace
 
     def carry_player(self, dt):
         if not self.character.action:
@@ -152,7 +194,7 @@ class Hero(Combatant):
         if "parry" in windows and guarded:
             attacker.stagger()
             return
-        damage = blow.damage
+        damage = blow.damage * self.armour_share
         if "block" in windows and guarded:
             damage *= self.blocked_share
             attacker.rest_for(0.7)
@@ -166,5 +208,6 @@ class Hero(Combatant):
             super().lose_health(damage, attacker)
 
     def advance(self, dt):
+        self.swap_blade_when_sheathed()
         self.recoil.advance(dt)
         self.actor.setP(self.recoil.lean)

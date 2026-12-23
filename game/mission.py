@@ -63,12 +63,12 @@ class Mission:
         self.caption.clear()
         return task.done
 
-    def announce(self, text):
+    def announce(self, text, background=None):
         self.app.taskMgr.remove(f"{self.task_name}-help")
-        self.caption.show(text)
+        self.caption.show(text, background)
 
-    def tell(self, text, seconds=8.0):
-        self.announce(text)
+    def tell(self, text, seconds=8.0, background=None):
+        self.announce(text, background)
         self.app.taskMgr.doMethodLater(seconds, self.hide_help, f"{self.task_name}-help")
 
     def complete(self, message, lines):

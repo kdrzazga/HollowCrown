@@ -9,12 +9,14 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from common.modelling.axeplay import axe_motions
 from common.modelling.cape import Cape
 from common.modelling.character import CrossbowHunterBuilder
 from common.modelling.crossbowplay import CrossbowHold
 from common.modelling.head import HeadSculpt
 from common.modelling.keyplay import key_motions
 from common.modelling.leaps import Jump
+from common.modelling.motions import Run, Walk
 from common.modelling.outfit import Outfit
 from common.modelling.runeplay import RuneFails
 from common.modelling.sculpting import MaterialLibrary, bump, fractal_noise, monotone_curve, polyline_distance, smoothstep, superellipse
@@ -34,6 +36,8 @@ class AldrenMaterials(MaterialLibrary):
             "trousers": self.make("TrouserWool", (0.024, 0.026, 0.032), 0.88, normal=self.cloth_normal),
             "boots": self.make("BootLeather", (0.018, 0.016, 0.015), 0.42, normal=self.leather_normal),
             "brass": self.make("Brass", (0.560, 0.365, 0.135), 0.34, metallic=0.95),
+            "gilt": self.make("HelmBand", (0.560, 0.365, 0.135), 0.34, metallic=0.95),
+            "plate": self.make("PlateSteel", (0.420, 0.430, 0.450), 0.30, metallic=0.90),
             "wood": self.make("CrossbowWalnut", (0.085, 0.045, 0.022), 0.46),
             "fletching": self.make("BoltFletching", (0.500, 0.470, 0.400), 0.85),
             "string": self.make("BowString", (0.420, 0.360, 0.260), 0.85),
@@ -326,9 +330,41 @@ class AldrenOutfit(Outfit):
         return near * smoothstep(0.90, 0.76, z)
 
 
+class AldrenBreastplate:
+    def __init__(self, builder, outfit):
+        self.builder = builder
+        self.outfit = outfit
+        self.bones = ["spine", "chest"]
+
+    def build(self):
+        steel, plate = self.builder.materials["steel"], self.builder.materials["plate"]
+        theta, z = np.meshgrid(np.linspace(-1.95, 1.95, 72), np.linspace(1.075, 1.465, 40))
+        points = self.outfit.torso_point(theta, z, 0.026)
+        shell = self.builder.add_grid("Breastplate", points, plate, self.bones)
+        if sum(p.normal.dot(Vector((p.center.x, p.center.y, 0))) * p.area for p in shell.data.polygons) < 0:
+            shell.data.flip_normals()
+        self.builder.apply_modifier(shell, "SOLIDIFY", thickness=0.004, offset=-1)
+        for name, row in (("Top", -1), ("Bottom", 0)):
+            rim = points[row][::3]
+            self.builder.add_tube(f"Breastplate.Rim{name}", rim, [0.0050] * len(rim), steel, self.bones, 8, rows=60, reference=(0, 0, 1))
+        ridge = points[:, 36][::4]
+        self.builder.add_tube("Breastplate.Ridge", ridge, [0.0045] * len(ridge), steel, self.bones, 8, rows=40, reference=(0, -1, 0))
+        for index, column in enumerate((2, 69)):
+            for level in (8, 20, 32):
+                point = points[level, column]
+                self.builder.add_stud(f"Breastplate.Rivet.{index}.{level}", point, (point[0], point[1], 0), 0.0055, steel, self.bones)
+
+
 class AldrenVeyBuilder(CrossbowHunterBuilder):
     def __init__(self):
         super().__init__("AldrenVey", Path(__file__).resolve().parent)
+        self.armour = ("Breastplate", "NasalHelm")
+        self.separate_groups = (*self.separate_groups, *self.armour)
+
+    def bake_passes(self):
+        armour = [mesh for mesh in self.meshes if any(mesh.name == f"{self.name}_{piece}" for piece in self.armour)]
+        body = [mesh for mesh in self.meshes if mesh not in armour]
+        return [(body, armour), (armour, [])]
 
     def create_materials(self):
         return AldrenMaterials(self.output_dir / "textures")
@@ -348,6 +384,7 @@ class AldrenVeyBuilder(CrossbowHunterBuilder):
         return [
             *super().create_motions(), CrouchIdle(), CrouchWalk(), Jump(),
             Armed(CrouchIdle(), CrossbowHold(), "crouch_idle_crossbow"), Armed(CrouchWalk(), CrossbowHold(), "crouch_walk_crossbow"), *key_motions(), RuneFails(),
+            *axe_motions(Walk(), Run(), self.girth),
         ]
 
     def create_draw(self):
@@ -365,6 +402,12 @@ class AldrenVeyBuilder(CrossbowHunterBuilder):
         self.cape = Cape(outfit.cape_point, self.skeleton, outfit.sheath_contact)
         outfit.cape_bones = self.cape.weights
         outfit.build()
+        AldrenBreastplate(self.mesh, outfit).build()
+        self.build_helm()
+
+    def build_helm(self):
+        from CrownSoldier.build_crown_soldier import SoldierHeadgear
+        SoldierHeadgear(self.mesh).build_helm()
 
 
 if __name__ == "__main__":

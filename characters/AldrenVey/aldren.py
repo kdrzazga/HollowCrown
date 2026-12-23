@@ -18,6 +18,69 @@ class AldrenVey(CrossbowHunter):
         self.keys_in_hand = False
         self.wants_keys = False
         self.unlock = None
+        self.blade = "sword"
+        self.armour_parts = {"cuirass": "Breastplate", "helmet": "NasalHelm"}
+        for part in self.armour_parts.values():
+            if self.has_mesh(part):
+                self.mesh(part).hide()
+        self.worn_armour = set()
+        self.mask, self.masked, self.face_hidden = None, False, False
+
+    def wear(self, piece):
+        self.worn_armour.add(piece)
+        part = self.armour_parts[piece]
+        if self.has_mesh(part):
+            self.mesh(part).show()
+        self.show_headgear()
+
+    def wear_mask(self, masked):
+        if not self.mask:
+            self.mask = self.load_model("Mask")
+            rest = self.joint_rest_matrix("head")
+            rest.invertInPlace()
+            self.mask.reparentTo(self.socket("head"))
+            self.mask.setMat(rest)
+        self.masked = masked
+        self.show_headgear()
+
+    def hide_face(self, hidden):
+        self.face_hidden = hidden
+        self.show_headgear()
+
+    def show_headgear(self):
+        helmet = self.armour_parts["helmet"]
+        shown = not self.face_hidden
+        if self.has_mesh(helmet):
+            self.set_shown(self.mesh(helmet), shown and "helmet" in self.worn_armour and not self.masked)
+        if self.mask:
+            self.set_shown(self.mask, shown and self.masked)
+
+    @staticmethod
+    def set_shown(part, shown):
+        if shown:
+            part.show()
+        else:
+            part.hide()
+
+    def axe_clip(self, clip):
+        axe_clip = f"axe_{clip}"
+        return axe_clip if self.blade == "axe" and axe_clip in self.clips else clip
+
+    def start_action(self, action):
+        super().start_action(self.axe_clip(action))
+
+    def finish_action(self):
+        if self.action in ("axe_draw", "axe_sheathe"):
+            self.armed = self.action == "axe_draw"
+        super().finish_action()
+
+    def gait_clip(self):
+        keys_clip = f"{self.gait}_keys"
+        if self.keys_in_hand and keys_clip in self.clips:
+            return keys_clip
+        clip = super().gait_clip()
+        axe_clip = clip.replace("_armed", "_axe")
+        return axe_clip if self.blade == "axe" and clip.endswith("_armed") and axe_clip in self.clips else clip
 
     def receive_crossbow(self):
         self.crossbow.model.show()
@@ -83,10 +146,6 @@ class AldrenVey(CrossbowHunter):
         super().interrupt()
         if self.keys_in_hand or self.wants_keys:
             self.put_keys_away()
-
-    def gait_clip(self):
-        clip = f"{self.gait}_keys"
-        return clip if self.keys_in_hand and clip in self.clips else super().gait_clip()
 
     def handle_event(self, event):
         if event != "key_turned":

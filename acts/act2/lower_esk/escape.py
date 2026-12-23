@@ -204,7 +204,7 @@ class Escape(TalkPlot):
         return [
             "The Archive's house in Esk only counted the dead. The orders came from the Great Archive.",
             papers.get(story.get("tessaly"), "The register of the dead is in Aldren's hands."),
-            "Aldren is out of the city, and the way to the Great Archive lies open.",
+            "The seals on the register point to the Grand Cathedral. The Great Archive lies beneath it.",
         ]
 
     def remove(self):

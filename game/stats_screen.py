@@ -11,7 +11,7 @@ class StatsScreen:
         self.app = app
         self.width, self.height = 2.5, 1.8
         self.left = -self.width / 2 + 0.08
-        self.row_height = 0.105
+        self.row_height, self.shop_row_height = 0.105, 0.09
         self.text_scale, self.small_scale, self.title_scale = 0.052, 0.040, 0.075
         self.ink = (0.88, 0.82, 0.70, 1)
         self.dim_ink = (0.55, 0.52, 0.46, 1)
@@ -88,23 +88,34 @@ class StatsScreen:
         top = self.height / 2 - 0.12
         self.write("SER ALDREN VEY", (0, top), self.title_scale, self.gold, TextNode.ACenter)
         silver = f"      Silver: {self.purse.silver}" if self.purse else ""
+        worn = [piece.name for piece in self.sheet.wares if piece.worn]
+        silver += f"      Gear: {', '.join(worn)}" if worn else ""
         self.write(f"Experience: {self.app.experience}      Ley points: {self.sheet.ley_points}{silver}", (0, top - 0.09), self.text_scale, self.ink, TextNode.ACenter)
         self.write(self.hint, (0, top - 0.16), self.small_scale, self.dim_ink, TextNode.ACenter)
         row = top - 0.29
+        row_height = self.shop_row_height if self.purse else self.row_height
         self.write("TRAINING", (self.left, row), self.text_scale, self.gold)
         for training in self.sheet.trainings.values():
-            row -= self.row_height
+            row -= row_height
             self.show_training(training, row)
-        row -= self.row_height * 1.3
+        row -= row_height * 1.3
         self.write("GRAFTS", (self.left, row), self.text_scale, self.gold)
         for slot in self.sheet.grafts:
-            row -= self.row_height
+            row -= row_height
             self.show_graft(slot, row)
         bottom = -self.height / 2 + 0.09
         if self.purse:
-            self.button(f"Buy 1 Ley point  ({self.point_price} silver)", (-0.55, bottom), lambda: self.spend(self.buy_point), self.purse.can_pay(self.point_price))
+            self.show_shop(bottom)
         if self.spending:
             self.button("Continue", (0.65 if self.purse else 0, bottom), self.finish_training, True)
+
+    def show_shop(self, bottom):
+        self.button(f"Ley point  ({self.point_price} silver)", (-0.55, bottom), lambda: self.spend(self.buy_point), self.purse.can_pay(self.point_price), self.small_scale)
+        for piece, place in zip(self.sheet.wares, (-0.75, 0.0, 0.75)):
+            label = f"{piece.name}: owned" if piece.worn else f"{piece.name}  ({piece.price} silver)"
+            self.button(label, (place, bottom + 0.09), lambda piece=piece: self.spend(self.sheet.buy, piece, self.purse), not piece.worn and self.purse.can_pay(piece.price), self.small_scale)
+        effects = "     ".join(f"{piece.name}: {piece.effect}" for piece in self.sheet.wares)
+        self.write(effects, (0, bottom + 0.165), self.small_scale, self.dim_ink, TextNode.ACenter)
 
     def show_training(self, training, row):
         ranks = "I" * training.rank + "." * (self.sheet.highest_training - training.rank)

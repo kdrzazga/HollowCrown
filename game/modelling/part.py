@@ -14,11 +14,13 @@ class Part:
         self.face_slots = []
         self.smooth_faces = []
         self.tile = 2.0
+        self.picture_places = {}
 
-    def solid(self, vertices, faces, material, smooth=False):
+    def solid(self, vertices, faces, material, smooth=False, picture_places=None):
         if material not in self.slots:
             self.slots.append(material)
         first = len(self.vertices)
+        self.picture_places |= {first + index: place for index, place in enumerate(picture_places or ())}
         self.vertices += [Vector(vertex) for vertex in vertices]
         self.faces += [tuple(first + index for index in face) for face in faces]
         self.face_slots += [self.slots.index(material)] * len(faces)
@@ -81,7 +83,8 @@ class Part:
             facing = max(range(3), key=lambda axis: abs(polygon.normal[axis]))
             axes = [axis for axis in range(3) if axis != facing]
             for loop in polygon.loop_indices:
-                place = mesh.vertices[mesh.loops[loop].vertex_index].co
-                layer.data[loop].uv = place[axes[0]] / self.tile, place[axes[1]] / self.tile
+                index = mesh.loops[loop].vertex_index
+                place = mesh.vertices[index].co
+                layer.data[loop].uv = self.picture_places.get(index) or (place[axes[0]] / self.tile, place[axes[1]] / self.tile)
         item = bpy.data.objects.new(self.name, mesh)
         bpy.context.scene.collection.objects.link(item)

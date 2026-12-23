@@ -19,6 +19,10 @@ class BeltSlot:
         self.icon.setTransparency(TransparencyAttrib.MAlpha)
         self.icon.hide()
         OnscreenText(parent=self.rim, text=key, pos=(-inner + 0.008, inner - 0.030), scale=0.034, font=font, fg=(0.93, 0.84, 0.62, 1), shadow=(0, 0, 0, 1), align=TextNode.ALeft)
+        self.amount = OnscreenText(
+            parent=self.rim, text="", pos=(inner - 0.008, -inner + 0.010), scale=0.040, font=font, fg=(1, 0.95, 0.80, 1), shadow=(0, 0, 0, 1),
+            align=TextNode.ARight, mayChange=True,
+        )
         self.item = None
         self.active = False
 
@@ -26,6 +30,9 @@ class BeltSlot:
         if item is not self.item:
             self.item = item
             self.change_picture()
+        amount = item.amount if item else ""
+        if amount != self.amount.getText():
+            self.amount.setText(amount)
         active = bool(item and item.active)
         if active != self.active:
             self.active = active

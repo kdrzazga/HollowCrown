@@ -194,7 +194,7 @@ class PaperTrail(Errand):
         self.mission.experience.earn("Archive papers taken", self.papers_points)
         if self.mission.hay_fire.burning:
             self.mission.experience.earn("Papers stolen under cover of smoke", self.smoke_points)
-        self.mission.tell("A register of the dead: dose, days, body, the word trial beside each. Every page goes to the Great Archive, outside the city, for approval. And a list of forty names, still living, for the next trial.", self.reading_seconds)
+        self.mission.tell("A register of the dead: dose, days, body, the word trial beside each. Every page goes for approval to the Great Archive, and every seal shows a bell tower over a crypt: the Grand Cathedral. And a list of forty names, still living, for the next trial.", self.reading_seconds)
         self.solve()
 
     def finish(self, outcome, points):
