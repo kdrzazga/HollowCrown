@@ -23,8 +23,8 @@ class BriefingLines:
 
     def kitchen_porter(self):
         return [
-            Line(self.koobah, "I carry wine for the kitchen tonight. Go round the palace, by the north side. When you come to the rear door, I lift the bar.", "give_directions", mp3=BriefingLines.RES+"bed.mp3"),
-            Line(self.koobah, "It opens on a short hall. Next door is the kitchen. Don't go in there. There is always a cook, and she has a voice like a bell.", "talk", mp3=BriefingLines.RES+"bed.mp3"),
+            Line(self.koobah, "I carry wine for the kitchen tonight. Go round the palace, by the north side. When you come to the rear door, I lift the bar.", "give_directions", mp3=BriefingLines.RES+"kuba/kcarry.mp3"),
+            Line(self.koobah, "It opens on a short hall. Next door is the kitchen. Don't go in there. There is always a cook, and she has a voice like a bell.", "talk", mp3=BriefingLines.RES+"kuba/kshort.mp3"),
         ]
 
     def nobody_inside(self):
@@ -38,10 +38,10 @@ class BriefingLines:
         ]
 
     def rear_door(self):
-        return Line(self.koobah, "Koobah: Quick, inside! That door is the kitchen, so leave it be. And look at that wardrobe. Someone has scratched the floor in front of it.", mp3=BriefingLines.RES+"bed.mp3")
+        return Line(self.koobah, "Koobah: Quick, inside! That door is the kitchen, so leave it be. And look at that wardrobe. Someone has scratched the floor in front of it.", mp3=BriefingLines.RES+"kuba/kinside.mp3")
 
     def steward(self):
-        return Line("Steward", "Steward, behind the door: A fine mask, my lord. And your invitation? No invitation, no ball.", mp3=BriefingLines.RES+"bed.mp3")
+        return Line("Steward", "Steward, behind the door: A fine mask, my lord. And your invitation? No invitation, no ball.", mp3=BriefingLines.RES+"steward.mp3")
 
     def ballroom(self):
         return Line(self.knight, "Aldren: A hundred candles for every bed in the plague houses. Now, where does a Duke keep his secrets?", mp3=BriefingLines.RES+"ballroom.mp3")

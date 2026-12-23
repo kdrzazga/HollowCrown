@@ -316,6 +316,7 @@ class Fighter(Humanoid):
         self.queued_move = None
         self.pending_events = {}
         self.travelled = 0.0
+        self.dropped = {}
         self.falls = {clip: details["fall"] for clip, details in self.clips.items() if "fall" in details}
         self.dead = False
 

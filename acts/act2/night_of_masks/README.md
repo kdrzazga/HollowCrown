@@ -30,7 +30,7 @@ The mask is a belt item that Aldren puts on and takes off. It hides his helmet w
 | Way | What happens |
 |---|---|
 | Front door | Always shut. The steward asks for the invitation. |
-| Garden wall | A crate, a parked wagon and another crate on it (`wagon.py`) in the south street, a soft heap inside, four garden guards among the hedges, then the terrace doors into the ballroom. It also works as a way out: small crate, heap, tall crate, wall. |
+| Garden wall | Iron bars close the gap between the forecourt and the garden, so the wall is the only way in from the street. A crate, a parked wagon and another crate on it (`wagon.py`) in the south street, a soft heap inside, four garden guards among the hedges, then the terrace doors into the ballroom. It also works as a way out: small crate, heap, tall crate, wall. |
 | Rear door | Koobah opens it from inside. Without him it is barred, and only Strong Arms breaks it. From inside, Aldren lifts the bar himself. |
 
 The rear door leads to the short hall:

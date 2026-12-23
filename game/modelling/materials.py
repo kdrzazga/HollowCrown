@@ -87,6 +87,9 @@ class LevelMaterials:
             "bookleather": self.create("BookLeather", maker.plain("BookLeather", (0.30, 0.09, 0.07)), 0.55),
             "moss": self.create("Moss", maker.plain("Moss", (0.20, 0.24, 0.13)), 0.95),
             "stainedglass": self.create("StainedGlass", maker.patterned("StainedGlass", (0.46, 0.20, 0.16), 6, 4, 5), 0.30, glow=(0.22, 0.07, 0.03)),
+            "godbone": self.create("GodBone", maker.plain("GodBone", (0.60, 0.60, 0.56)), 0.70),
+            "leyiron": self.create("LeyIron", maker.plain("LeyIron", (0.10, 0.20, 0.42)), 0.35, glow=(0.02, 0.07, 0.22)),
+            "leyglow": self.create("LeyGlow", maker.plain("LeyGlow", (0.30, 0.60, 1.0)), 0.30, glow=(0.12, 0.45, 1.0)),
         }
 
     def create(self, name, image, roughness, glow=None):

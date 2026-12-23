@@ -1,0 +1,46 @@
+# Act III.2 - Deepvault
+
+The last mission. Aldren goes down into the first ley-iron mine, meets the Choir and decides the fate of Varn.
+
+Start it with `main.py w 8`; the training screen opens first, with 1000 XP. Or press Tab and type:
+
+- `level3.2 option A`: Caelan lives and three brothers are free, so the secret ending is open.
+- `level3.2 option B`: Caelan is dead, the fisherwoman was freed, so Brother Ilsen is the Ninth Bell.
+- `level3.2 option C`: Caelan is dead, she was arrested, so Mara Venn is the Ninth Bell.
+
+## The Synod's gate (`veil_gate.py`)
+
+Five Lantern Wardens and the eighth seat of the Synod hold the gate. They want Aldren alive, so they don't attack until he draws a weapon near them, refuses to kneel or turns the winch.
+
+| Way | What happens |
+|---|---|
+| Talk | Needs the Synod's roster, or Tongue. The eighth seat has the bars raised. |
+| Fight | Beat the Wardens, then make the eighth seat open the gate, or turn the winch. |
+| Winch | Turn it at once and hold out while the bars rise. |
+| Old adit | A low hole in the north wall of the entrance tunnel. Crouch. It comes out behind the gate. |
+
+## The heart chamber (`choir.py`, `advocates.py`, `finale.py`)
+
+After the Choir's first words Aldren can talk to everyone in any order.
+
+| Ending | How |
+|---|---|
+| The Crown of a Thousand Voices | Tell the Choir to take you |
+| The Breaking | Raise your blade against the heart and break it |
+| The Gilded Throne | Give Deepvault to the envoy of the Gilded Hand |
+| The Nameless One (secret) | Ask the Choir to give itself to everyone. Needs Caelan alive and three freed brothers |
+
+The last page lists what became of the people Aldren met.
+
+## Experience
+
+| Deed | Points |
+|---|---|
+| The eighth seat gave way | 40 |
+| The Veil's guard broken | 20 |
+| Through the old adit | 30 |
+| Any ending | 100 |
+
+Story key: `ending` (`crown`, `breaking`, `throne`, `nameless`).
+
+`build_deepvault.py` builds the level; run it in Blender.

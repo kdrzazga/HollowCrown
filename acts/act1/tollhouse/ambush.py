@@ -38,7 +38,7 @@ class Ambush(TalkPlot):
         if self.ready_to_talk:
             self.begin([
                 Line(self.knight, "It's you! You are with the rebels!", mp3='acts/act1/tollhouse/resources/ambush-k1.mp3'),
-                Line(self.informant, "You will die! Guards!", "give_directions"),
+                Line(self.informant, "You will die! Guards!", "give_directions", mp3='acts/act1/tollhouse/resources/kub1.mp3'),
             ])
             self.stage = self.talk
 

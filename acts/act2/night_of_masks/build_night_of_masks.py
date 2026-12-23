@@ -202,9 +202,23 @@ class NightOfMasksBuilder(LevelBuilder):
             gate.part.block((gate_x - 0.15, y + side, 0), (0.7, 0.7, 3.4), "whitemarble")
             gate.ball((gate_x - 0.15, y + side, 3.72), 0.32, "gilt")
         ParkedWagon(self, garden_south - 0.3).build()
+        self.build_garden_bars()
         self.part("Solid_Compost").box((-15.0, -12.8), (garden_south + 0.02, garden_south + 1.7), (0, 1.25), "straw")
         self.part("Solid_EscapeCrateSmall").box((-14.5, -13.4), (garden_south + 1.74, garden_south + 2.8), (0, 0.62), "crate")
         self.part("Solid_EscapeCrateTall").box((-12.76, -11.6), (garden_south + 0.02, garden_south + 1.2), (0, 1.92), "crate")
+
+    def build_garden_bars(self):
+        x, south, north, top = -7.6, -3.7, -0.5, 2.9
+        bars = Ornaments(self.part("Solid_GardenBars"))
+        for y in (south + 0.08, north - 0.08):
+            bars.part.box((x - 0.08, x + 0.08), (y - 0.08, y + 0.08), (0, top + 0.1), "iron")
+            bars.ball((x, y, top + 0.19), 0.11, "gilt")
+        for height in (0.14, 0.55, 1.6, top - 0.25):
+            bars.part.box((x - 0.022, x + 0.022), (south, north), (height - 0.04, height + 0.04), "iron")
+        count = 20
+        for step in range(1, count):
+            y = south + step * (north - south) / count
+            bars.turned((x, y, 0), [(0.018, 0), (0.018, top - 0.10), (0.042, top), (0.004, top + 0.18)], "iron", 6)
 
     def build_garden(self):
         hedges = (

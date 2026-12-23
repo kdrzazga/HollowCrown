@@ -8,49 +8,52 @@ from game.usable import Usable
 
 
 class LaboratoryLines:
+    
+    RES="acts/act2/crucible/resources/"
+    
     def __init__(self):
         self.knight, self.priest, self.koobah = "Ser Aldren Vey", "Doorkeeper", "Koobah"
         self.pay, self.vouch, self.threaten, self.leave = "Pay 20 silver.", "Koobah, you know him?", "Open it, or I open you.", "Leave."
 
     def refusal(self):
         return [
-            Line(self.priest, "The crypt is shut, my son. By order of the Synod, nobody goes down tonight.", "bless", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.knight, "Somebody goes down every night. With carts.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.priest, "The dead must rest somewhere. The door stays shut.", "preach", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.priest, "The crypt is shut, my son. By order of the Synod, nobody goes down tonight.", "bless", mp3=LaboratoryLines.RES+"disturb.mp3"),
+            Line(self.knight, "Somebody goes down every night. With carts.", mp3=LaboratoryLines.RES+"disturb.mp3"),
+            Line(self.priest, "The dead must rest somewhere. The door stays shut.", "preach", mp3=LaboratoryLines.RES+"disturb.mp3"),
         ]
 
     def paid(self):
         return [
-            Line(self.priest, "Twenty. For the poor box, of course.", "give_mercy", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.priest, "I saw nobody. Whatever you find down there, you never came through my door.", "bless", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.priest, "Twenty. For the poor box, of course.", "give_mercy", mp3=LaboratoryLines.RES+"disturb.mp3"),
+            Line(self.priest, "I saw nobody. Whatever you find down there, you never came through my door.", "bless", mp3=LaboratoryLines.RES+"disturb.mp3"),
         ]
 
     def too_poor(self):
-        return [Line(self.priest, "The poor box is hungry, my son. Twenty, or go in peace.", "preach", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")]
+        return [Line(self.priest, "The poor box is hungry, my son. Twenty, or go in peace.", "preach", mp3=LaboratoryLines.RES+"disturb.mp3")]
 
     def vouched(self):
         return [
-            Line(self.koobah, "Father. Who carries your dead down those stairs at night? And who keeps quiet about the ones still warm?", "talk", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.priest, "Koobah. Keep your voice down.", "cower", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.koobah, "Open the door, and the next cart goes where it always goes. Keep it shut, and it goes to the Duke's men.", "give_directions", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.priest, "Go, then. All of you. And God forgive me.", "pray", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.koobah, "Father. Who carries your dead down those stairs at night? And who keeps quiet about the ones still warm?", "talk", mp3=LaboratoryLines.RES+"k-bodies.mp3"),
+            Line(self.priest, "Koobah. Keep your voice down.", "cower", mp3=LaboratoryLines.RES+"disturb.mp3"),
+            Line(self.koobah, "Open the door, and the next cart goes where it always goes. Keep it shut, and it goes to the Duke's men.", "give_directions", mp3=LaboratoryLines.RES+"k-blackmail.mp3"),
+            Line(self.priest, "Go, then. All of you. And God forgive me.", "pray", mp3=LaboratoryLines.RES+"disturb.mp3"),
         ]
 
     def threatened(self):
         return [
-            Line(self.priest, "You wouldn't. Not here, not on holy ground.", "cower", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.knight, "The key.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.priest, "Take it! Take it. The door is open.", "cower", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.priest, "You wouldn't. Not here, not on holy ground.", "cower", mp3=LaboratoryLines.RES+"disturb.mp3"),
+            Line(self.knight, "The key.", mp3=LaboratoryLines.RES+"disturb.mp3"),
+            Line(self.priest, "Take it! Take it. The door is open.", "cower", mp3=LaboratoryLines.RES+"disturb.mp3"),
         ]
 
     def walked_off(self):
-        return [Line(self.priest, "Go in peace, my son. Far from here.", "bless", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3")]
+        return [Line(self.priest, "Go in peace, my son. Far from here.", "bless", mp3=LaboratoryLines.RES+"disturb.mp3")]
 
     def hall(self):
         return [
-            Line(self.knight, "Glass. Rows of it, and men inside. Sleeping, or something like it.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.knight, "That face. I know that face. I shave it every morning.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
-            Line(self.knight, "Every one of them is me.", mp3="acts/act1/ravenmoor_abbey/resources/disturb.mp3"),
+            Line(self.knight, "Glass. Rows of it, and men inside. Sleeping, or something like it.", mp3=LaboratoryLines.RES+"disturb.mp3"),
+            Line(self.knight, "That face. I know that face. I shave it every morning.", mp3=LaboratoryLines.RES+"disturb.mp3"),
+            Line(self.knight, "Every one of them is me.", mp3=LaboratoryLines.RES+"disturb.mp3"),
         ]
 
     def freed(self, number):
